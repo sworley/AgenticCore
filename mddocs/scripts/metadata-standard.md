@@ -226,6 +226,7 @@ The complete set of `document_type` values the harness governs, covering both
 | SH-0045 | `management/tooling/project_protection/test_profile_schema.py` | 2 | security-engineer | true | - |
 | SH-0046 | `check-privacy.sh` | 1 | security-engineer | false | - |
 | SH-0047 | `check-opencode-snapshots.sh` | 1 | security-engineer | false | - |
+| SH-0048 | `validate-evidence-bundle.py` | 2 | security-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run
@@ -247,6 +248,7 @@ The complete set of `document_type` values the harness governs, covering both
 | SDX-004 | index | Management | `scripts/setup/index.md` |
 | SDX-005 | index | Management | `management/tooling/README.md` |
 | STD-0001 | standard | Management | `scripts/metadata-standard.md` |
+| STD-0002 | standard | Management | `management/audits/review-evidence-standard.md` |
 | REF-0001 | reference | Management | `scripts/setup/init-opencode-settings.md` |
 | REF-0002 | reference | Management | `management/tooling/mddoc-assets/collapsible-sidebar.css` |
 | REF-0003 | reference | Management | `management/tooling/mddoc-assets/collapsible-sidebar.js` |
@@ -297,6 +299,11 @@ relationship deliberately.
 - An artifact's `related.paths` may reference a ledger or audit doc, tying a governed artifact
   to the review / evidence that governs it.
 - A finding's `file` / `line` points at an artifact file that itself carries metadata.
+- The **link between the two planes** is defined by **STD-0002**
+  (`mddocs/management/audits/review-evidence-standard.md`): the approval-record contract (an
+  approval's optional `artifact_ids` - artifacts the review covered) and the **evidence bundle**
+  that aggregates approvals + findings + gates, keyed to a **repo-local commit/ref**, validated
+  by `validate-evidence-bundle.py` (SH-0048).
 
 ### Boundaries - what metadata does NOT govern
 
@@ -304,8 +311,9 @@ relationship deliberately.
   (`.core/review-ledger/**/findings.yaml`); `reviewer-log.yaml` is tracked but carries no
   `document_type` / `category` / `owner` and is not validated by `reconcile`.
 - **Ledger records are keyed to git commits, which are repo-local.** Metadata keys on artifact
-  IDs; the ledger keys on commit / ref. There is no field today formally linking a ledger run /
-  finding to the metadata contract it satisfies.
+  IDs; the ledger keys on commit / ref. The **link** between a ledger run / finding and the
+  metadata contract it satisfies is expressed by **STD-0002** (approval-record `artifact_ids` +
+  the evidence bundle), not by a field in `reconcile`.
 - **The review-ledger MCP server is not itself a governed artifact** (it lives under `mcp/`,
   outside the SH annotation roots of `mddocs/scripts/` and `mddocs/management/tooling/`), though
   its runbook is.
@@ -322,7 +330,10 @@ framework remote, history, or shared objects. Commit-keyed ledger records theref
 - Any framework commit SHA that ships (e.g. a `framework-version.txt` value) is a **provenance
   marker**, not a resolvable git reference in the adopter repo.
 
-> **Known gap (to resolve):** the framework's populated `reviewer-log.yaml` currently **ships** to
-> adopters, carrying framework commit SHAs that do not exist in the adopter's severed repo. Per
-> this boundary, the shipped ledgers should be **empty scaffolding** (only `.gitkeep`), and the
-> framework's own provenance data should remain framework-side (excluded from the adopt surface).
+> **Known gap (closed, see the adopt-surface fix):** the framework's populated `reviewer-log.yaml`
+> previously **shipped** to adopters, carrying framework commit SHAs that do not exist in the
+> adopter's severed repo. That data is now **excluded** from the adopt surface
+> (`export-framework.sh`), so adopters get **empty scaffolding** (only `.gitkeep`/wiring) and
+> populate it with their own commits. The framework's own provenance data (and its evidence
+> bundles) remain framework-side. The **contract** for that populated evidence is defined in
+> **STD-0002**, validated by `validate-evidence-bundle.py` (SH-0048).

@@ -1067,6 +1067,20 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # as useful adopter contribution conventions. Excluded-only, not seeded:
   # an adopter has no framework CI to replace it with.
   ".github/workflows"
+  # Review-ledger runtime DATA is repo-local provenance (ADR-0019 D-1..D-3):
+  # reviewer runs and findings key on git commits that exist only in the
+  # exporting repo. Per ADR-0015 D-1/D-7.5 the adopter tree is a fresh, severed
+  # git repo, so shipping the framework's populated reviewer-log.yaml would
+  # carry dangling framework commit SHAs. Exclude the data files and keep the
+  # directories + .gitkeep, so adopters get empty, wired scaffolding they fill
+  # with their OWN commits. findings.yaml is gitignored but the tar copy walks
+  # the working tree, so it must be excluded explicitly too (as must the
+  # transient pending-<id>.yaml files).
+  ".core/review-ledger/security/reviewer-log.yaml"
+  ".core/review-ledger/reviews/reviewer-log.yaml"
+  ".core/review-ledger/security/findings.yaml"
+  ".core/review-ledger/reviews/findings.yaml"
+  ".core/review-ledger/*/pending-*"
 )
 
 # AC-0014 (Stage 2) - metadata-driven shipping, fail-closed. An artifact is part

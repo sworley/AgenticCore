@@ -163,11 +163,16 @@ The complete set of `document_type` values the harness governs, covering both
 ### Add a new script
 1. Create the script under the appropriate `mddocs/scripts/` subdirectory.
 2. Allocate the next `SH-NNNN`.
-3. Add a `.meta.yaml` companion (or frontmatter if natively supported).
+3. Add a `.meta.yaml` companion (or frontmatter if natively supported) with all
+   required fields (`id`, `title`, `document_type`, `status`, `domain`,
+   `category`, `process`, `owner`) and resolvable `related.paths`.
 4. Add an `SDX`/index entry if it belongs to a script group.
 5. Reference it from the relevant runbook / `SUMMARY.md` if applicable.
 6. Run `python3 mddocs/scripts/reconcile-metadata-registry.py --check` (SH-0028) to
-   confirm the registry table (§8) matches the new metadata.
+   confirm the registry table (§8) matches the new metadata. This is blocking on
+   any missing field, missing referenced executable, or unresolved `related.paths`
+   (the completeness gate), so a new artifact cannot ship without a complete,
+   current authoritative record.
 
 ### Reclassify a script (D3 - case-by-case)
 1. Identify the change (class, `owner`, `category`, `allowed_in_adopter_repos`,
@@ -219,6 +224,9 @@ The complete set of `document_type` values the harness governs, covering both
 | SH-0035 | `management/tooling/scripts/validate_book.py` | 2 | docs-engineer | true | - |
 | SH-0036 | `management/tooling/scripts/build.sh` | 2 | docs-engineer | true | - |
 | SH-0045 | `management/tooling/project_protection/test_profile_schema.py` | 2 | security-engineer | true | - |
+| SH-0046 | `check-privacy.sh` | 1 | security-engineer | false | - |
+| SH-0047 | `check-opencode-snapshots.sh` | 1 | security-engineer | false | - |
+| SH-0048 | `validate-evidence-bundle.py` | 2 | security-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run
@@ -240,6 +248,7 @@ The complete set of `document_type` values the harness governs, covering both
 | SDX-004 | index | Management | `scripts/setup/index.md` |
 | SDX-005 | index | Management | `management/tooling/README.md` |
 | STD-0001 | standard | Management | `scripts/metadata-standard.md` |
+| STD-0002 | standard | Management | `management/audits/review-evidence-standard.md` |
 | REF-0001 | reference | Management | `scripts/setup/init-opencode-settings.md` |
 | REF-0002 | reference | Management | `management/tooling/mddoc-assets/collapsible-sidebar.css` |
 | REF-0003 | reference | Management | `management/tooling/mddoc-assets/collapsible-sidebar.js` |
@@ -263,3 +272,68 @@ The complete set of `document_type` values the harness governs, covering both
 
 - **ADR-0029** - `mddocs/management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md` (governing decision; D4).
 - **AC-0013** - `mddocs/management/work/activities/ac-0013-taxonomy-reconciliation/index.md` (reconciliation evidence).
+
+---
+
+## 10. Relationship to the review ledger and audit evidence
+
+The harness has two distinct planes of structured data. This section records the
+**current boundary** between them, so changes to either plane preserve the
+relationship deliberately.
+
+### The two planes
+
+| Plane | Governs | Subject | Enforced by |
+|---|---|---|---|
+| **Metadata / frontmatter** (this standard) | *Static artifacts* - scripts, docs, runbooks, references, standards: what an artifact **is** (`document_type`, `domain`, `category`, `process`, `owner`, `allowed_in_adopter_repos`, `enforces`, `related.paths`) | The artifact contract | `reconcile-metadata-registry.py` (SH-0028) + §8 / §8.1 registry |
+| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
+
+### How they touch today
+
+- The ledger's **documentation and implementation are metadata-governed artifacts**:
+  - `mddocs/management/assurance/reviews/ledger-runbook/review-ledger-runbook.md` -
+    `document_type: runbook`, `category: Assurance`, `assurance_category: review-governance`,
+    `governance_context: ADR-0019-D7`.
+  - `mddocs/management/audits/*` - `category: Audits`, the home for gate-output evidence
+    bundles (`audits/evidence/`).
+- An artifact's `related.paths` may reference a ledger or audit doc, tying a governed artifact
+  to the review / evidence that governs it.
+- A finding's `file` / `line` points at an artifact file that itself carries metadata.
+- The **link between the two planes** is defined by **STD-0002**
+  (`mddocs/management/audits/review-evidence-standard.md`): the approval-record contract (an
+  approval's optional `artifact_ids` - artifacts the review covered) and the **evidence bundle**
+  that aggregates approvals + findings + gates, keyed to a **repo-local commit/ref**, validated
+  by `validate-evidence-bundle.py` (SH-0048).
+
+### Boundaries - what metadata does NOT govern
+
+- **Ledger data is runtime data, not metadata.** `findings.yaml` is machine-local and gitignored
+  (`.core/review-ledger/**/findings.yaml`); `reviewer-log.yaml` is tracked but carries no
+  `document_type` / `category` / `owner` and is not validated by `reconcile`.
+- **Ledger records are keyed to git commits, which are repo-local.** Metadata keys on artifact
+  IDs; the ledger keys on commit / ref. The **link** between a ledger run / finding and the
+  metadata contract it satisfies is expressed by **STD-0002** (approval-record `artifact_ids` +
+  the evidence bundle), not by a field in `reconcile`.
+- **The review-ledger MCP server is not itself a governed artifact** (it lives under `mcp/`,
+  outside the SH annotation roots of `mddocs/scripts/` and `mddocs/management/tooling/`), though
+  its runbook is.
+
+### Adoption / severing consequence (ADR-0015 D-1, D-7.5)
+
+Each adoption or re-export creates a **fresh, severed git repo** - a clean `git init`, no
+framework remote, history, or shared objects. Commit-keyed ledger records therefore reference
+**repo-local** commits only:
+
+- The **framework** keeps its own commit-keyed review ledger.
+- **Adopters** receive the ledgers as scaffolding (dirs + `.gitkeep` + the `opencode.json` MCP
+  wiring) and populate them with **their own** commits; the data resets at each re-export.
+- Any framework commit SHA that ships (e.g. a `framework-version.txt` value) is a **provenance
+  marker**, not a resolvable git reference in the adopter repo.
+
+> **Known gap (closed, see the adopt-surface fix):** the framework's populated `reviewer-log.yaml`
+> previously **shipped** to adopters, carrying framework commit SHAs that do not exist in the
+> adopter's severed repo. That data is now **excluded** from the adopt surface
+> (`export-framework.sh`), so adopters get **empty scaffolding** (only `.gitkeep`/wiring) and
+> populate it with their own commits. The framework's own provenance data (and its evidence
+> bundles) remain framework-side. The **contract** for that populated evidence is defined in
+> **STD-0002**, validated by `validate-evidence-bundle.py` (SH-0048).

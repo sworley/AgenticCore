@@ -6,6 +6,22 @@ Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
 Release history starts with the open-source baseline; see `mddocs/release-notes/` for
 published notes.
 
+## [v0.9.0] - 2026-11-29
+
+Adoption-surface and framework hygiene hardening; review-evidence standard.
+
+- Adopt-surface fail-closed hardening: the `allowed_in_adopter_repos` gate extended to
+  `management/tooling/`, Python bytecode and framework CI excluded from the exported tree,
+  and the framework review-ledger data no longer ships (adopters get empty scaffolding).
+- Durable guards: `check-privacy.sh` + CI (deployer-neutral hygiene), the
+  OpenCode snapshots-disabled guard (`"snapshots": false`, invariant #11, SH-0047), and the
+  blocking metadata-completeness gate in `reconcile-metadata-registry.py` (SH-0028).
+- Review evidence + approval standard (STD-0002) and `validate-evidence-bundle.py` (SH-0048):
+  links the metadata plane to the review-ledger plane, keyed to a repo-local commit/ref.
+- Adopter-upgrade runbook (cross-version re-export + reconcile).
+- No breaking change; no adopter-Required migration (MINOR).
+- See `mddocs/management/delivery/releases/v0.9.0.md` for the full release notes.
+
 ## [v0.8.0] - 2026-11-24
 
 Taxonomy/metadata adoption and the metadata-driven shipping contract.

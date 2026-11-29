@@ -269,3 +269,59 @@ The complete set of `document_type` values the harness governs, covering both
 
 - **ADR-0029** - `mddocs/management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md` (governing decision; D4).
 - **AC-0013** - `mddocs/management/work/activities/ac-0013-taxonomy-reconciliation/index.md` (reconciliation evidence).
+
+---
+
+## 10. Relationship to the review ledger and audit evidence
+
+The harness has two distinct planes of structured data. This section records the
+**current boundary** between them, so changes to either plane preserve the
+relationship deliberately.
+
+### The two planes
+
+| Plane | Governs | Subject | Enforced by |
+|---|---|---|---|
+| **Metadata / frontmatter** (this standard) | *Static artifacts* - scripts, docs, runbooks, references, standards: what an artifact **is** (`document_type`, `domain`, `category`, `process`, `owner`, `allowed_in_adopter_repos`, `enforces`, `related.paths`) | The artifact contract | `reconcile-metadata-registry.py` (SH-0028) + §8 / §8.1 registry |
+| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
+
+### How they touch today
+
+- The ledger's **documentation and implementation are metadata-governed artifacts**:
+  - `mddocs/management/assurance/reviews/ledger-runbook/review-ledger-runbook.md` -
+    `document_type: runbook`, `category: Assurance`, `assurance_category: review-governance`,
+    `governance_context: ADR-0019-D7`.
+  - `mddocs/management/audits/*` - `category: Audits`, the home for gate-output evidence
+    bundles (`audits/evidence/`).
+- An artifact's `related.paths` may reference a ledger or audit doc, tying a governed artifact
+  to the review / evidence that governs it.
+- A finding's `file` / `line` points at an artifact file that itself carries metadata.
+
+### Boundaries - what metadata does NOT govern
+
+- **Ledger data is runtime data, not metadata.** `findings.yaml` is machine-local and gitignored
+  (`.core/review-ledger/**/findings.yaml`); `reviewer-log.yaml` is tracked but carries no
+  `document_type` / `category` / `owner` and is not validated by `reconcile`.
+- **Ledger records are keyed to git commits, which are repo-local.** Metadata keys on artifact
+  IDs; the ledger keys on commit / ref. There is no field today formally linking a ledger run /
+  finding to the metadata contract it satisfies.
+- **The review-ledger MCP server is not itself a governed artifact** (it lives under `mcp/`,
+  outside the SH annotation roots of `mddocs/scripts/` and `mddocs/management/tooling/`), though
+  its runbook is.
+
+### Adoption / severing consequence (ADR-0015 D-1, D-7.5)
+
+Each adoption or re-export creates a **fresh, severed git repo** - a clean `git init`, no
+framework remote, history, or shared objects. Commit-keyed ledger records therefore reference
+**repo-local** commits only:
+
+- The **framework** keeps its own commit-keyed review ledger.
+- **Adopters** receive the ledgers as scaffolding (dirs + `.gitkeep` + the `opencode.json` MCP
+  wiring) and populate them with **their own** commits; the data resets at each re-export.
+- Any framework commit SHA that ships (e.g. a `framework-version.txt` value) is a **provenance
+  marker**, not a resolvable git reference in the adopter repo.
+
+> **Known gap (to resolve):** the framework's populated `reviewer-log.yaml` currently **ships** to
+> adopters, carrying framework commit SHAs that do not exist in the adopter's severed repo. Per
+> this boundary, the shipped ledgers should be **empty scaffolding** (only `.gitkeep`), and the
+> framework's own provenance data should remain framework-side (excluded from the adopt surface).

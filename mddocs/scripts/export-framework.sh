@@ -1057,6 +1057,30 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # empty scaffold by seed_adopter_state() below - see
   # mddocs/scripts/seed/mddocs/backlog.md.
   "mddocs/backlog.md"
+  # The framework's CI is FRAMEWORK-ONLY and must not carry forward to
+  # adopter repos. The workflow invokes framework-only tooling that is
+  # deliberately excluded from the adopt surface (export-framework.sh,
+  # check-privacy.sh, etc.), so shipping it would make an adopter's own
+  # GitHub Actions fail on the missing scripts. Exclude the whole
+  # .github/workflows/ directory (covers current and future workflow files);
+  # .github/CODEOWNERS and PULL_REQUEST_TEMPLATE.md are intentionally retained
+  # as useful adopter contribution conventions. Excluded-only, not seeded:
+  # an adopter has no framework CI to replace it with.
+  ".github/workflows"
+  # Review-ledger runtime DATA is repo-local provenance (ADR-0019 D-1..D-3):
+  # reviewer runs and findings key on git commits that exist only in the
+  # exporting repo. Per ADR-0015 D-1/D-7.5 the adopter tree is a fresh, severed
+  # git repo, so shipping the framework's populated reviewer-log.yaml would
+  # carry dangling framework commit SHAs. Exclude the data files and keep the
+  # directories + .gitkeep, so adopters get empty, wired scaffolding they fill
+  # with their OWN commits. findings.yaml is gitignored but the tar copy walks
+  # the working tree, so it must be excluded explicitly too (as must the
+  # transient pending-<id>.yaml files).
+  ".core/review-ledger/security/reviewer-log.yaml"
+  ".core/review-ledger/reviews/reviewer-log.yaml"
+  ".core/review-ledger/security/findings.yaml"
+  ".core/review-ledger/reviews/findings.yaml"
+  ".core/review-ledger/*/pending-*"
 )
 
 # AC-0014 (Stage 2) - metadata-driven shipping, fail-closed. An artifact is part
@@ -1079,11 +1103,12 @@ _append_metadata_excludes() {
       exec="${rel%.meta.yaml}"
       FRAMEWORK_EXCLUDE_PATTERNS+=("$exec" "$rel")
     fi
-  done < <(find "$FRAMEWORK_ROOT/mddocs/scripts" -name '*.meta.yaml' -print0 2>/dev/null)
+  done < <(find "$FRAMEWORK_ROOT/mddocs/scripts" "$FRAMEWORK_ROOT/mddocs/management/tooling" -name '*.meta.yaml' -print0 2>/dev/null)
   # W2 (honor .md script-doc frontmatter): exclude a script-doc whose declared
   # flag is not 'true', so documentation for a non-shipping tool (e.g.
   # setup/adopt.md) never reaches the adopter tree. Only files that declare the
-  # flag are gated; .md files without it are unaffected.
+  # flag are gated; .md files without it are unaffected. (Extended to
+  # management/tooling so a non-`true` tooling artifact fails closed, SR-01.)
   local md
   while IFS= read -r -d '' md; do
     if grep -q '^[[:space:]]*allowed_in_adopter_repos:' "$md" 2>/dev/null && \
@@ -1091,7 +1116,7 @@ _append_metadata_excludes() {
       rel="${md#"$FRAMEWORK_ROOT"/}"
       FRAMEWORK_EXCLUDE_PATTERNS+=("$rel")
     fi
-  done < <(find "$FRAMEWORK_ROOT/mddocs/scripts" -name '*.md' -print0 2>/dev/null)
+  done < <(find "$FRAMEWORK_ROOT/mddocs/scripts" "$FRAMEWORK_ROOT/mddocs/management/tooling" -name '*.md' -print0 2>/dev/null)
 }
 _append_metadata_excludes
 
@@ -1109,6 +1134,10 @@ _copy_framework_content_raw() {
   for p in "${FRAMEWORK_EXCLUDE_PATTERNS[@]}"; do
     tar_excludes+=(--exclude="$p")
   done
+  # SR-02 - the working-tree tar walk does not honor gitignore, so Python
+  # bytecode (gitignored on disk) could reach the adopter tree. Exclude it
+  # here; the manifest is built from this filtered copy, so it stays consistent.
+  tar_excludes+=(--exclude='*__pycache__*' --exclude='*.pyc')
   ( cd "$FRAMEWORK_ROOT" && tar -c "${tar_excludes[@]}" . ) | ( cd "$dest" && tar -x )
 }
 

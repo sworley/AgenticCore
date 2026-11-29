@@ -14,11 +14,15 @@
 # `--tool codex` writes a reference codex adapter.
 #
 # USAGE
-#   tool-adapter.sh --tool <none|opencode|codex> [--dry-run]
+#   tool-adapter.sh --tool <none|opencode|codex> [--profile <name>] [--dry-run]
 #
 # ARGUMENTS
 #   --tool <none|opencode|codex>   Which adapter to generate/configure.
 #                                  Default: none (BYO).
+#   --profile <name>               Declarative model profile (profiles.yaml).
+#                                  Default: openai-medium. Recorded into the
+#                                  generated start script as AGENTICCORE_PROFILE
+#                                  so a profile-aware launcher can honor it.
 #   --dry-run                      Report what would happen; write nothing.
 #   -h, --help                     Show this help and exit.
 #
@@ -29,24 +33,26 @@
 set -eu
 
 TOOL="none"
+PROFILE="openai-medium"
 DRY_RUN=0
 
 usage() {
   cat >&2 << 'EOF'
-Usage: tool-adapter.sh [--tool none|opencode|codex] [--dry-run]
+Usage: tool-adapter.sh [--tool none|opencode|codex] [--profile <name>] [--dry-run]
 
 Generate/configure the agent-runtime adapter for an adopted AgenticCore project.
 Run from the project root. The harness itself is tool-agnostic; this only emits
 an optional adapter for a chosen runtime.
 
   --tool <none|opencode|codex>   Adapter to generate (default: none = bring your own)
+  --profile <name>               Declarative model profile (default: openai-medium)
   --dry-run                      Report what would happen; write nothing
   -h, --help                     Show this help and exit
 
 Example:
-  tool-adapter.sh --tool opencode   # regenerate .opencode/agents/ + confirm opencode.json
-  tool-adapter.sh --tool codex      # write a reference .codex/ adapter
-  tool-adapter.sh --tool none       # BYO baseline (default)
+  tool-adapter.sh --tool opencode --profile openai-reasoning   # regenerate opencode adapter
+  tool-adapter.sh --tool codex                                 # write a reference .codex/ adapter
+  tool-adapter.sh --tool none                                  # BYO baseline (default)
 
 See mddocs/reference.architecture/tooling-contract.md for the tool-neutral contract.
 EOF
@@ -55,6 +61,7 @@ EOF
 while [ $# -gt 0 ]; do
   case "$1" in
     --tool)   TOOL="$2"; shift 2 ;;
+    --profile) PROFILE="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
@@ -64,6 +71,13 @@ done
 case "$TOOL" in
   none|opencode|codex) ;;
   *) echo "ERROR: --tool must be one of: none opencode codex" >&2; usage; exit 1 ;;
+esac
+
+# --profile is a soft knob: unknown values fall back to openai-medium / the
+# resolver's default so a newer profile name never hard-fails an older harness.
+case "$PROFILE" in
+  openai-fast|openai-medium|openai-reasoning|bedrock-claude) ;;
+  *) echo "WARN: --profile '$PROFILE' is not a known built-in profile - defaults apply." >&2 ;;
 esac
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -147,13 +161,19 @@ case "$TOOL" in
 # start-opencode.sh - launch opencode in this project with its local config.
 # cd'ing here isolates the directory so opencode picks up ./opencode.json;
 # your global ~/.config/opencode still applies (deep-merged).
+#
+# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml) so a
+# profile-aware launcher can honor it. Set a different one at runtime:
+#   ./start-opencode.sh --profile <name>
 set -euo pipefail
+export AGENTICCORE_PROFILE="@PROFILE@"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 exec opencode "$@"
 EOF
+      sed -i "s/@PROFILE@/$PROFILE/" "$REPO_ROOT/start-opencode.sh"
       chmod +x "$REPO_ROOT/start-opencode.sh"
-      log "    wrote $REPO_ROOT/start-opencode.sh"
+      log "    wrote $REPO_ROOT/start-opencode.sh (profile $PROFILE)"
     fi
     log "    opencode.json present: $(test -f "$REPO_ROOT/opencode.json" && echo yes || echo no)"
     log "    .opencode/agents/ regenerated from canonical .agents/"
@@ -206,10 +226,12 @@ EOF
 # start-codex.sh - launch codex in this project with its local context.
 # cd'ing here isolates the directory; your global codex config still applies.
 set -euo pipefail
+export AGENTICCORE_PROFILE="@PROFILE@"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 exec codex "$@"
 EOF
+      sed -i "s/@PROFILE@/$PROFILE/" "$REPO_ROOT/start-codex.sh"
       chmod +x "$REPO_ROOT/start-codex.sh"
       log "    wrote $REPO_ROOT/start-codex.sh"
     fi

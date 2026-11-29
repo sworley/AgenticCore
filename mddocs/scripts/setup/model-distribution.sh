@@ -21,21 +21,24 @@ set -eu
 
 MODE=""
 PROVIDER="openai"
+MODEL_PROFILE="openai-medium"   # declarative profile name (profiles.yaml); distinct from $PROFILE (path)
 DRY_RUN=0
 
 usage() {
   cat >&2 << 'EOF'
-Usage: model-distribution.sh [--review|--apply|--detect [provider]] [--dry-run]
+Usage: model-distribution.sh [--review|--apply|--detect [provider]] [--profile <name>] [--dry-run]
 
-Tailor/review the per-agent LLM model distribution from .agents/model-profile.yaml.
+Tailor/review the per-agent LLM model distribution from .agents/model-profile.yaml,
+and (in --review) print the resolved declarative model profile (profiles.yaml).
 
   --review                  Show current per-agent models vs the profile; flag
-                            placeholders and drift.
+                            placeholders and drift; print the resolved profile.
   --apply [--dry-run]       Write model: into each .opencode/agents/*.md from the
                             profile. Placeholders are stripped (fallback to the
                             session default model).
   --detect [provider]       Fetch models.dev and list models for a provider
                             (default: openai), to guide real model IDs.
+  --profile <name>          Declarative model profile to review (default: openai-medium).
   -h, --help                Show this help and exit.
 
 Run `bash .agents/sync-agents.sh` before --apply so the agent files exist.
@@ -47,6 +50,7 @@ while [ $# -gt 0 ]; do
     --review) MODE="review"; shift ;;
     --apply)  MODE="apply"; shift ;;
     --detect) MODE="detect"; shift; if [ $# -gt 0 ] && [[ "$1" != --* ]]; then PROVIDER="$1"; shift; fi ;;
+    --profile) MODEL_PROFILE="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
@@ -128,6 +132,42 @@ if prof:
     print("Profile at .agents/model-profile.yaml. Edit `models` with real provider/model IDs, then --apply.")
 else:
     print("No .agents/model-profile.yaml. Create one (see the template) to distribute models.")
+PY
+
+  # Resolved declarative model profile (profiles.yaml) - the 4-layer split knob.
+  # Informational only; degrades gracefully if the runtime package is unavailable.
+  echo "==> resolved declarative model profile: --profile $MODEL_PROFILE"
+  python3 - "$MODEL_PROFILE" << 'PY'
+import sys
+name = sys.argv[1]
+try:
+    from runtime.profile import load_profiles, resolve_profile
+except Exception as exc:  # runtime package or deps not found - degrade
+    print(f"  [runtime resolver unavailable: {exc}] showing profile name only: {name}")
+    sys.exit(0)
+from pathlib import Path
+p = Path("profiles.yaml")
+profiles = None
+if p.exists():
+    try:
+        profiles = load_profiles(p)
+    except Exception:
+        profiles = None
+if profiles is None:
+    print(f"  no profiles.yaml found; environment uses built-in fallback ({name})")
+    sys.exit(0)
+# Honor the requested --profile (session-flag precedence); fall back to default
+# if the name is unknown or absent.
+prof = resolve_profile(name, None, None, profiles)
+d = prof.as_dict()
+rc = prof.reasoning_control.as_dict()
+print(f"  profile:           {prof.name}")
+print(f"  wire_protocol:     {d['wire_protocol']}")
+print(f"  markup_renderer:   {d['markup_renderer']}")
+print(f"  scaffolding_style: {d['scaffolding_style']}")
+print(f"  tool_schema_mode:  {d['tool_schema_mode']}")
+print(f"  reasoning_control: kind={rc['kind']} default={rc.get('default')} budget_map={rc.get('budget_map')}")
+print(f"  history_policy:    {d['history_policy']}")
 PY
   exit 0
 fi

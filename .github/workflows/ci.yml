@@ -28,6 +28,9 @@ jobs:
       - name: Privacy / personal-value scan
         run: ./mddocs/scripts/check-privacy.sh
 
+      - name: OpenCode snapshots-disabled guard
+        run: ./mddocs/scripts/check-opencode-snapshots.sh
+
       - name: Bash syntax check
         run: |
           set -e

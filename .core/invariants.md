@@ -59,6 +59,16 @@ This applies to `.git/hooks/` scripts, `core.hooksPath` configuration, and any
 equivalent CI/CD hook mechanism (server-side hooks, push rules). Authorization must
 be explicit and in writing - a general "proceed" instruction does not cover hook changes.
 
+**11. Never configure OpenCode with filesystem snapshots enabled.**
+OpenCode's `snapshots` (undo/revert filesystem capture) is **enabled by default**
+and writes the complete contents of tracked + eligible untracked files into a
+separate internal object database under the OpenCode data directory - sensitive
+local data that accumulates ("snapshot runaway"). Every OpenCode config in this
+repository must set `"snapshots": false` explicitly; an absent or truthy value
+fails CI (`mddocs/scripts/check-opencode-snapshots.sh`, SH-0047). Do not reintroduce
+snapshot capture, and do not bind any approval/evidence workflow to OpenCode
+snapshots - use Git refs/commits as the immutable anchor instead.
+
 ---
 
 ## Informed HIL Override

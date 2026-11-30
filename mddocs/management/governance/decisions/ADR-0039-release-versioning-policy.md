@@ -1,7 +1,7 @@
 # ADR-0039: Release Versioning Policy (Semantic Version Triggers)
 
 **Date:** 2026-11-30
-**Status:** proposed
+**Status:** accepted
 
 ## Context
 

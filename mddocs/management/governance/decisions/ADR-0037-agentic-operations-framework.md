@@ -1,7 +1,7 @@
 # ADR-0037: Agentic Operations Framework - Capability Maturity Rubric and Agent-Ops Evaluation Surface
 
 **Date:** 2026-11-30
-**Status:** proposed
+**Status:** accepted
 **Supersedes:** -
 **Superseded by:** -
 **Governed by:** ADR-0035 (forward-only supersede; this is a new decision, not a supersession)

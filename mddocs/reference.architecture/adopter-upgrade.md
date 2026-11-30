@@ -64,6 +64,18 @@ baseline. Do **not** point `--target` at your existing adopted tree.
 
 ### 3. Reconcile the delta
 
+Before (or while) reconciling, see exactly what changed since your last adopt
+using the [gap tool](agent-ops-adopter.md) (reads the `source_commit` the export
+records in `framework-version.txt`):
+
+```sh
+mddocs/scripts/framework-gap.sh --src <framework-checkout> --dst <current-adopter> \
+    --against <TARGET_TAG>
+```
+
+It lists the commit range and the changed files between your last adopt and the
+target ref (default `main`; use `--against <branch>` for branch work). Then:
+
 Copy over / re-apply the adopter's customizations from your previous working copy,
 reconciling against the new export:
 - Re-apply adopter-specific docs, task queues, guardrails, and configuration.

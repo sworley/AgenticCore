@@ -86,6 +86,10 @@ _oob/*.log
 # Session reasoning logs (append-only, machine-local, never committed)
 _scratch/sessions/
 
+# Canonical event log - Agent Ops observability scratch (append-only, machine-local,
+# never committed; the durable record is git refs/commits, per invariants/ADR-0037)
+_scratch/events/
+
 # Per-session resume notes - machine-local working notes that can contain the
 # maintainer's local absolute paths; never commit (adopter state must not leak
 # private/personal paths).

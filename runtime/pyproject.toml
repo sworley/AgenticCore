@@ -1,0 +1,15 @@
+[project]
+name = "agenticcore-runtime"
+version = "0.1.0"
+description = "Thin provider adapters + prompt renderers for AgenticCore: profile resolution, Prompt IR rendering, canonical event log, and provider wire adapters."
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0",
+  "jsonschema>=4.26",
+]
+
+[project.scripts]
+# none - this is a library consumed by the harness scripts / opencode adapter.
+
+[tool.setuptools]
+packages = ["runtime", "runtime.adapters"]

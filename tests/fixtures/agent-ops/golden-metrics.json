@@ -1,0 +1,12 @@
+{
+  "openai_responses/openai-reasoning": {
+    "backend": "openai_responses",
+    "profile": "openai-reasoning",
+    "tool_calls": 4,
+    "tool_error_rate": 0.25,
+    "offload_rate": 0.25,
+    "verification_pass_rate": 0.6667,
+    "reasoning_escalation_rate": 0.5,
+    "hard_violation_count": 1
+  }
+}

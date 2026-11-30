@@ -15,6 +15,16 @@
 # Leave it as the placeholder to push NO per-agent model - each agent then falls
 # back to the session's configured default model. Edit `models` below to real
 # provider/model IDs (e.g. openai/gpt-4.1, openai/o3-mini) to start distributing.
+#
+# --- Decoupling (4-layer split) ---
+# This file continues to work unchanged (backward-compat). MODEL-FAMILY BEHAVIOR
+# (wire protocol, markup, scaffolding, schema strictness, reasoning control,
+# history policy) now lives in profiles.yaml - the declarative profile store.
+# The vendor-named tiers below (strong/mid/cheap -> provider/model-opus-4-8,
+# sonnet-5, haiku-4-5) map onto neutral tier tokens (reasoning/general/mechanical)
+# in profiles.yaml. Prefer new profiles; keep this file for model-ID distribution.
+#
+#   profile: openai-medium   # selected at adoption (adopt.sh --profile) or later
 
 default: "provider/model-default"
 

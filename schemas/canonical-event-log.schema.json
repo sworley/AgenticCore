@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenticcore.local/schemas/canonical-event-log.schema.json",
+  "title": "AgenticCore Canonical Event Log",
+  "description": "Provider-neutral event log. Normalizes runtime events (UserPromptSubmit/PostToolUse/Stop, plugin execute hooks) into one vocabulary so WireAdapters can build provider payloads without runtime-specific knowledge.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/event" },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "type", "at"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "type": {
+          "type": "string",
+          "enum": ["session_open", "session_close", "user_intent", "assistant_message", "assistant_reasoning", "tool_call", "tool_result", "verification_eval", "hard_violation"]
+        },
+        "at": { "type": "string", "format": "date-time" },
+        "session_id": { "type": "string" },
+        "backend": {
+          "type": "string",
+          "description": "Provider backend/source of this event (e.g. deepseek, openai_chat, openai_responses, bedrock). Enables cross-backend A/B filtering."
+        },
+        "profile": {
+          "type": "string",
+          "description": "Resolved model-profile name (e.g. openai-medium, openai-reasoning). Enables cross-profile filtering."
+        },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "tool_name": { "type": "string" },
+        "tool_call_id": { "type": "string" },
+        "arguments": { "type": "object" },
+        "output": { "type": "string" },
+        "offload_ref": {
+          "type": "string",
+          "description": "Reference to a scratchpad offload file when output was spilled (_scratch/offload/<hash>.json)."
+        },
+        "is_error": { "type": "boolean" },
+        "reasoning": {
+          "type": ["object", "string", "null"],
+          "description": "Opaque provider reasoning item. MUST be preserved verbatim by OpenAI history adapters (never rewritten or dropped)."
+        },
+        "verification_criterion": {
+          "type": "string",
+          "description": "The verification criterion evaluated (verification_eval type)."
+        },
+        "verdict_on_failure": {
+          "type": ["string", "null"],
+          "enum": ["block", "note", null],
+          "description": "Prompt IR verdict_on_failure for this criterion."
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "Whether the criterion was satisfied (verification_eval type)."
+        },
+        "violation": {
+          "type": "string",
+          "description": "The invariant/hook trigger identified (hard_violation type)."
+        },
+        "metadata": { "type": "object" }
+      }
+    }
+  }
+}

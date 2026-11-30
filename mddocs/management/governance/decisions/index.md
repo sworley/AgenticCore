@@ -28,5 +28,7 @@ domain: Management
 | [ADR-0035](ADR-0035-adr-evolution-forward-only-supersede.md) | ADR Evolution - Forward-Only Supersede and Historical Coexistence | accepted | 2026-11-20 |
 | [ADR-0036](ADR-0036-github-branch-protection-rulesets.md) | GitHub Branch-Protection Rulesets | accepted | 2026-11-20 |
 | [ADR-0037](ADR-0037-agentic-operations-framework.md) | Agentic Operations Framework - Capability Maturity Rubric and Agent-Ops Evaluation Surface | proposed | 2026-11-30 |
+| [ADR-0038](ADR-0038-provider-agnostic-model-profiles.md) | Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture | proposed | 2026-11-30 |
+| [ADR-0039](ADR-0039-release-versioning-policy.md) | Release Versioning Policy - Semantic Version Triggers and ADR Numbering | proposed | 2026-11-30 |
 
 → [Historical ADR index](../../../adr/)

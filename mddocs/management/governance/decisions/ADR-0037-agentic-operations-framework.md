@@ -169,7 +169,13 @@ Build an evaluation/observability discipline on top of the Canonical Event Log
   per profile / backend** once data exists from multiple backends. The SLI schema
   therefore supports optional **per-profile overrides** (`slis.yaml`, loaded by
   `check-agent-ops.sh --slis` / `runtime.eval.load_slis`); by default none are
-  set and the global provisional thresholds apply.
+  set and the global provisional thresholds apply. To feed back data from a
+  **severed adopter repo** without leaking proprietary content, an adopter exports
+  the **privacy-safe metrics snapshot** (`check-agent-ops.sh --export`,
+  `runtime.eval.export_snapshot`), which carries only aggregate rates/counts per
+  `(backend, profile)` - never tool outputs, reasoning, criterion text, session
+  IDs, or file paths - and a downstream aggregator uses those to propose
+  per-profile thresholds.
 
 This makes `openai-medium` vs `openai-reasoning` (and the `reasoning_control`
 effort) a **data-driven** choice, and operationalizes "comprehensive
@@ -225,6 +231,12 @@ evaluation" from the whitepaper.
   `./slis.yaml`). Format is documented in `slis.yaml.example` at the repo root;
   a per-group override merges over the global provisional `SLIS` and is
   advisory until promoted to a gate.
+- Privacy-safe export: `runtime/eval.py` ships `export_snapshot()` and
+  `check-agent-ops.sh --export <path>` produces a **metrics-only** JSON
+  (aggregate rates/counts per backend/profile, with denominators) that is safe to
+  share from a severed adopter repo for SLI calibration - it never carries tool
+  output, reasoning, criterion text, session IDs, or file paths. The feedback
+  loop is documented in the Agent-Ops runbook.
 - Deterministic regression gate: `mddocs/scripts/check-agent-ops-gate.sh`
   (SH-0050) replays the committed fixture
   `tests/fixtures/agent-ops/golden-events.jsonl` and fails on drift from

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from _path import REPO_ROOT  # noqa: F401
 
-from runtime.eval import SLIS, compute_metrics, load_slis, report
+from runtime.eval import SLIS, compute_metrics, export_snapshot, load_slis, report
 from runtime.events import EventLog
 
 
@@ -191,6 +191,71 @@ class SliOverrideTests(unittest.TestCase):
         self.assertEqual(merged["tool_error_rate"]["alert"], 0.20)
         # Unrelated metrics keep their defaults.
         self.assertEqual(merged["offload_rate"], {"warn": 0.15, "alert": None})
+
+
+class ExportSnapshotTests(unittest.TestCase):
+    def test_snapshot_has_expected_counts_and_rates(self):
+        import json
+        snap = export_snapshot(_fixture_events())
+        self.assertEqual(snap["schema_version"], 1)
+        self.assertEqual(len(snap["groups"]), 1)
+        g = snap["groups"][0]
+        self.assertEqual(g["backend"], "openai_responses")
+        self.assertEqual(g["profile"], "openai-reasoning")
+        # 2 tool_calls in the fixture (c1, c2), 1 error.
+        self.assertEqual(g["tool_calls"], 2)
+        self.assertEqual(g["tool_results"], 2)
+        self.assertEqual(g["tool_errors"], 1)
+        self.assertAlmostEqual(g["tool_error_rate"], 0.5)
+        # 1 verification eval, 1 pass -> 1.0
+        self.assertEqual(g["verification_evals"], 1)
+        self.assertEqual(g["verification_passes"], 1)
+        self.assertAlmostEqual(g["verification_pass_rate"], 1.0)
+        # 1 hard violation.
+        self.assertEqual(g["hard_violations"], 1)
+        # A no-content snapshot is JSON-serializable.
+        json.dumps(snap)
+
+    def test_snapshot_never_leaks_content(self):
+        import json
+        import tempfile
+
+        # Build a log with distinctive content-bearing fields (tool output,
+        # reasoning, verification criterion, session id, file path).
+        td = tempfile.TemporaryDirectory()
+        try:
+            log = EventLog(Path(td.name) / "e.jsonl", backend="openai_responses", profile="openai-reasoning")
+            log.user_intent("proprietary-user-intent-content", session_id="ses-CORP-98765")
+            log.assistant_reasoning({"opaque": "SECRET-REASONING-BLOB"}, session_id="ses-CORP-98765")
+            log.tool_call("bash", {"command": "proprietary-command"}, "c1", session_id="ses-CORP-98765")
+            log.tool_result("c1", "PROPRIETARY-TOOL-OUTPUT-private-key=xxxx", session_id="ses-CORP-98765")
+            log.verification_eval("proprietary-criterion", False, verdict_on_failure="block", session_id="ses-CORP-98765")
+            log.hard_violation("secret-scan: found AKIA...", session_id="ses-CORP-98765")
+            events = [json.loads(l) for l in log.path.read_text().strip().splitlines()]
+            snap = export_snapshot(events)
+            blob = json.dumps(snap)
+            for needle in ("proprietary", "SECRET-REASONING-BLOB", "PROPRIETARY-TOOL-OUTPUT",
+                           "private-key=xxxx", "proprietary-criterion", "AKIA", "ses-CORP"):
+                self.assertNotIn(needle, blob, f"snapshot leaked content: {needle}")
+        finally:
+            td.cleanup()
+
+    def test_offload_denominator_reported(self):
+        import json
+        import tempfile
+
+        td = tempfile.TemporaryDirectory()
+        try:
+            log = EventLog(Path(td.name) / "e.jsonl", backend="deepseek", profile="openai-medium")
+            log.tool_result("c1", "out", session_id="s", offload_ref="offload/x.json")
+            log.tool_result("c2", "out", session_id="s")
+            events = [json.loads(l) for l in log.path.read_text().strip().splitlines()]
+            g = export_snapshot(events)["groups"][0]
+            self.assertEqual(g["offloads"], 1)
+            self.assertEqual(g["tool_results"], 2)
+            self.assertAlmostEqual(g["offload_rate"], 0.5)
+        finally:
+            td.cleanup()
 
 
 if __name__ == "__main__":

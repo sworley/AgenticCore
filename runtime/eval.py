@@ -111,6 +111,73 @@ def verify_schema(events: Iterable[Mapping[str, Any]]) -> list[str]:
     return validate_events(events)
 
 
+def export_snapshot(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Privacy-safe, metrics-only snapshot for SLI calibration sharing.
+
+    The **only** thing safe to send back from a severed adopter repo to the
+    framework for stable-SLI calibration (ADR-0037 #4). It contains ONLY
+    aggregate rates/counts per ``(backend, profile)`` group - never tool
+    outputs, never reasoning items, never verification-criterion text, never
+    session IDs, never file paths. It includes the denominators (tool_results,
+    verification_evals, block_evals) so a downstream aggregator can weight and
+    derive distributions across many adopted runs.
+
+    Returns ``{"schema_version": 1, "groups": [...]}`` where each group carries
+    the aggregate counts and the provisional-metric rates.
+    """
+    stats: dict[tuple[str, str], dict[str, Any]] = defaultdict(lambda: {
+        "events": 0, "tool_calls": 0, "tool_results": 0, "tool_errors": 0,
+        "offloads": 0, "verification_evals": 0, "verification_passes": 0,
+        "block_evals": 0, "block_failures": 0, "hard_violations": 0,
+    })
+    for ev in events:
+        g = stats[_bucket(ev)]
+        etype = ev.get("type")
+        g["events"] += 1
+        if etype == "tool_call":
+            g["tool_calls"] += 1
+        elif etype == "tool_result":
+            g["tool_results"] += 1
+            if ev.get("is_error"):
+                g["tool_errors"] += 1
+            if ev.get("offload_ref"):
+                g["offloads"] += 1
+        elif etype == "verification_eval":
+            g["verification_evals"] += 1
+            if ev.get("passed"):
+                g["verification_passes"] += 1
+            if ev.get("verdict_on_failure") == "block":
+                g["block_evals"] += 1
+                if not ev.get("passed"):
+                    g["block_failures"] += 1
+        elif etype == "hard_violation":
+            g["hard_violations"] += 1
+
+    groups = []
+    for b in sorted(stats):
+        s = stats[b]
+        results, evals, blocks = s["tool_results"], s["verification_evals"], s["block_evals"]
+        groups.append({
+            "backend": b[0],
+            "profile": b[1],
+            "events": s["events"],
+            "tool_calls": s["tool_calls"],
+            "tool_results": s["tool_results"],
+            "tool_errors": s["tool_errors"],
+            "tool_error_rate": round(s["tool_errors"] / results, 4) if results else 0.0,
+            "offloads": s["offloads"],
+            "offload_rate": round(s["offloads"] / results, 4) if results else 0.0,
+            "verification_evals": s["verification_evals"],
+            "verification_passes": s["verification_passes"],
+            "verification_pass_rate": round(s["verification_passes"] / evals, 4) if evals else 0.0,
+            "block_evals": s["block_evals"],
+            "block_failures": s["block_failures"],
+            "reasoning_escalation_rate": round(s["block_failures"] / blocks, 4) if blocks else 0.0,
+            "hard_violations": s["hard_violations"],
+        })
+    return {"schema_version": 1, "groups": groups}
+
+
 def load_slis(path: str | Path) -> dict[tuple[str, str], dict[str, dict[str, Any]]]:
     """Load optional per-backend/per-profile SLI threshold overrides.
 

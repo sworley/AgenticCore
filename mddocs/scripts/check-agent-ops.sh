@@ -8,12 +8,16 @@
 # advisory until promoted to a hard gate.
 #
 # USAGE
-#   check-agent-ops.sh [--events <dir>] [--slis <path>] [--summary-only]
+#   check-agent-ops.sh [--events <dir>] [--slis <path>] [--export <path>] [--summary-only]
 #
 # ARGUMENTS
 #   --events <dir>    Event-log directory (default: _scratch/events)
 #   --slis <path>     Per-backend/per-profile SLI override file (default:
 #                     ./slis.yaml if present; global provisional defaults otherwise)
+#   --export <path>   Write a PRIVACY-SAFE metrics-only JSON snapshot (aggregate
+#                     rates/counts, no tool output/reasoning/content/session IDs)
+#                     to <path> (use '-' for stdout). Safe to share from a
+#                     severed adopter repo to the framework for SLI calibration.
 #   --summary-only    Suppress per-group detail; print only the verdict line
 #   -h, --help        Show this help and exit
 #
@@ -23,11 +27,12 @@ set -eu
 
 EVENTS_DIR="_scratch/events"
 SLIS_FILE=""
+EXPORT_PATH=""
 SUMMARY_ONLY=0
 
 usage() {
   cat >&2 << 'EOF'
-Usage: check-agent-ops.sh [--events <dir>] [--slis <path>] [--summary-only]
+Usage: check-agent-ops.sh [--events <dir>] [--slis <path>] [--export <path>] [--summary-only]
 
 On-demand Agent-Ops observability (report-only). Reads the canonical event log
 and reports reliability metrics grouped by backend/profile.
@@ -35,6 +40,8 @@ and reports reliability metrics grouped by backend/profile.
   --events <dir>    Event-log directory (default: _scratch/events)
   --slis <path>     Per-backend/per-profile SLI override file (default:
                     ./slis.yaml if present; global provisional defaults otherwise)
+  --export <path>   Write a privacy-safe metrics-only JSON snapshot (no tool
+                    output / reasoning / content / session IDs) to <path> or '-'
   --summary-only    Print only the verdict line
   -h, --help        Show this help and exit
 
@@ -46,6 +53,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --events) EVENTS_DIR="$2"; shift 2 ;;
     --slis) SLIS_FILE="$2"; shift 2 ;;
+    --export) EXPORT_PATH="$2"; shift 2 ;;
     --summary-only) SUMMARY_ONLY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
@@ -72,17 +80,18 @@ case "$SLIS_FILE" in
   *)  SLIS_ABS="$REPO_ROOT/$SLIS_FILE" ;;
 esac
 
-python3 - "$EVENT_ABS" "$SUMMARY_ONLY" "$SLIS_ABS" << 'PY'
+python3 - "$EVENT_ABS" "$SUMMARY_ONLY" "$SLIS_ABS" "$EXPORT_PATH" << 'PY'
 import sys, glob, json, os
 from pathlib import Path
 
 events_dir = Path(sys.argv[1])
 summary_only = sys.argv[2] == "1"
 slis_path = sys.argv[3]
+export_path = sys.argv[4]
 
 # Import the runtime eval surface; degrade gracefully if unavailable.
 try:
-    from runtime.eval import compute_metrics, report, verify_schema, load_slis
+    from runtime.eval import compute_metrics, report, verify_schema, load_slis, export_snapshot
 except Exception as exc:  # runtime package or deps missing -> degrade
     print(f"WARN: Agent-Ops eval unavailable ({exc}); showing raw event count only.")
     print(f"==> Agent-Ops: {len(list(events_dir.glob('*.jsonl')))} event file(s) under {events_dir}")
@@ -100,6 +109,20 @@ for f in sorted(events_dir.glob("*.jsonl")):
         continue   # never block on a malformed log - report-only
 
 metrics = compute_metrics(events)
+
+# Privacy-safe metrics-only snapshot (aggregate rates/counts, no content).
+if export_path:
+    payload = export_snapshot(events)
+    blob = json.dumps(payload, indent=2, default=str)
+    if export_path == "-":
+        print("==> Agent-Ops privacy-safe snapshot (metrics only):")
+        print(blob)
+    else:
+        out = Path(export_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(blob + "\n", encoding="utf-8")
+        print(f"==> Agent-Ops privacy-safe snapshot written to {export_path} (metrics only)")
+
 if summary_only:
     groups = len(metrics)
     print(f"==> Agent-Ops: {len(events)} event(s) in {groups} backend/profile group(s) (report-only)")

@@ -20,6 +20,7 @@
 - [Agentic Workflow Overview](management/architecture/workflow/agentic-workflow-overview.md)
 - [Bench Model](management/architecture/bench/bench-model.md)
 - [Agent Capability Maturity Rubric](management/architecture/agent-maturity-rubric.md)
+- [Agent-Ops Surface (runbook)](management/architecture/agent-ops-surface.md)
 
 ---
 

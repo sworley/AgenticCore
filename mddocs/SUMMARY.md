@@ -21,6 +21,7 @@
 - [Bench Model](management/architecture/bench/bench-model.md)
 - [Agent Capability Maturity Rubric](management/architecture/agent-maturity-rubric.md)
 - [Agent-Ops Surface (runbook)](management/architecture/agent-ops-surface.md)
+- [Agent-Ops for Adopters (runbook)](reference.architecture/agent-ops-adopter.md)
 
 ---
 

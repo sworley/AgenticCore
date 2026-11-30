@@ -172,9 +172,13 @@ the adopter's raw events. The safe pattern:
 3. **Ship the snapshot, not the log.** The snapshot has no proprietary content, so
    it is safe to attach to a PR/issue, drop in a shared folder, or bundle into a
    calibration collection. Never share `_scratch/events/`.
-4. **Aggregate and propose thresholds.** Across many runs per `(backend, profile)`,
-   compute the distribution (e.g. median and p90 of `tool_error_rate`) and set
-   `slis.yaml` overrides to catch the tail - then re-run `--slis` to see the effect.
+4. **Aggregate and propose thresholds** with `calibrate-slis.py` (pools counters,
+   computes pooled + per-snapshot distributions, emits direction-aware
+   `warn`/`alert`). The easiest transport is **open-source-style**: commit the
+   proposed `slis.yaml` on a branch off `dev` in the AgenticCore repo and let the
+   framework side review/merge - see the
+   [adopter runbook](../../reference.architecture/agent-ops-adopter.md). Or set
+   `slis.yaml` overrides locally and re-run `--slis` to see the effect.
 
 Because the metrics derive from the **backend-agnostic canonical event log** and
 the snapshot ships only aggregates, you get the signal you need to stabilise SLIs

@@ -237,6 +237,17 @@ evaluation" from the whitepaper.
   share from a severed adopter repo for SLI calibration - it never carries tool
   output, reasoning, criterion text, session IDs, or file paths. The feedback
   loop is documented in the Agent-Ops runbook.
+- Calibration + contribution: `runtime/calibrate.py` +
+  `mddocs/scripts/calibrate-slis.py` (SH-0052) pool export snapshots and emit a
+  direction-aware, reviewed `slis.yaml` proposal; the transport is
+  **open-source-style** - commit it on a branch off `dev` (see the adopter
+  runbook `mddocs/reference.architecture/agent-ops-adopter.md`).
+- Baseline capture for code updates: `export-framework.sh` now writes a clean
+  `source_commit` (framework commit) into `framework-version.txt`, and
+  `mddocs/scripts/framework-gap.sh` (SH-0051) reports the delta from that
+  baseline to a chosen ref (default `main`; overridable with `--against <branch>`
+  for branch development/testing). This makes the pull + re-adopt delta-aware
+  without trying to git-apply across severed trees.
 - Deterministic regression gate: `mddocs/scripts/check-agent-ops-gate.sh`
   (SH-0050) replays the committed fixture
   `tests/fixtures/agent-ops/golden-events.jsonl` and fails on drift from

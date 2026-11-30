@@ -9,12 +9,16 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Install mdbook
-        run: cargo install mdbook --version 0.5.3
+      - name: Install mdbook (prebuilt 0.5.3, pinned, checksum-verified)
+        run: |
+          curl -fsSL -o /tmp/mdbook.tar.gz \
+            https://github.com/rust-lang/mdBook/releases/download/v0.5.3/mdbook-v0.5.3-x86_64-unknown-linux-gnu.tar.gz
+          echo "e2fd508a4fac06cbaa9f88b97d27bdc3b55a08946304ca845879fe26a3699e11  /tmp/mdbook.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/mdbook.tar.gz -C /tmp
+          install -m 0755 /tmp/mdbook /usr/local/bin/mdbook
+          mdbook --version
 
       - name: mdbook build
         run: cd mddocs && mdbook build

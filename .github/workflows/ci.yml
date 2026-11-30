@@ -42,6 +42,9 @@ jobs:
       - name: Deterministic Agent-Ops fixture-log gate (regression)
         run: ./mddocs/scripts/check-agent-ops-gate.sh
 
+      - name: Run Python unit test suite
+        run: python3 -m unittest discover -s tests -p "test_*.py"
+
       - name: Run test harnesses (skip e2e)
         run: |
           bash mddocs/scripts/test-adopt-target-handling.sh --skip-e2e

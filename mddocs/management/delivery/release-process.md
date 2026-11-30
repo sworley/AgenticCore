@@ -100,9 +100,14 @@ Collect evidence for the version bump:
 # Commits since last tag
 git log $(git describe --tags --abbrev=0)..HEAD --oneline
 
-# ADRs accepted since last release
-grep -l "Status: accepted" mddocs/adr/*.md
+# ADRs accepted since last release (ADR-0035+ live under decisions/; enumerate
+# against dev, not main - ADRs are authored at the integration level).
+grep -rl "Status: accepted" mddocs/management/governance/decisions/*.md mddocs/adr/*.md 2>/dev/null
 ```
+
+> **ADR numbering:** allocate new ADR numbers against `dev` (the integration
+> level), never `main` (the released snapshot, which lags `dev`). Numbering from
+> `main` risks a collision with an ADR already on `dev` (ADR-0039, Decision).
 
 Present to baseline-steward and HIL:
 > "Proposed: vX.Y.Z - reason: [MAJOR/MINOR/PATCH justification]. Last release: vA.B.C."

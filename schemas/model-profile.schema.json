@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenticcore.local/schemas/model-profile.schema.json",
+  "title": "AgenticCore Model Profile",
+  "description": "Declarative model profile. Parameterizes model-family behavior without hardcoding model names in core logic. Supersedes the vendor-named tiering in .agents/model-profile.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "default_profile", "profiles"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "default_profile": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "role_tiers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Back-compat role -> tier-token mapping (supersedes legacy strong/mid/cheap)."
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "patternProperties": {
+        "^[a-z][a-z0-9_-]*$": { "$ref": "#/$defs/profile" }
+      }
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wire_protocol", "markup_renderer", "scaffolding_style", "tool_schema_mode", "reasoning_control", "history_policy"],
+      "properties": {
+        "wire_protocol": {
+          "type": "string",
+          "enum": ["openai_responses", "openai_chat", "bedrock_converse", "anthropic_messages"]
+        },
+        "markup_renderer": {
+          "type": "string",
+          "enum": ["markdown", "xml"]
+        },
+        "scaffolding_style": {
+          "type": "string",
+          "enum": ["declarative", "procedural"]
+        },
+        "tool_schema_mode": {
+          "type": "string",
+          "enum": ["strict_json", "flexible"]
+        },
+        "reasoning_control": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "default"],
+              "properties": {
+                "kind": { "const": "effort" },
+                "default": { "enum": ["low", "medium", "high"] },
+                "escalation_on_verification_failure": { "type": "boolean", "default": true }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "budget_map"],
+              "properties": {
+                "kind": { "const": "thinking_budget" },
+                "budget_map": {
+                  "type": "object",
+                  "additionalProperties": { "type": "integer", "minimum": 0 }
+                }
+              }
+            }
+          ]
+        },
+        "history_policy": {
+          "type": "string",
+          "enum": ["preserve_opaque_items", "compact_and_rewrite"]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional default model ID for this profile. Placeholders (provider/*) mean 'not set'."
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

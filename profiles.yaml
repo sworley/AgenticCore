@@ -1,0 +1,101 @@
+# profiles.yaml - Declarative model profiles for AgenticCore.
+#
+# This is the single source of truth for MODEL-FAMILY BEHAVIOR. It parameterizes
+# how each agent talks to a provider (wire protocol, markup, scaffolding,
+# schema strictness, reasoning control, history policy) WITHOUT hardcoding model
+# names in core logic. Model IDs are slotted per environment (see `model`).
+#
+# Profile resolution precedence (highest wins):
+#   1. per-session flag (e.g. start-opencode.sh --profile <name>)
+#   2. per-agent `profile:` override in .agents/_meta.yaml (opencode block)
+#   3. `default_profile` here
+#   4. built-in fallback (openai-medium)
+#
+# Switch at adoption:  adopt.sh --tool opencode --profile <name>
+# Switch manually:     edit `default_profile`, or set a per-agent `profile:`.
+#
+# Legalese / compat: the legacy .agents/model-profile.yaml (strong/mid/cheap
+# tiers + provider/model-opus-4-8 placeholders) is still honored by
+# model-distribution.sh --apply/--review/--detect. Those vendor-named tokens map
+# onto the tier tokens below (strong->reasoning, mid->general, cheap->mechanical).
+
+schema_version: 1
+default_profile: openai-medium
+
+# Back-compat tier token mapping. Agents below use these tier tokens; the legacy
+# `role_tiers` in .agents/model-profile.yaml continues to work unchanged.
+role_tiers:
+  lead-engineer: reasoning
+  orchestrator: reasoning
+  ai-engineer: reasoning
+  security-engineer: reasoning
+  azure-cloud-engineer: reasoning
+  infra-engineer: reasoning
+  baseline-steward: reasoning
+  docs-engineer: general
+  ops-engineer: general
+  attendant: general
+  release-engineer: general
+  ux-engineer: general
+  hil-assistant: general
+  code-reviewer: general
+  docs-reviewer: mechanical
+
+profiles:
+  # --- OpenAI family -------------------------------------------------------
+  # openai-fast: Chat Completions, cheapest effort. Broadest compat (works on an
+  # OpenAI-compatible gateway such as opencode + DeepSeek via <base>/v1).
+  openai-fast:
+    description: "OpenAI Chat Completions, low effort. Safe default for OpenAI-compatible gateways."
+    wire_protocol: openai_chat
+    markup_renderer: markdown
+    scaffolding_style: declarative
+    tool_schema_mode: strict_json
+    reasoning_control:
+      kind: effort
+      default: low
+      escalation_on_verification_failure: true
+    history_policy: preserve_opaque_items
+
+  # openai-medium: SHIPPED DEFAULT. Chat Completions, medium effort.
+  openai-medium:
+    description: "OpenAI Chat Completions, medium effort. Shipped default; works on OpenAI-compatible gateways and codex/ChatGPT Chat Completions."
+    wire_protocol: openai_chat
+    markup_renderer: markdown
+    scaffolding_style: declarative
+    tool_schema_mode: strict_json
+    reasoning_control:
+      kind: effort
+      default: medium
+      escalation_on_verification_failure: true
+    history_policy: preserve_opaque_items
+
+  # openai-reasoning: Responses API. Typed reasoning/function_call/
+  # function_call_output items + strict:true schemas. For work sessions (codex +
+  # ChatGPT) where preserving opaque reasoning across tool turns is required.
+  openai-reasoning:
+    description: "OpenAI Responses API, high effort. Typed reasoning items and strict:true schemas. Preserves opaque reasoning across tool turns."
+    wire_protocol: openai_responses
+    markup_renderer: markdown
+    scaffolding_style: declarative
+    tool_schema_mode: strict_json
+    reasoning_control:
+      kind: effort
+      default: high
+      escalation_on_verification_failure: true
+    history_policy: preserve_opaque_items
+
+  # --- Anthropic / Bedrock family (legacy compat) --------------------------
+  bedrock-claude:
+    description: "Bedrock Converse / Anthropic Messages, XML markup, procedural scaffolding. Legacy compat for existing Claude configs; behavior-preserving."
+    wire_protocol: bedrock_converse
+    markup_renderer: xml
+    scaffolding_style: procedural
+    tool_schema_mode: flexible
+    reasoning_control:
+      kind: thinking_budget
+      budget_map:
+        low: 1024
+        medium: 2048
+        high: 4096
+    history_policy: compact_and_rewrite

@@ -652,10 +652,11 @@ resolve_release_version() {
 }
 
 write_version_file() {
-  local repo_dir="$1" version="$2" export_date="$3"
+  local repo_dir="$1" version="$2" export_date="$3" source_commit="$4"
   cat > "$repo_dir/framework-version.txt" << EOF
 framework: AgenticCore
 release: $version
+source_commit: $source_commit
 exported: $export_date
 EOF
 }
@@ -1398,6 +1399,7 @@ do_flow_empty() {
   local version export_date
   version="$(resolve_release_version)"
   export_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  SOURCE_COMMIT="$(git -C "$FRAMEWORK_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 
   if [ "$DRY_RUN" -eq 1 ]; then
     log "[dry-run] would create: $target"
@@ -1416,7 +1418,7 @@ do_flow_empty() {
 
   copy_framework_content "$target"
   git -C "$target" init -q
-  write_version_file "$target" "$version" "$export_date"
+  write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
   seed_adopter_state "$target" "$SLUG"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
@@ -1481,6 +1483,7 @@ do_flow_rehome() {
   local version export_date
   version="$(resolve_release_version)"
   export_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  SOURCE_COMMIT="$(git -C "$FRAMEWORK_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 
   if [ "$DRY_RUN" -eq 1 ]; then
     dry_note "would copy framework release content from $FRAMEWORK_ROOT into $target (overlay, no clobber of tracked customer files outside framework paths)"
@@ -1582,7 +1585,7 @@ do_flow_rehome() {
   rm -rf "$throwaway"
   throwaway=""
 
-  write_version_file "$target" "$version" "$export_date"
+  write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
   seed_adopter_state "$target" "$SLUG"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"

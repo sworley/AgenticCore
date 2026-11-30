@@ -1,0 +1,15 @@
+id: SH-0051
+title: Adopter-to-framework gap report
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Agentic
+process: framework-adoption-delta
+owner: lead-engineer
+allowed_in_adopter_repos: true
+related:
+  paths:
+    - ../reference.architecture/adopter-upgrade.md
+    - ../adr/adr-0015-framework-distribution-adoption-model.md
+    - export-framework.sh

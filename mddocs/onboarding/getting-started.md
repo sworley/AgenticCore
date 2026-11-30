@@ -37,12 +37,18 @@ The agent definitions and `opencode.json` use **placeholder model IDs**
 [ADR-0021](../adr/adr-0021-per-agent-model-tiering.md). Set your real models before
 running the agent team:
 
-- **Default model** - in `opencode.json`, set `"model"` to your provider/model (e.g.
-  `anthropic/claude-sonnet-5-5`).
-- **Per-agent tiers** - specialists reference `provider/model-opus-4-8` (high-reasoning),
-  `provider/model-sonnet-5` (general), and `provider/model-haiku-4-5` (mechanical).
-  Replace these with your own provider/models to match the ADR-0021 tiering, as
+- **Default model** - in `opencode.json`, set `"model"` to your provider/model.
+  `profiles.yaml` (the declarative model-profile store) resolves model-family
+  behavior; the tier tokens are neutral (`reasoning`/`general`/`mechanical`), not
+  vendor-specific.
+- **Per-agent tiers** - specialists reference a neutral tier (`reasoning` for
+  high-depth, `general` for balanced, `mechanical` for checklist work). Replace the
+  placeholder IDs with your own provider/models to match the ADR-0021 tiering, as
   documented in the [Agent Roster](../management/agentic/roster/agent-roster.md).
+- **Model profile** - `profiles.yaml` ships `openai-fast`, `openai-medium` (default),
+  `openai-reasoning`, and `bedrock-claude`. Pick one at adoption
+  (`adopt.sh --profile <name>`) or later via `profiles.yaml` `default_profile` / a
+  per-agent `profile:`.
 
 List available models with `opencode models [provider]`. The [Agent Roster](../management/agentic/roster/agent-roster.md)
 is built from `.agents/_meta.yaml`, the single source of truth for these tiers.

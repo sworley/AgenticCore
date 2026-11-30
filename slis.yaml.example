@@ -1,0 +1,31 @@
+# slis.yaml.example - Agent-Ops per-backend/per-profile SLI overrides.
+#
+# Optional. Loaded by `mddocs/scripts/check-agent-ops.sh` (defaults to ./slis.yaml
+# in the repo root, or pass `--slis <path>`). These thresholds OVERRIDE the global
+# provisional defaults in `runtime/eval.py` (SLIS) for the matching
+# (backend, profile) group only. A metric you omit keeps the global default.
+#
+# Use this once you have real cross-backend data (e.g. DeepSeek on Chat Completions
+# vs ChatGPT on the Responses API) and want to calibrate per backend. Copy this file
+# to `slis.yaml`, edit the values, and remember to mark the result as calibrated in
+# your ADR-0037 follow-up. The report stays advisory until you promote it to a gate.
+#
+# Format: overrides -> <backend> -> <profile> -> <metric> -> {warn, alert}
+#
+#   warn:  value above which the report shows [WARN]
+#   alert: value above which the report shows [ALERT] (set null to leave unset)
+#
+# Note the direction is fixed by the metric (see runtime/eval.py SLIS):
+#   - most metrics breach when the value is HIGH (tool_error_rate, offload_rate,
+#     reasoning_escalation_rate, hard_violation_count)
+#   - verification_pass_rate breaches when the value is LOW
+
+# overrides:
+#   openai_responses:
+#     openai-reasoning:
+#       tool_error_rate:            { warn: 0.05, alert: 0.10 }
+#       verification_pass_rate:     { warn: 0.95 }
+#   deepseek:
+#     openai-medium:
+#       tool_error_rate:            { warn: 0.12, alert: 0.25 }
+#       reasoning_escalation_rate:  { warn: 0.15 }

@@ -19,3 +19,34 @@ source of truth for what will ship. Formal release notes are written to
 
 Candidate material is gathered here across sessions - append `[type] short description`
 entries at session close. The next release notes (v0.10.0) will be seeded at release time.
+
+## Candidate entries (provider-agnostic-model-profiles branch)
+
+- [feature] Provider-agnostic model profiles (decouple). 4-layer architecture:
+  thin `runtime/` wire adapters, structured Prompt IR, declarative `profiles.yaml`,
+  provider adapters. Tier tokens renamed `strong`/`mid`/`cheap` ->
+  `reasoning`/`general`/`mechanical`; adds `openai-fast`/`openai-medium`/
+  `openai-reasoning` (Responses API) + `bedrock-claude`; `default_profile:
+  openai-medium`. **Adopter impact (Optional):** the legacy
+  `.agents/model-profile.yaml` (`strong`/`mid`/`cheap` placeholders) is still
+  honored via `apply_legacy_tier_tokens` and `model-distribution.sh
+  --apply/--review/--detect`; migrate to `profiles.yaml` at your convenience.
+- [feature] `maturity_level` (`L0`-`L4`) + `scope`
+  (`program`/`project`/`routing-planning`/`worker`) are now **required** in every
+  Prompt IR (fail-closed; `tests/test_maturity_rubric.py`). **Adopter impact
+  (Required for custom IR):** any locally-authored `.agents/ir/*.yaml` must add
+  both fields (all 16 shipped IR files are backfilled).
+- [feature] Agentic Operations Framework (ADR-0037): L0-L4 capability maturity
+  rubric + Level/Scope/Autonomy axes; Agent-Ops evaluation surface on the
+  Canonical Event Log.
+- [feature] Agent-Ops surface: `check-agent-ops.sh` (on-demand, report-only),
+  `check-agent-ops-gate.sh` (deterministic fixture-log regression gate),
+  `model-distribution.sh --review` metrics, per-profile `slis.yaml` overrides,
+  `calibrate-slis.py` (SLI proposals), `framework-gap.sh` (adopter delta vs
+  `source_commit`).
+- [behavior] Canonical event log adds `verification_eval` + `hard_violation`
+  event types and `backend`/`profile` tags; event logs now write to
+  `_scratch/events/` (gitignored); `check-agent-ops.sh --export` produces a
+  privacy-safe metrics snapshot.
+- [docs] New reference/runbooks: `agent-maturity-rubric.md`,
+  `agent-ops-surface.md`, `agent-ops-adopter.md`.

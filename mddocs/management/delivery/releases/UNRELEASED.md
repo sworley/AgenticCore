@@ -18,7 +18,13 @@ source of truth for what will ship. Formal release notes are written to
 **Last release:** `v0.9.0` (2026-11-29).
 
 Candidate material is gathered here across sessions - append `[type] short description`
-entries at session close. The next release notes (v0.10.0) will be seeded at release time.
+entries at session close. The next release notes (v1.0.0, a MAJOR release) will be seeded at release time.
+
+> **Release classification:** this release is a **MAJOR** (`v1.0.0`) per
+> [ADR-0039](../../governance/decisions/ADR-0039-release-versioning-policy.md) - the
+> provider-agnostic model-profile + Agent-Ops decouple (ADR-0038 + ADR-0037) is a
+> deliberate architecture boundary requiring full adopter reconciliation. The
+> exact version number is confirmed by baseline-steward at release Step 1 (G-1).
 
 ## Candidate entries (provider-agnostic-model-profiles branch)
 

@@ -27,7 +27,19 @@
 
 # Architecture Decisions
 
-- [ADR Index](adr/index.md)
+- [ADR Index (active)](management/governance/decisions/index.md)
+  - [ADR-0029: Documentation and Knowledge Taxonomy Adoption](management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md)
+  - [ADR-0030: Forward-Only ADR Adoption and Historical Coexistence](management/governance/decisions/ADR-0030-adr-forward-only-coexistence.md)
+  - [ADR-0031: Project Contexts and CTX Identifiers](management/governance/decisions/ADR-0031-project-contexts-ctx-identifiers.md)
+  - [ADR-0032: Classification Metadata and Standard ID Contracts](management/governance/decisions/ADR-0032-classification-metadata-id-contracts.md)
+  - [ADR-0033: Project Context Adoption / Q5 Seeding](management/governance/decisions/ADR-0033-project-context-adoption-q5-seeding.md)
+  - [ADR-0034: allowed_in_adopter_repos as the Authoritative Shipping Gate](management/governance/decisions/ADR-0034-allowed-in-adopter-repos-authoritative.md)
+  - [ADR-0035: ADR Evolution - Forward-Only Supersede and Historical Coexistence](management/governance/decisions/ADR-0035-adr-evolution-forward-only-supersede.md)
+  - [ADR-0036: GitHub Branch-Protection Rulesets](management/governance/decisions/ADR-0036-github-branch-protection-rulesets.md)
+  - [ADR-0037: Agentic Operations Framework - Capability Maturity Rubric and Agent-Ops Evaluation Surface](management/governance/decisions/ADR-0037-agentic-operations-framework.md)
+  - [ADR-0038: Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture](management/governance/decisions/ADR-0038-provider-agnostic-model-profiles.md)
+  - [ADR-0039: Release Versioning Policy - Semantic Version Triggers and ADR Numbering](management/governance/decisions/ADR-0039-release-versioning-policy.md)
+- [ADR Index (historical)](adr/index.md)
   - [ADR-0000: Template](adr/adr-0000-template.md)
   - [ADR-0001: Bootstrap Architecture](adr/adr-0001-bootstrap-architecture.md)
   - [ADR-0002: mcp-rag-docs](adr/adr-0002-mcp-rag-docs.md)
@@ -71,7 +83,6 @@
   - [Assurance · Reviews](management/assurance/reviews/ledger-runbook/index.md)
   - [Audits](management/audits/README.md)
   - [Audits · Evidence](management/audits/evidence/README.md)
-  - [Governance · Decisions](management/governance/decisions/index.md)
   - [Governance · Exceptions](management/governance/exceptions/README.md)
   - [Governance · Exceptions · Waiver-Log Contract](management/governance/exceptions/waiver-log-contract.md)
   - [Security · Guardrails](management/security/guardrails/credential-identity/index.md)

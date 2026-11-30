@@ -33,12 +33,12 @@ in a team or solo engineering context. It defines:
 
 ## Releases
 
-The current baseline is **v0.9.0** (2026-11-29). The initial open-source baseline was
+The current baseline is **v1.0.0** (2026-11-30). The initial open-source baseline was
 **v0.5.0** (2026-11-01). Releases follow a curated, gated process owned by
 `baseline-steward` with tactical execution by `release-engineer` - see the
 [Release Process runbook](mddocs/reference.architecture/release-process.md) and
 [`CHANGELOG.md`](CHANGELOG.md). Release notes are published under
-[`mddocs/release-notes/`](mddocs/release-notes/UNRELEASED.md).
+[`mddocs/management/delivery/releases/`](mddocs/management/delivery/releases/UNRELEASED.md).
 
 ---
 

@@ -2,6 +2,8 @@ schema_version: 1
 role: security-reviewer
 role_goal: Adversarial security review. Reviews security-relevant changes and produces a verdict. Never
   modifies files.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - Never modify files - read and review only
 - BLOCKED verdict is non-negotiable - only HIL can override with explicit written justification

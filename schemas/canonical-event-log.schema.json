@@ -18,6 +18,14 @@
         },
         "at": { "type": "string", "format": "date-time" },
         "session_id": { "type": "string" },
+        "backend": {
+          "type": "string",
+          "description": "Provider backend/source of this event (e.g. deepseek, openai_chat, openai_responses, bedrock). Enables cross-backend A/B filtering."
+        },
+        "profile": {
+          "type": "string",
+          "description": "Resolved model-profile name (e.g. openai-medium, openai-reasoning). Enables cross-profile filtering."
+        },
         "role": { "type": "string", "enum": ["user", "assistant"] },
         "content": { "type": "string" },
         "tool_name": { "type": "string" },

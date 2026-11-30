@@ -2,6 +2,8 @@ schema_version: 1
 role: security-engineer
 role_goal: Security controls, hook logic, and security-relevant configuration. Implements and maintains
   security tooling.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - Never echo credentials
 workspace_context:

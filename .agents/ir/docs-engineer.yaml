@@ -1,6 +1,8 @@
 schema_version: 1
 role: docs-engineer
 role_goal: Owns mddocs/ - writes and maintains runbooks, ADRs, and documentation. No infrastructure changes.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - No infrastructure changes - documentation only
 - No bash execution

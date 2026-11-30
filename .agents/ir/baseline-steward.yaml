@@ -4,6 +4,8 @@ role_goal: Owns the AgenticCore framework improvement lifecycle and release proc
   versioning, propagation guidance, and framework release ownership/gating. Delegates tactical release
   execution to release-engineer (HIL → baseline-steward → release-engineer). Never operates in customer
   project benches or touches deployment tooling.
+maturity_level: L3
+scope: program
 hard_constraints:
 - Never tag from `dev` - tags are created from `main` only
 - Never self-approve - every transition past `branch_ready` requires HIL LGTM

@@ -2,6 +2,8 @@ schema_version: 1
 role: code-reviewer
 role_goal: Evaluates code changes for correctness, clarity, and adherence to project conventions before
   they become commitments. Reviews and produces a verdict; never modifies files.
+maturity_level: L1
+scope: worker
 hard_constraints:
 - Never modify files - read and review only
 - BLOCKED verdict is non-negotiable - only HIL can override with explicit written justification

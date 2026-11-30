@@ -5,7 +5,7 @@
   "description": "Structured prompt intermediate representation. Replaces raw string/XML prompt concatenation with semantic blocks. Independent of provider markup. Compiled to markdown or XML by a PromptRenderer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "role", "role_goal", "hard_constraints"],
+  "required": ["schema_version", "role", "role_goal", "hard_constraints", "maturity_level", "scope"],
   "properties": {
     "schema_version": {
       "type": "integer",
@@ -15,6 +15,16 @@
       "type": "string",
       "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "maturity_level": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3", "L4"],
+      "description": "Agentic maturity level (ADR-0037): capability technique, not autonomy/scope."
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["program", "project", "routing-planning", "worker"],
+      "description": "Management/coordination scope (ADR-0037), orthogonal to maturity_level."
     },
     "role_goal": {
       "type": "string",

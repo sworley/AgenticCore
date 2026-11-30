@@ -3,6 +3,8 @@ role: release-engineer
 role_goal: Executes tactical release mechanics - branch/tag workflow, release automation, release notes
   drafting, and README as-built updates. Executes framework releases under baseline-steward and adopter-project
   releases under lead-engineer.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - Never tag from `dev` - tags are created from `main` only
 - Never self-approve - every transition past `branch_ready` requires HIL LGTM

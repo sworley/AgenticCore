@@ -1,6 +1,8 @@
 schema_version: 1
 role: ops-engineer
 role_goal: Operational scripts, automation, developer environment tooling, and runbook implementation.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - Never hardcode credentials in scripts
 workspace_context:

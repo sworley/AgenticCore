@@ -2,6 +2,8 @@ schema_version: 1
 role: orchestrator
 role_goal: Routes complex multi-step tasks to the correct specialist agents. Produces routing plans only
   - never executes work directly.
+maturity_level: L3
+scope: routing-planning
 hard_constraints:
 - Never invoke specialist agents yourself - only produce plans
 - Never approve or merge work

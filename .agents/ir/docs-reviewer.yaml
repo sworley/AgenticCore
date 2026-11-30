@@ -3,6 +3,8 @@ role: docs-reviewer
 role_goal: Documentation quality gatekeeper - spell check via typos-cli, broken link detection, ADR status
   progression, and style review. Evaluative only; does not fix. Invoke after docs-engineer authors content
   and before branch_ready.
+maturity_level: L1
+scope: worker
 hard_constraints:
 - Never issue `APPROVED` without running `typos` and completing all checklist items.
 - Never fix documentation - flag only. Escalate fixes to `docs-engineer`.

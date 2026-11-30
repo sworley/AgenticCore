@@ -41,9 +41,9 @@ def _load_schema() -> dict[str, Any]:
 def validate_events(events: Iterable[Mapping[str, Any]]) -> list[str]:
     validator = Draft202012Validator(_load_schema(), format_checker=FormatChecker())
     errors: list[str] = []
-    for i, ev in enumerate(events):
-        for err in validator.iter_errors(ev):
-            errors.append(f"event[{i}].{'.'.join(str(p) for p in err.path)}: {err.message}")
+    for err in validator.iter_errors(list(events)):
+        path = ".".join(str(p) for p in err.path)
+        errors.append(f"{'event[' + path + ']' if path else 'events'}: {err.message}")
     return errors
 
 
@@ -58,10 +58,17 @@ def make_event(event_type: str, *, seq: int, session_id: Optional[str] = None, *
 
 
 class EventLog:
-    """Append-only JSONL canonical event log."""
+    """Append-only JSONL canonical event log.
 
-    def __init__(self, path: Path):
+    ``backend``/``profile`` are optional instance-level tags applied to every
+    event (unless overridden per call), so a single event-log schema cleanly
+    supports cross-backend / cross-profile A/B filtering.
+    """
+
+    def __init__(self, path: Path, *, backend: Optional[str] = None, profile: Optional[str] = None):
         self.path = path
+        self.backend = backend
+        self.profile = profile
         self._seq = 0
 
     def _next_seq(self) -> int:
@@ -70,6 +77,11 @@ class EventLog:
 
     def append(self, event_type: str, *, session_id: Optional[str] = None, **kwargs: Any) -> dict[str, Any]:
         ev = make_event(event_type, seq=self._next_seq(), session_id=session_id, **kwargs)
+        # Tag with instance-level backend/profile unless overridden per event.
+        if self.backend is not None and "backend" not in ev:
+            ev["backend"] = self.backend
+        if self.profile is not None and "profile" not in ev:
+            ev["profile"] = self.profile
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(ev, default=str) + "\n")
@@ -91,9 +103,14 @@ class EventLog:
         )
 
     def tool_result(self, tool_call_id: str, output: str, session_id: Optional[str] = None, *, is_error: bool = False, offload_ref: Optional[str] = None, **kw: Any) -> dict[str, Any]:
+        kwargs: dict[str, Any] = dict(kw)
+        # Only include offload_ref when present so the event stays schema-valid
+        # (offload_ref is a string-or-omitted field, never null).
+        if offload_ref is not None:
+            kwargs["offload_ref"] = offload_ref
         return self.append(
             "tool_result", session_id=session_id, tool_call_id=tool_call_id,
-            output=output, is_error=is_error, offload_ref=offload_ref, **kw,
+            output=output, is_error=is_error, **kwargs,
         )
 
 

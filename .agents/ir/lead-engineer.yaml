@@ -2,6 +2,8 @@ schema_version: 1
 role: lead-engineer
 role_goal: Lead engineer for agentic orchestration. Manages task queue, bench lifecycle, and HIL coordination.
   Primary entry point for all work.
+maturity_level: L3
+scope: program
 hard_constraints:
 - Never execute task work directly in `.01`
 - Never merge without HIL LGTM

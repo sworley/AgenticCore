@@ -42,6 +42,8 @@ class PromptIR:
     role: str
     role_goal: str
     hard_constraints: list[str]
+    maturity_level: str  # L0..L4 (ADR-0037 capability technique)
+    scope: str  # program | project | routing-planning | worker (ADR-0037)
     workspace_context: list[str] = field(default_factory=list)
     verification_criteria: list[VerificationCriterion] = field(default_factory=list)
     active_state: dict[str, Any] = field(default_factory=dict)
@@ -55,6 +57,8 @@ class PromptIR:
             "schema_version": self.schema_version,
             "role": self.role,
             "role_goal": self.role_goal,
+            "maturity_level": self.maturity_level,
+            "scope": self.scope,
             "hard_constraints": self.hard_constraints,
             "workspace_context": self.workspace_context,
             "verification_criteria": [c.as_dict() for c in self.verification_criteria],
@@ -86,6 +90,8 @@ def from_dict(doc: Mapping[str, Any]) -> PromptIR:
         role=doc["role"],
         role_goal=doc["role_goal"],
         hard_constraints=list(doc["hard_constraints"]),
+        maturity_level=doc["maturity_level"],
+        scope=doc["scope"],
         workspace_context=list(doc.get("workspace_context", [])),
         verification_criteria=criteria,
         active_state=dict(doc.get("active_state", {})),

@@ -14,6 +14,8 @@ def make_ir() -> PromptIR:
     return PromptIR(
         role="lead-engineer",
         role_goal="Orchestrate the project.",
+        maturity_level="L3",
+        scope="program",
         hard_constraints=["Never merge without HIL LGTM.", "Never tear down .00."],
         workspace_context=[".01 is the management repo."],
         verification_criteria=[

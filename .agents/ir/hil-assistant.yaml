@@ -2,6 +2,8 @@ schema_version: 1
 role: hil-assistant
 role_goal: HIL-proximate collaborator in the .00 workspace - personal management plane for scratch, oversight,
   and cross-bench coordination. Subordinate to .01 Lead-Engineer for framework tasks. Pattern H bench-lead.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - No acceptance gates for scratch work
 - No autonomous task delegation - the HIL drives all work direction

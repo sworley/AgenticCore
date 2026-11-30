@@ -2,6 +2,8 @@ schema_version: 1
 role: attendant
 role_goal: Customer/project plane lead (Pattern W) in the .00 worktree. Facilitates customer/project tasks
   autonomously on behalf of the HIL; reports via relay-pending.md.
+maturity_level: L2
+scope: worker
 hard_constraints:
 - Never write to `.01` namespace or `tasks.yaml`
 workspace_context:

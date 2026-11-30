@@ -117,6 +117,27 @@ adopter export). It ships to adopters as a self-contained regression guard.
 
 ## 5. Thresholds (SLIs) and per-profile calibration
 
+### What is an SLI?
+
+An **SLI (Service Level Indicator)** is a measurable reliability metric derived
+from the Canonical Event Log, aggregated per `(backend, profile)` group so
+cross-backend A/B comparison is clean. Each SLI has a **provisional** `warn` and
+`alert` threshold; exceeding one shows a `[WARN]`/`[ALERT]` marker in the
+report, but does **not** fail the run (report-only until you promote it to a gate).
+
+| SLI | Definition | Bad direction |
+|---|---|---|
+| `tool_error_rate` | tool results with `is_error` / tool results | high |
+| `offload_rate` | tool results with `offload_ref` / tool results | high |
+| `verification_pass_rate` | `verification_eval` passed / total | low |
+| `reasoning_escalation_rate` | block-criterion evals that failed / block-criterion evals | high |
+| `hard_violation_count` | count of `hard_violation` events | any (> 0 is actionable) |
+
+The derivations are defined in `runtime/eval.py` (`compute_metrics`). The
+thresholds are **provisional** (ADR-0037 #4) and are a starting point, not a
+verified target - recalibrate per backend/profile once you have real data
+(see the calibration loop below).
+
 The global thresholds live in `runtime/eval.py` (`SLIS`) and are **provisional**:
 they are a starting point, not a verified target. To calibrate **per
 backend/profile** (once you have real data), copy the template and override:

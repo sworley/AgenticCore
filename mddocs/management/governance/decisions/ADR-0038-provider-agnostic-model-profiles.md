@@ -1,7 +1,7 @@
 # ADR-0038: Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture
 
 **Date:** 2026-11-30
-**Status:** proposed
+**Status:** accepted
 
 ## Context
 

@@ -14,7 +14,7 @@
         "seq": { "type": "integer", "minimum": 0 },
         "type": {
           "type": "string",
-          "enum": ["session_open", "session_close", "user_intent", "assistant_message", "assistant_reasoning", "tool_call", "tool_result"]
+          "enum": ["session_open", "session_close", "user_intent", "assistant_message", "assistant_reasoning", "tool_call", "tool_result", "verification_eval", "hard_violation"]
         },
         "at": { "type": "string", "format": "date-time" },
         "session_id": { "type": "string" },
@@ -40,6 +40,23 @@
         "reasoning": {
           "type": ["object", "string", "null"],
           "description": "Opaque provider reasoning item. MUST be preserved verbatim by OpenAI history adapters (never rewritten or dropped)."
+        },
+        "verification_criterion": {
+          "type": "string",
+          "description": "The verification criterion evaluated (verification_eval type)."
+        },
+        "verdict_on_failure": {
+          "type": ["string", "null"],
+          "enum": ["block", "note", null],
+          "description": "Prompt IR verdict_on_failure for this criterion."
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "Whether the criterion was satisfied (verification_eval type)."
+        },
+        "violation": {
+          "type": "string",
+          "description": "The invariant/hook trigger identified (hard_violation type)."
         },
         "metadata": { "type": "object" }
       }

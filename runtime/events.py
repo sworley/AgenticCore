@@ -27,6 +27,8 @@ VALID_TYPES = {
     "assistant_reasoning",
     "tool_call",
     "tool_result",
+    "verification_eval",
+    "hard_violation",
 }
 
 
@@ -112,6 +114,16 @@ class EventLog:
             "tool_result", session_id=session_id, tool_call_id=tool_call_id,
             output=output, is_error=is_error, **kwargs,
         )
+
+    def verification_eval(self, criterion: str, passed: bool, *, verdict_on_failure: Optional[str] = None, session_id: Optional[str] = None, **kw: Any) -> dict[str, Any]:
+        return self.append(
+            "verification_eval", session_id=session_id,
+            verification_criterion=criterion, passed=passed,
+            verdict_on_failure=verdict_on_failure, **kw,
+        )
+
+    def hard_violation(self, violation: str, session_id: Optional[str] = None, **kw: Any) -> dict[str, Any]:
+        return self.append("hard_violation", session_id=session_id, violation=violation, **kw)
 
 
 def read_events(path: Path) -> list[dict[str, Any]]:

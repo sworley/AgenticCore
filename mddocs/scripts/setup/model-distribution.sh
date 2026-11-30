@@ -169,6 +169,31 @@ print(f"  tool_schema_mode:  {d['tool_schema_mode']}")
 print(f"  reasoning_control: kind={rc['kind']} default={rc.get('default')} budget_map={rc.get('budget_map')}")
 print(f"  history_policy:    {d['history_policy']}")
 PY
+
+  # Agent-Ops metrics for the resolved profile (report-only; ADR-0037).
+  python3 - "$MODEL_PROFILE" << 'PY'
+import sys, json
+from pathlib import Path
+try:
+    from runtime.eval import compute_metrics, report
+except Exception as exc:
+    print(f"  [Agent-Ops evaluator unavailable: {exc}]")
+    sys.exit(0)
+events = []
+for f in sorted(Path("_scratch/events").glob("*.jsonl")):
+    try:
+        for line in f.open(encoding="utf-8"):
+            line = line.strip()
+            if line:
+                events.append(json.loads(line))
+    except Exception:
+        pass
+if not events:
+    print("  Agent-Ops: no events in _scratch/events (report-only)")
+    sys.exit(0)
+metrics = compute_metrics(events)
+sys.stdout.write("  " + report(metrics).replace("\n", "\n  "))
+PY
   exit 0
 fi
 

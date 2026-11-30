@@ -208,15 +208,23 @@ evaluation" from the whitepaper.
   (`schemas/prompt-ir.schema.json`), backfilled across all 16
   `.agents/ir/*.yaml`, and enforced fail-closed by
   `tests/test_maturity_rubric.py` (a level/scope change requires an ADR update).
-- Eval: extend `runtime/events.py` (metrics aggregator), add
-  `runtime/eval.py` (replay + verification-criteria check), and add
+- Eval: extend `runtime/events.py` (event types + schema-validity validator),
+  add `runtime/eval.py` (metrics aggregator + report + `verify_schema`), and add
   `mddocs/scripts/check-agent-ops.sh` (+ `.meta.yaml` with
-  `allowed_in_adopter_repos: true` if it ships).
+  `allowed_in_adopter_repos: true`). The cross-adapter replay / cross-provider
+  semantic-equivalence assertion is covered by the existing
+  `tests/test_wire_adapters.py` (it extends those tests, per Decision B); the
+  on-demand surface from `eval.py` reports metrics + schema validity, not a
+  duplicate replay.
 - Event log: write to `_scratch/events/YYYY-MM-DD_<session_id[:8]>.jsonl`
   (per bench; add `_scratch/events/` to `.gitignore` alongside
   `_scratch/sessions/`). Every event carries `session_id`, `backend`, and
   `profile` (added to `schemas/canonical-event-log.schema.json`) so the
-  cross-backend A/B is a clean filter.
+  cross-backend A/B is a clean filter. Two new canonical event types carry the
+  Decision-B metrics: `verification_eval` (a Prompt IR `verification_criteria`
+  evaluated; fields `verification_criterion`, `verdict_on_failure`, `passed`)
+  and `hard_violation` (a security/permission invariant triggered; field
+  `violation`).
 - Surface: `model-distribution.sh --review` prints profile + metrics.
 - Tests: `tests/test_eval.py` (metrics from a fixture event log), plus a rubric
   conformance test asserting every role has a `maturity_level`.

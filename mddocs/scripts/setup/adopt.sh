@@ -29,6 +29,7 @@
 #
 # USAGE
 #   adopt.sh --target <dir> --slug <SLUG> [--flow empty|rehome] [--tool none|opencode|codex]
+#            [--profile openai-fast|openai-medium|openai-reasoning|bedrock-claude]
 #            [--regen] [--dry-run] [--force]  [-y|--yes]
 #
 # ARGUMENTS
@@ -143,6 +144,8 @@ FORCE=0
 YES=0   # AP-085: -y/--yes skips the mkdir confirmation prompt
 TOOL="none"   # tool-neutral default - adapter generated on demand (tool-adapter.sh)
 TOOL_SET=0    # 1 when --tool was supplied explicitly (vs. prompt-default)
+PROFILE="openai-medium"   # declarative model profile (profiles.yaml); see ADR for the 4-layer split
+PROFILE_SET=0            # 1 when --profile was supplied explicitly
 REGEN=0       # 1 when --regen: regenerate agents/models (skip export on existing tree)
 
 usage() {
@@ -169,6 +172,13 @@ Step 2 (clone) and Step 8 (open an agentic session) remain manual.
                           Agent-runtime adapter to generate (default: none).
                           The harness core is tool-agnostic; adapters are
                           generated on demand. none = bring your own tool.
+  --profile <name>        Declarative model profile (default: openai-medium).
+                          One of openai-fast | openai-medium | openai-reasoning |
+                          bedrock-claude (see profiles.yaml). Controls wire
+                          protocol, markup, scaffolding, schema strictness,
+                          reasoning control, and history policy. Overridable
+                          later via profiles.yaml `default_profile` or a
+                          per-agent `profile:` in .agents/_meta.yaml.
   --regen                 Force-regenerate the agent adapter and re-apply the
                           model distribution, refreshing the framework's
                           canonical agent source + setup scripts into the
@@ -213,6 +223,7 @@ while [ $# -gt 0 ]; do
     --slug)                 SLUG="$2"; shift 2 ;;
     --flow)                 FLOW="$2"; shift 2 ;;
     --tool)                 TOOL="$2"; TOOL_SET=1; shift 2 ;;
+    --profile)              PROFILE="$2"; PROFILE_SET=1; shift 2 ;;
     --regen)                 REGEN=1; shift ;;
     --dry-run)               DRY_RUN=1; shift ;;
     --force)                 FORCE=1; shift ;;
@@ -359,17 +370,17 @@ regen_adapter() {
     fi
   fi
 
-  log "==> regen: regenerating agent adapter (--tool $TOOL)"
+  log "==> regen: regenerating agent adapter (--tool $TOOL, --profile $PROFILE)"
   if [ "$DRY_RUN" -eq 1 ]; then
-    dry_note "would run: ./mddocs/scripts/setup/tool-adapter.sh --tool $TOOL"
-  elif ! ( cd "$TARGET" && ./mddocs/scripts/setup/tool-adapter.sh --tool "$TOOL" ); then
+    dry_note "would run: ./mddocs/scripts/setup/tool-adapter.sh --tool $TOOL --profile $PROFILE"
+  elif ! ( cd "$TARGET" && ./mddocs/scripts/setup/tool-adapter.sh --tool "$TOOL" --profile "$PROFILE" ); then
     warn "tool-adapter.sh reported a failure during regen (post-export, does not undo the tree)"
   fi
 
-  log "==> regen: applying model distribution"
+  log "==> regen: applying model distribution (--profile $PROFILE)"
   if [ "$DRY_RUN" -eq 1 ]; then
-    dry_note "would run: ./mddocs/scripts/setup/model-distribution.sh --apply"
-  elif ! ( cd "$TARGET" && ./mddocs/scripts/setup/model-distribution.sh --apply ); then
+    dry_note "would run: ./mddocs/scripts/setup/model-distribution.sh --apply --profile $PROFILE"
+  elif ! ( cd "$TARGET" && ./mddocs/scripts/setup/model-distribution.sh --apply --profile "$PROFILE" ); then
     warn "model-distribution.sh --apply reported a failure (optional step)"
   fi
 }
@@ -447,6 +458,15 @@ fi
 case "$TOOL" in
   none|opencode|codex) ;;
   *) err "--tool must be one of: none opencode codex"; exit 1 ;;
+esac
+
+# --profile selects the declarative model profile (profiles.yaml). This is a
+# NEW optional knob; unknown values are tolerated (downstream resolvers fall
+# back to profiles.yaml default_profile / openai-medium) so a newer profile name
+# never hard-fails an older harness. Documented in the 4-layer ADR.
+case "$PROFILE" in
+  openai-fast|openai-medium|openai-reasoning|bedrock-claude) ;;
+  *) warn "--profile '$PROFILE' is not a known built-in profile - the resolver will fall back to profiles.yaml default_profile." ;;
 esac
 
 # --slug is not re-validated here - export-framework.sh is the single
@@ -543,7 +563,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
   dry_note "would run Step 5 python env (python-env.sh + build .envrc) in $TARGET"
   dry_note "would run Step 6 toolchain check (toolchain.sh --check) in $TARGET"
   dry_note "would run Step 7 validation (check-env.sh + mdbook build) in $TARGET"
-  dry_note "would run Step 8 (tool adapter) in $TARGET for --tool $TOOL"
+  dry_note "would run Step 8 (tool adapter) in $TARGET for --tool $TOOL (profile $PROFILE)"
   log ""
   log "[dry-run] zero side effects - report only. Nothing was created or written."
   exit 0
@@ -691,8 +711,8 @@ fi
 # ---------------------------------------------------------------------------
 TOOL_ADAPTER="$TARGET/mddocs/scripts/setup/tool-adapter.sh"
 if [ -x "$TOOL_ADAPTER" ]; then
-  log "==> Step 8: configuring tool adapter (--tool $TOOL)"
-  if ! ( cd "$TARGET" && "$TOOL_ADAPTER" --tool "$TOOL" ); then
+  log "==> Step 8: configuring tool adapter (--tool $TOOL, --profile $PROFILE)"
+  if ! ( cd "$TARGET" && "$TOOL_ADAPTER" --tool "$TOOL" --profile "$PROFILE" ); then
     warn "tool-adapter.sh reported a failure in $TARGET (post-export, does not undo the export)"
   fi
 else
@@ -741,8 +761,15 @@ else
   log "The codex adapter was generated (.codex/ reference + start script)."
 fi
 log ""
+log "Model profile (--profile $PROFILE). Wire protocol, markup, scaffolding, schema"
+log "strictness, reasoning control, and history policy derive from the resolved profile"
+log "in profiles.yaml. Switch it later in one of three ways:"
+log "  - project default:  edit profiles.yaml -> default_profile: <name>"
+log "  - one agent:        add `profile:` under its opencode block in .agents/_meta.yaml"
+log "  - this session:     ./start-opencode.sh --profile <name>"
+log ""
 log "Later, to refresh agents/models without a full re-adopt (e.g. newer models):"
-log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --regen"
+log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --profile $PROFILE --regen"
 log ""
 log "Persona: as an adopter you operate as lead-engineer for your own project -"
 log "distinct from framework development (baseline-steward)."

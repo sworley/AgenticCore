@@ -9,7 +9,7 @@ from pathlib import Path
 
 from _path import REPO_ROOT  # noqa: F401
 
-from runtime.eval import SLIS, compute_metrics, report
+from runtime.eval import SLIS, compute_metrics, load_slis, report
 from runtime.events import EventLog
 
 
@@ -124,6 +124,73 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(suffix, " [WARN]")
         suffix = _sli(0.95, SLIS["verification_pass_rate"], below_ok=True)
         self.assertEqual(suffix, "")
+
+
+class SliOverrideTests(unittest.TestCase):
+    def _write(self, text: str) -> Path:
+        import tempfile
+        p = Path(tempfile.mkdtemp()) / "slis.yaml"
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def test_load_slis_parses_nested_overrides(self):
+        import tempfile
+        p = Path(tempfile.mkdtemp()) / "slis.yaml"
+        p.write_text(
+            "overrides:\n"
+            "  openai_responses:\n"
+            "    openai-reasoning:\n"
+            "      tool_error_rate: { warn: 0.05, alert: 0.10 }\n"
+            "  deepseek:\n"
+            "    openai-medium:\n"
+            "      verification_pass_rate: { warn: 0.95 }\n",
+            encoding="utf-8",
+        )
+        over = load_slis(p)
+        self.assertIn(("openai_responses", "openai-reasoning"), over)
+        self.assertEqual(over[("openai_responses", "openai-reasoning")]["tool_error_rate"], {"warn": 0.05, "alert": 0.10})
+        self.assertEqual(over[("deepseek", "openai-medium")]["verification_pass_rate"], {"warn": 0.95})
+
+    def test_load_slis_absent_file_returns_empty(self):
+        self.assertEqual(load_slis(Path("/nonexistent/does-not-exist.yaml")), {})
+
+    def test_report_uses_override_when_present(self):
+        import json
+        import tempfile
+
+        # Build a group whose offload_rate is 0.50 (1 of 2 tool results).
+        td = tempfile.TemporaryDirectory()
+        try:
+            log = EventLog(Path(td.name) / "e.jsonl", backend="openai_responses", profile="openai-reasoning")
+            log.tool_result("c1", "out", session_id="s", offload_ref="offload/x.json")
+            log.tool_result("c2", "out", session_id="s")
+            events = [json.loads(l) for l in log.path.read_text().strip().splitlines()]
+            metrics = compute_metrics(events)
+            group = ("openai_responses", "openai-reasoning")
+
+            def offload_line(text: str) -> str:
+                return next(l for l in text.splitlines() if l.strip().startswith("offload_rate:"))
+
+            # Default: warn > 0.15, so 0.50 -> offload_rate flags [WARN].
+            self.assertIn("[WARN]", offload_line(report(metrics)))
+            # Override raises warn to 0.60 -> 0.50 no longer breaches offload.
+            per = {group: {"offload_rate": {"warn": 0.60, "alert": None}}}
+            text = report(metrics, per_group=per)
+            self.assertNotIn("[WARN]", offload_line(text))
+            self.assertNotIn("[ALERT]", offload_line(text))
+        finally:
+            td.cleanup()
+
+    def test_merge_slis_partial_override_keeps_defaults(self):
+        from runtime.eval import _merge_slis
+
+        merged = _merge_slis({"tool_error_rate": {"warn": 0.05}}, SLIS)
+        # The overridden metric uses the override...
+        self.assertEqual(merged["tool_error_rate"]["warn"], 0.05)
+        # ...the alert is inherited from the global default.
+        self.assertEqual(merged["tool_error_rate"]["alert"], 0.20)
+        # Unrelated metrics keep their defaults.
+        self.assertEqual(merged["offload_rate"], {"warn": 0.15, "alert": None})
 
 
 if __name__ == "__main__":

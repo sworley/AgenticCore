@@ -164,8 +164,9 @@ Build an evaluation/observability discipline on top of the Canonical Event Log
   (`reasoning-escalation`) and pass verification more often. Therefore the
   thresholds are **global provisional now**, and are expected to be **calibrated
   per profile / backend** once data exists from multiple backends. The SLI schema
-  should therefore allow optional **per-profile overrides** later (deferred, not
-  required now).
+  therefore supports optional **per-profile overrides** (`slis.yaml`, loaded by
+  `check-agent-ops.sh --slis` / `runtime.eval.load_slis`); by default none are
+  set and the global provisional thresholds apply.
 
 This makes `openai-medium` vs `openai-reasoning` (and the `reasoning_control`
 effort) a **data-driven** choice, and operationalizes "comprehensive
@@ -216,6 +217,11 @@ evaluation" from the whitepaper.
   `tests/test_wire_adapters.py` (it extends those tests, per Decision B); the
   on-demand surface from `eval.py` reports metrics + schema validity, not a
   duplicate replay.
+- SLI override: `runtime/eval.py` ships `load_slis()` + `report(per_group=...)`
+  and `mddocs/scripts/check-agent-ops.sh --slis <path>` (defaults to
+  `./slis.yaml`). Format is documented in `slis.yaml.example` at the repo root;
+  a per-group override merges over the global provisional `SLIS` and is
+  advisory until promoted to a gate.
 - Event log: write to `_scratch/events/YYYY-MM-DD_<session_id[:8]>.jsonl`
   (per bench; add `_scratch/events/` to `.gitignore` alongside
   `_scratch/sessions/`). Every event carries `session_id`, `backend`, and

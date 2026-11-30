@@ -8,10 +8,12 @@
 # advisory until promoted to a hard gate.
 #
 # USAGE
-#   check-agent-ops.sh [--events <dir>] [--summary-only]
+#   check-agent-ops.sh [--events <dir>] [--slis <path>] [--summary-only]
 #
 # ARGUMENTS
 #   --events <dir>    Event-log directory (default: _scratch/events)
+#   --slis <path>     Per-backend/per-profile SLI override file (default:
+#                     ./slis.yaml if present; global provisional defaults otherwise)
 #   --summary-only    Suppress per-group detail; print only the verdict line
 #   -h, --help        Show this help and exit
 #
@@ -20,16 +22,19 @@
 set -eu
 
 EVENTS_DIR="_scratch/events"
+SLIS_FILE=""
 SUMMARY_ONLY=0
 
 usage() {
   cat >&2 << 'EOF'
-Usage: check-agent-ops.sh [--events <dir>] [--summary-only]
+Usage: check-agent-ops.sh [--events <dir>] [--slis <path>] [--summary-only]
 
 On-demand Agent-Ops observability (report-only). Reads the canonical event log
 and reports reliability metrics grouped by backend/profile.
 
   --events <dir>    Event-log directory (default: _scratch/events)
+  --slis <path>     Per-backend/per-profile SLI override file (default:
+                    ./slis.yaml if present; global provisional defaults otherwise)
   --summary-only    Print only the verdict line
   -h, --help        Show this help and exit
 
@@ -40,6 +45,7 @@ EOF
 while [ $# -gt 0 ]; do
   case "$1" in
     --events) EVENTS_DIR="$2"; shift 2 ;;
+    --slis) SLIS_FILE="$2"; shift 2 ;;
     --summary-only) SUMMARY_ONLY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
@@ -55,21 +61,34 @@ case "$EVENTS_DIR" in
   *)  EVENT_ABS="$REPO_ROOT/$EVENTS_DIR" ;;
 esac
 
-python3 - "$EVENT_ABS" "$SUMMARY_ONLY" << 'PY'
+# Resolve the SLI override file: explicit --slis wins, else ./slis.yaml in the
+# repo root if it exists (a missing file simply means global defaults apply).
+if [ -z "$SLIS_FILE" ] && [ -f "$REPO_ROOT/slis.yaml" ]; then
+  SLIS_FILE="$REPO_ROOT/slis.yaml"
+fi
+case "$SLIS_FILE" in
+  /*) SLIS_ABS="$SLIS_FILE" ;;
+  "") SLIS_ABS="" ;;
+  *)  SLIS_ABS="$REPO_ROOT/$SLIS_FILE" ;;
+esac
+
+python3 - "$EVENT_ABS" "$SUMMARY_ONLY" "$SLIS_ABS" << 'PY'
 import sys, glob, json, os
 from pathlib import Path
 
 events_dir = Path(sys.argv[1])
 summary_only = sys.argv[2] == "1"
+slis_path = sys.argv[3]
 
 # Import the runtime eval surface; degrade gracefully if unavailable.
 try:
-    from runtime.eval import compute_metrics, report, verify_schema
+    from runtime.eval import compute_metrics, report, verify_schema, load_slis
 except Exception as exc:  # runtime package or deps missing -> degrade
     print(f"WARN: Agent-Ops eval unavailable ({exc}); showing raw event count only.")
     print(f"==> Agent-Ops: {len(list(events_dir.glob('*.jsonl')))} event file(s) under {events_dir}")
     sys.exit(0)
 
+per_group = load_slis(slis_path) if slis_path else {}
 events = []
 for f in sorted(events_dir.glob("*.jsonl")):
     try:
@@ -85,7 +104,7 @@ if summary_only:
     groups = len(metrics)
     print(f"==> Agent-Ops: {len(events)} event(s) in {groups} backend/profile group(s) (report-only)")
 else:
-    print(report(metrics), end="")
+    print(report(metrics, per_group=per_group), end="")
     schema_errors = verify_schema(events)
     if schema_errors:
         print(f"  schema-validity: {len(schema_errors)} violation(s) [WARN] (advisory, not enforced)")

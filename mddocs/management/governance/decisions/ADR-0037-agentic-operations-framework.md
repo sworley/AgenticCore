@@ -135,9 +135,12 @@ Build an evaluation/observability discipline on top of the Canonical Event Log
 - **Cadence and severity (settled):** run **on-demand** (operator invokes
   `--eval` / `--review`, or after a release / profile change) and default to
   **report-only** (advisory) until thresholds/SLIs are agreed; it does not block
-  a commit, merge, or release. A CI gate is deferred until SLIs are stable, and
-  when it lands it will run a **deterministic fixture log** through the unit
-  tests (regression, not live measurement) rather than measure live metrics.
+  a commit, merge, or release. A **deterministic regression gate** has landed
+  (`mddocs/scripts/check-agent-ops-gate.sh`, SH-0050): it replays a committed
+  fixture event log and **fails on drift** in the metrics aggregator / canonical
+  schema / fixture - regression protection, not live measurement. The
+  **threshold-enforcement** CI gate (fail on a breached provisional SLI) remains
+  deferred until SLIs are stable.
 
 - **Provisional SLI thresholds (settled, report-only).** Marked provisional and
   recalibrated after the first real data; promoted to a hard gate only once we
@@ -222,6 +225,12 @@ evaluation" from the whitepaper.
   `./slis.yaml`). Format is documented in `slis.yaml.example` at the repo root;
   a per-group override merges over the global provisional `SLIS` and is
   advisory until promoted to a gate.
+- Deterministic regression gate: `mddocs/scripts/check-agent-ops-gate.sh`
+  (SH-0050) replays the committed fixture
+  `tests/fixtures/agent-ops/golden-events.jsonl` and fails on drift from
+  `tests/fixtures/agent-ops/golden-metrics.json`; mirrored as a fail-closed
+  unit test in `tests/test_eval_gate.py`. Wired into `.github/workflows/ci.yml`
+  (installs `jsonschema` + `PyYAML`, then runs the gate).
 - Event log: write to `_scratch/events/YYYY-MM-DD_<session_id[:8]>.jsonl`
   (per bench; add `_scratch/events/` to `.gitignore` alongside
   `_scratch/sessions/`). Every event carries `session_id`, `backend`, and

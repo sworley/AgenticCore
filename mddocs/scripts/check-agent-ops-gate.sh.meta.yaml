@@ -1,0 +1,15 @@
+id: SH-0050
+title: Deterministic Agent-Ops fixture-log gate
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Agentic
+process: agent-ops-evaluation
+owner: lead-engineer
+allowed_in_adopter_repos: true
+related:
+  paths:
+    - ../management/architecture/agent-maturity-rubric.md
+    - ../management/governance/decisions/ADR-0037-agentic-operations-framework.md
+    - check-agent-ops.sh

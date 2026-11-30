@@ -228,6 +228,7 @@ The complete set of `document_type` values the harness governs, covering both
 | SH-0047 | `check-opencode-snapshots.sh` | 1 | security-engineer | false | - |
 | SH-0048 | `validate-evidence-bundle.py` | 2 | security-engineer | true | - |
 | SH-0049 | `check-agent-ops.sh` | 2 | lead-engineer | true | - |
+| SH-0050 | `check-agent-ops-gate.sh` | 2 | lead-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run

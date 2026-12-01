@@ -163,12 +163,17 @@ case "$TOOL" in
 # your global ~/.config/opencode still applies (deep-merged).
 #
 # AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml) so a
-# profile-aware launcher can honor it. Set a different one at runtime:
-#   ./start-opencode.sh --profile <name>
+# profile-aware launcher can honor it. Override at runtime with:
+#   AGENTICCORE_PROFILE=<name> ./start-opencode.sh
 set -euo pipefail
-export AGENTICCORE_PROFILE="@PROFILE@"
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$DIR"
+export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v opencode >/dev/null 2>&1; then
+  echo "opencode is not installed. AgenticCore ships the config/adapters but not the runtime." >&2
+  echo "Install an AgenticCore-compatible runtime (see the README requirements table and" >&2
+  echo "mddocs/reference.architecture/tooling-contract.md), or run the harness with your own tool." >&2
+  exit 1
+fi
 exec opencode "$@"
 EOF
       sed -i "s/@PROFILE@/$PROFILE/" "$REPO_ROOT/start-opencode.sh"
@@ -224,11 +229,20 @@ EOF
       cat > "$REPO_ROOT/start-codex.sh" << 'EOF'
 #!/usr/bin/env bash
 # start-codex.sh - launch codex in this project with its local context.
-# cd'ing here isolates the directory; your global codex config still applies.
+# cd'ing here isolates the directory so codex picks up the local config;
+# your global codex config still applies.
+#
+# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml).
+# Override at runtime with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
 set -euo pipefail
-export AGENTICCORE_PROFILE="@PROFILE@"
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$DIR"
+export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v codex >/dev/null 2>&1; then
+  echo "codex is not installed. AgenticCore ships the config/adapters but not the runtime." >&2
+  echo "Install an AgenticCore-compatible runtime (see the README requirements table and" >&2
+  echo "mddocs/reference.architecture/tooling-contract.md), or run the harness with your own tool." >&2
+  exit 1
+fi
 exec codex "$@"
 EOF
       sed -i "s/@PROFILE@/$PROFILE/" "$REPO_ROOT/start-codex.sh"

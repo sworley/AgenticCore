@@ -73,8 +73,17 @@ case "$TOOL" in
   *) echo "ERROR: --tool must be one of: none opencode codex" >&2; usage; exit 1 ;;
 esac
 
-# --profile is a soft knob: unknown values fall back to openai-medium / the
-# resolver's default so a newer profile name never hard-fails an older harness.
+# --profile is a soft knob for KNOWN built-ins, but the value is interpolated
+# into the generated launcher (sed) and exported to the runtime, so it must be a
+# safe token. Reject anything that could inject into or break the generated
+# script; an unknown-but-safe name still falls back to the resolver's default
+# (WARN) so a newer profile name never hard-fails an older harness.
+case "$PROFILE" in
+  ''|*[!A-Za-z0-9_-]*)
+    echo "ERROR: --profile '$PROFILE' is invalid - allowed characters: A-Z a-z 0-9 _ -" >&2
+    exit 1
+    ;;
+esac
 case "$PROFILE" in
   openai-fast|openai-medium|openai-reasoning|bedrock-claude) ;;
   *) echo "WARN: --profile '$PROFILE' is not a known built-in profile - defaults apply." >&2 ;;

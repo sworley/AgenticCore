@@ -18,20 +18,20 @@ Release notes live in
 
 ## Roles
 
-- **baseline-steward** — owner/gate. Decides the version, the adopter-impact
+- **baseline-steward** - owner/gate. Decides the version, the adopter-impact
   class, and whether to release.
-- **release-engineer** — executes the tactical mechanics (branch/tag/merge).
+- **release-engineer** - executes the tactical mechanics (branch/tag/merge).
 
 ## Workflow
 
 1. Read the release-process runbook (above) for the authoritative steps.
 2. Confirm the version (SemVer; a MAJOR is a deliberate boundary per ADR-0039)
    and the adopter-impact class (Required / Optional / Transparent).
-3. Sync first: `git pull origin dev` — never cut prep from a stale local `dev`.
+3. Sync first: `git pull origin dev` - never cut prep from a stale local `dev`.
 4. Validate on `dev` before release: `reconcile-metadata-registry.py --check`,
    `check-links.sh`, mdbook build, `bash -n` on scripts, and the adopt/severance
    harnesses. All must pass.
-5. G-3 security review — get SECURITY APPROVED (or APPROVED WITH NOTES).
+5. G-3 security review - get SECURITY APPROVED (or APPROVED WITH NOTES).
 6. Cut `release/v<ver>-prep` from `origin/dev`, then rebase it onto `origin/main`'s
    HEAD (a tag that trails main's HEAD detaches the prep and stalls CI).
 7. Curate scope from `dev` (all-selected), write

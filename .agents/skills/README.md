@@ -84,7 +84,7 @@ Optional fields:
 |---|---|
 | `metadata.opencode/autoinvoke: false` | Hide from opencode's model list (still loadable by id). |
 | `document_type` / `domain` / `category` / `owner` | Framework metadata discipline (consistency only; `.agents/` is not scanned by the registry). |
-| `allowed_in_adopter_repos: true` | Declare the skill ships to adopters (the shipping gate only enforces this under `mddocs/`, but set it for clarity). |
+| `allowed_in_adopter_repos: true` | Declare the skill ships to adopters (the shipping gate enforces this only under `mddocs/scripts` and `mddocs/management/tooling`, but set it for clarity). |
 
 ## Adoption & shipping
 

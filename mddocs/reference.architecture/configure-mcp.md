@@ -79,6 +79,37 @@ python3 -c "import json; d=json.load(open('opencode.json')); print(list(d.get('m
 
 ---
 
+## Step 2b - Codex: generate the project-scoped MCP config
+
+If you use Codex, generate the project-scoped MCP wiring from
+`mcp/manifest.json` (the single source of truth):
+
+```bash
+./mddocs/scripts/setup/tool-adapter.sh --tool codex
+# writes .codex/config.toml (workspace-relative) + .codex/README.md
+```
+
+The generated `.codex/config.toml` registers the same three servers with
+workspace-relative `command`/`args` and `cwd = "."`, so they survive workspace
+relocation and do not reference a former absolute path.
+
+Codex loads project-scoped `.codex/config.toml` **only when the project is
+trusted**. Run `codex` in this repo and trust the project when prompted (or set
+`projects.<path>.trust_level = "trusted"` in `~/.codex/config.toml`). An untrusted
+project skips project-scoped config, so these servers would not be registered.
+
+Verify with:
+
+```bash
+codex mcp list
+```
+
+Expected: `rag-docs`, `review-ledger-security`, and `review-ledger-reviews` are
+registered. See `.codex/README.md` and
+[mddocs/management/tooling/mcp/README.md](../management/tooling/mcp/README.md).
+
+---
+
 ## Step 3 - Verify the servers at session start
 
 **OpenCode:** Start a session. Confirm the MCP servers are connected:

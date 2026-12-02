@@ -76,6 +76,11 @@ __pycache__/
 .worktrees/
 worktrees/
 
+# Project-scoped Codex adapter config - generated at adoption by
+# tool-adapter.sh --tool codex from mcp/manifest.json. Regenerable; never commit
+# (a committed/stale copy with absolute paths caused the v1.0.0 codex MCP failure).
+.codex/
+
 # Bench artifacts - relay-pending.md and .bench/ are worktree-local (written by provision-bench.sh), regenerable, never committed; canonical bench provenance lives in bench-registry.yaml (AP-056, ADR-0015 amendment)
 relay-pending.md
 .bench/

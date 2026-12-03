@@ -231,6 +231,7 @@ The complete set of `document_type` values the harness governs, covering both
 | SH-0050 | `check-agent-ops-gate.sh` | 2 | lead-engineer | true | - |
 | SH-0051 | `framework-gap.sh` | 2 | lead-engineer | true | - |
 | SH-0052 | `calibrate-slis.py` | 2 | lead-engineer | true | - |
+| SH-0053 | `upgrade-check.sh` | 2 | lead-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run

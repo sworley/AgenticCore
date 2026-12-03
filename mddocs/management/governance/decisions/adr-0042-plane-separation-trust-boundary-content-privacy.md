@@ -178,4 +178,4 @@ surface or boundary.
 - [ADR-0015: Framework Distribution and Adoption Model](../../../adr/adr-0015-framework-distribution-adoption-model.md) - distribution surface, adoption model
 - [ADR-0016: Agentic Toolchain Secret Management](../../../adr/adr-0016-agentic-toolchain-secret-management.md) - absolute prohibited content (D6)
 - [ADR-0028: Customer/Project Plane Provisioning](../../../adr/adr-0028-customer-plane-provisioning.md) - clone into `.00`, gitignore in `.01`
-- [ADR-0035: ADR Evolution](ADR-0035-adr-evolution-forward-only-supersede.md) - this ADR's supersession convention
+- [ADR-0035: ADR Evolution](adr-0035-adr-evolution-forward-only-supersede.md) - this ADR's supersession convention

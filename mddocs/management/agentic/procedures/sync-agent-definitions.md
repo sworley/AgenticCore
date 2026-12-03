@@ -11,7 +11,7 @@ purpose: Sync agent definitions
 # Procedure: Sync Agent Definitions
 
 **Purpose:** Propagate changes from the canonical `.agents/` source to tool-specific
-agent directories (`.opencode/agents/`).
+agent directories (`.opencode/agents/` for opencode, `.codex/agents/` for codex).
 
 **Script:** `.agents/sync-agents.sh`
 **When to run:** After any change to `.agents/<name>.md` or `.agents/_meta.yaml`

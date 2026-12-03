@@ -76,10 +76,15 @@ __pycache__/
 .worktrees/
 worktrees/
 
-# Project-scoped Codex adapter config - generated at adoption by
-# tool-adapter.sh --tool codex from mcp/manifest.json. Regenerable; never commit
-# (a committed/stale copy with absolute paths caused the v1.0.0 codex MCP failure).
-.codex/
+# .codex/ - Codex project-scoped config + agent surface.
+#   .codex/agents/ IS committed: codex project-scoped custom agents
+#   (name/description/developer_instructions), rendered from .agents/ by
+#   sync-agents.sh - the codex analog of .opencode/agents/.
+#   .codex/config.toml + README.md are GENERATED at adoption by
+#   tool-adapter.sh --tool codex. Never commit config.toml (a stale/absolute-path
+#   copy caused the v1.0.0 codex MCP failure); regenerate it per project.
+.codex/config.toml
+.codex/README.md
 
 # Bench artifacts - relay-pending.md and .bench/ are worktree-local (written by provision-bench.sh), regenerable, never committed; canonical bench provenance lives in bench-registry.yaml (AP-056, ADR-0015 amendment)
 relay-pending.md

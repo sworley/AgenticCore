@@ -1008,11 +1008,13 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # reference (.tmp/README.md) IS seeded to adopters by seed_adopter_state()
   # below, so only the README reaches an adopter - never scratch files.
   ".tmp"
-  # .codex - project-scoped Codex adapter config is GENERATED at adoption
-  # (tool-adapter.sh --tool codex) from mcp/manifest.json; never ship a static or
-  # machine-generated copy (an adapter config with stale absolute paths caused the
-  # v1.0.0 codex MCP failure - ADR-0040).
-  ".codex"
+  # .codex/config.toml + README.md are GENERATED at adoption (tool-adapter.sh
+  # --tool codex) from mcp/manifest.json; never ship a static or machine-generated
+  # copy (a stale absolute-path config caused the v1.0.0 codex MCP failure).
+  # .codex/agents/ IS committed + shipped (codex project-scoped agent definitions,
+  # the codex analog of .opencode/agents/).
+  ".codex/config.toml"
+  ".codex/README.md"
   "mddocs/book"
   # SF-117/SF-122 - framework LIVE OPERATIONAL STATE must never land in the
   # adopter tree: the framework's own task queue (69 AC-* tickets) and the

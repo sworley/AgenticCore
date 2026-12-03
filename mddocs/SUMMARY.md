@@ -41,6 +41,7 @@
   - [ADR-0039: Release Versioning Policy - Semantic Version Triggers and ADR Numbering](management/governance/decisions/ADR-0039-release-versioning-policy.md)
   - [ADR-0040: MCP Server Manifest and Per-Runtime Wiring](management/governance/decisions/ADR-0040-mcp-server-manifest-runtime-wiring.md)
   - [ADR-0041: AWS-Architect Role in the Agentic Operations Framework](management/governance/decisions/ADR-0041-aws-architect-role.md)
+  - [ADR-0042: Plane Separation and Trust-Boundary Content Privacy](management/governance/decisions/ADR-0042-plane-separation-trust-boundary-content-privacy.md)
 - [ADR Index (historical)](adr/index.md)
   - [ADR-0000: Template](adr/adr-0000-template.md)
   - [ADR-0001: Bootstrap Architecture](adr/adr-0001-bootstrap-architecture.md)

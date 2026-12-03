@@ -55,6 +55,14 @@ predated `export-framework.sh` and is retained below only as a **manual fallback
 - For Flow B: the existing customer tree should be in a clean git working state (see
   D-7.2 below) - commit or stash pending work before running the script
 
+> **Note - pre-push trust boundary (ADR-0042).** After initialization, run
+> `install-git-hooks.sh` to activate the tracked git hooks. The `pre-push` hook blocks
+> a push to any remote other than the sanctioned `origin` (or a remote on the
+> `agenticcore.allowedPushRemotes` allowlist), and fails closed if no sanctioned remote
+> is declared. Declare `origin` **before** your first push (`git remote add origin
+> <url>`), or the initial push is blocked with declaration guidance. This keeps
+> adopter-internal content from being pushed across a trust boundary.
+
 ---
 
 ## Which flow do I need?

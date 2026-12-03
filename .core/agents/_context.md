@@ -42,6 +42,15 @@ stop and assign to a worker bench.
 
 Bench registry: `bench-registry.yaml`
 
+**Trust boundary (plane vs. surface).** A **plane** is where content lives
+(management `.01` vs. project `.00`). A **trust boundary** is where content may go. The
+framework **distribution surface** - anything that ships, is contributed upstream, or is
+pushed to a remote other than the sanctioned private remote - must be free of adopter
+identifiers (UPNs, subscription names, tenant IDs, object GUIDs). The **adopter-internal
+surface** may hold those identifiers for provenance/attribution. Secrets, credentials,
+tokens, CUI, and classified data are prohibited in **every** plane (ADR-0016). A push to the
+sanctioned private remote is internal; a push to any other remote crosses a trust boundary.
+
 ---
 
 ## Agent Roster

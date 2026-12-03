@@ -24,8 +24,9 @@ profile - never stored in `.env-required` itself.
 `check-hook-wiring.py` verifies every **AI-tool hook** in `.core/hooks/` is wired in
 `settings.json.template`. Exits non-zero if any are unwired - add the missing entries
 before proceeding. Git hooks (installed into `.git/hooks/` via `install-git-hooks.sh`,
-e.g. `pre-commit-permission-order-check.py`) are a separate class and are excluded from
-this check; see `agent-authoring-workflow.md` for the two-class distinction.
+e.g. `pre-commit-permission-order-check.py`, and the ADR-0042
+`pre-push-sanctioned-remote.py` trust-boundary check) are a separate class and are excluded
+from this check; see `agent-authoring-workflow.md` for the two-class distinction.
 
 **First-time setup:** Copy `.env-required.example` to `.env-required` and uncomment
 the vars your project needs. See the example file for common variables.

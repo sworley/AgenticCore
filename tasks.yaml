@@ -725,3 +725,37 @@ tasks:
     started_at: "2026-12-03T00:00:00"
     completed_at: "2026-12-03"
     merged_to: dev
+
+  - id: AC-0020
+    title: "Simplify adopter upgrade path (upgrade-check decision gate)"
+    description: |
+      Make the adopter upgrade / readoption path functional. Add an
+      upgrade-check.sh decision gate (SH-0053) that answers whether an adopted
+      tree can be upgraded in place or must be re-exported, using ancestry
+      (not version distance) as the hard-stop boundary:
+        A. baseline resolvable (framework-version.txt source_commit) -> else RE-ADOPT
+        B. ancestry STRICT: merge-base(baseline,target)==baseline -> else RE-EXPORT
+           (diverged/unrelated = hard stop)
+        C. zero conflicts: adopter-customized a file that changed upstream -> RECONCILE
+        D. posture: delta touching guardrail/boundary paths -> UPGRADE_VALIDATE
+      Rewrite adopter-upgrade.md around the gate, and enforce ADR namespace/plane
+      discipline (AC ADR-NNNN in the management plane vs <PROJECT> ADR-NNNN in the
+      project plane mddocs/projects/). Version distance is NOT the gate; ancestry is.
+    acceptance_criteria:
+      - "mddocs/scripts/upgrade-check.sh + .meta.yaml (SH-0053) present, ships to adopters"
+      - "upgrade-check.sh reports UPGRADE / UPGRADE_VALIDATE / RECONCILE / RE-EXPORT / RE-ADOPT correctly (diverged->RE-EXPORT, leaked adopter ADR->namespace issue)"
+      - "mddocs/reference.architecture/adopter-upgrade.md rewritten with the gate + doable vs re-export paths + ADR plane discipline"
+      - "SH-0053 registered in metadata-standard.md; reconcile-metadata-registry --check CLEAN"
+      - "typos/links/privacy/snapshots clean; mdbook OK; export severance PASS"
+    adr: [ADR-0015]
+    priority: P2
+    size: M
+    labels: [feature, adopter, upgrade, tooling]
+    agent: lead-engineer
+    status: in_progress
+    branch: "feat/adopter-upgrade-path"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-03"
+    updated: "2026-12-03"
+    started_at: "2026-12-03T00:00:00"

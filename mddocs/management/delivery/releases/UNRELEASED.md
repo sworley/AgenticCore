@@ -56,3 +56,8 @@ entries at session close. The next release notes (v1.0.0, a MAJOR release) will 
   privacy-safe metrics snapshot.
 - [docs] New reference/runbooks: `agent-maturity-rubric.md`,
   `agent-ops-surface.md`, `agent-ops-adopter.md`.
+- [feature] `aws-architect` subagent (ADR-0041): AWS GovCloud (US)-preferring
+  SME - Well-Architected design, DoD SRG impact-level boundary mapping
+  (IL2/IL4/IL5/IL6), Zero Trust (NIST SP 800-207) and least-privilege guardrails,
+  SRE and DevSecOps. `L2`/`worker`; added to the rubric settled mapping, IR,
+  `_meta.yaml`, `model-profile.yaml`, and `profiles.yaml`.

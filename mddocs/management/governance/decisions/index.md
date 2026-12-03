@@ -31,5 +31,6 @@ domain: Management
 | [ADR-0038](ADR-0038-provider-agnostic-model-profiles.md) | Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture | accepted | 2026-11-30 |
 | [ADR-0039](ADR-0039-release-versioning-policy.md) | Release Versioning Policy - Semantic Version Triggers and ADR Numbering | accepted | 2026-11-30 |
 | [ADR-0040](ADR-0040-mcp-server-manifest-runtime-wiring.md) | MCP Server Manifest and Per-Runtime Wiring | proposed | 2026-12-01 |
+| [ADR-0041](ADR-0041-aws-architect-role.md) | AWS-Architect Role in the Agentic Operations Framework | proposed | 2026-12-02 |
 
 → [Historical ADR index](../../../adr/)

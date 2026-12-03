@@ -8,12 +8,17 @@
 [default.extend-words]
 # Compliance / gov acronyms
 ATO    = "ATO"
+CUI    = "CUI"
 DoD    = "DoD"
 FedRAMP = "FedRAMP"
 FIPS   = "FIPS"
+IL2    = "IL2"
 IL4    = "IL4"
 IL5    = "IL5"
 IL6    = "IL6"
+NSS    = "NSS"
+SME    = "SME"
+SRE    = "SRE"
 STIG   = "STIG"
 
 # Framework / tooling acronyms

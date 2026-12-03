@@ -188,6 +188,15 @@ azure-cloud-engineer:
     permission:
       edit: allow
 
+aws-architect:
+  description: "AWS cloud architecture SME - GovCloud (US)-preferring, Well-Architected design, DoD impact-level (IL2/IL4/IL5/IL6) boundary mapping, Zero Trust and least-privilege guardrails, SRE, and DevSecOps."
+  opencode:
+    mode: subagent
+    # model tier: opus-4-8 - AWS architecture/impact-level decisions are expensive to
+    # reverse; region/compliance errors propagate broadly (ADR-0021)
+    permission:
+      edit: allow
+
 infra-engineer:
   description: "Infrastructure engineer - owns all IaC, networking, deployment, and resource lifecycle across cloud and on-premises environments."
   opencode:

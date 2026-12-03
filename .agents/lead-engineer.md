@@ -43,6 +43,8 @@ Route to sub-agents rather than executing directly:
 - Pipeline/releases → `release-engineer`
 - Security controls → `security-engineer`
 - Security review → `security-reviewer`
+- Cloud architecture (Azure) / infra → `azure-cloud-engineer` / `infra-engineer`
+- AWS architecture (GovCloud) → `aws-architect`
 - Complex multi-step routing → `orchestrator`
 
 ## Guardrails

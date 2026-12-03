@@ -51,6 +51,7 @@ same L3 technique; it only changes scope, not the level.
 | `ai-engineer` | L2 | worker |
 | `infra-engineer` | L2 | worker |
 | `azure-cloud-engineer` | L2 | worker |
+| `aws-architect` | L2 | worker |
 | `security-engineer` | L2 | worker |
 | `release-engineer` | L2 | worker |
 | `attendant` | L2 | worker |

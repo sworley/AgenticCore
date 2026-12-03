@@ -84,7 +84,10 @@ codex adapter       .codex/agents/*.toml               (codex project-scoped cus
 **Skills are not an adapter.** `.agents/skills/` is a tool-neutral **canonical
 surface**: both opencode and codex read it directly (the Agent Skills standard),
 so a skill needs no per-tool config and is not duplicated into an adapter. See
-`.agents/skills/README.md`.
+`.agents/skills/README.md`. In particular, Codex does **not** get a skills mirror
+under `.codex/` - it reads `.agents/skills/` directly, the same way it reads the
+agent roster from `.codex/agents/*.toml`. Only **agents** are per-runtime; skills
+are shared.
 
 ## Adding a new runtime
 

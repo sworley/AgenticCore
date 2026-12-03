@@ -221,6 +221,10 @@ the Codex project-scoped agent surface.
   `.agents/` by `sync-agents.sh`. This is the Codex analog of
   `.opencode/agents/`, and it is committed (like that dir). Regenerate with
   `.agents/sync-agents.sh` after editing `.agents/<name>.md` or `_meta.yaml`.
+- Skills are NOT mirrored into `.codex/`. Skills live in the shared, tool-neutral
+  `.agents/skills/` surface (the Agent Skills standard), which Codex reads directly
+  exactly like opencode. Add a skill under `.agents/skills/<name>/SKILL.md`; no
+  per-tool adapter is needed.
 - MCP servers are auto-wired in `config.toml` (generated from `mcp/manifest.json`),
   using workspace-relative paths (`cwd = "."`) so they survive relocation.
 

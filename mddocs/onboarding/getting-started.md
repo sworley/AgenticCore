@@ -91,6 +91,14 @@ Once you know your flow, go to
 [Bootstrap New Project](../reference.architecture/bootstrap-new-project.md) for the
 full procedure and run `mddocs/scripts/export-framework.sh` as documented there.
 
+**Upgrading later.** To move an already-adopted project to a newer harness version,
+do **not** re-run `export-framework.sh` in place. Use the
+[Adopter Upgrade Runbook](../reference.architecture/adopter-upgrade.md) - it starts
+with `mddocs/scripts/upgrade-check.sh`, which tells you whether the forward delta is
+a clean patch you can adopt, or whether you must re-export and carry your project
+plane (`mddocs/projects/`) over. Your project's ADRs are `<PROJECT> ADR-NNNN` in the
+project plane and never collide with the framework's `AC ADR-NNNN`.
+
 > This page does not cover which branch you should work on inside your adopted
 > project after export - that is determined by your own project's branch strategy,
 > not by this guide.

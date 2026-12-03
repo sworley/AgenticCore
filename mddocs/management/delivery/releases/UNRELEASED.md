@@ -61,3 +61,13 @@ entries at session close. The next release notes (v1.0.0, a MAJOR release) will 
   (IL2/IL4/IL5/IL6), Zero Trust (NIST SP 800-207) and least-privilege guardrails,
   SRE and DevSecOps. `L2`/`worker`; added to the rubric settled mapping, IR,
   `_meta.yaml`, `model-profile.yaml`, and `profiles.yaml`.
+- [feature] Adopter upgrade decision gate (`upgrade-check.sh`, SH-0053) + rewritten
+  adopter upgrade runbook. Upgrading now starts with an **ancestry-based** gate:
+  a candidate upgrade must share ancestry with the adopter's baseline
+  (`merge-base(baseline,target)==baseline`), else it is a hard stop (`RE-EXPORT`).
+  Detects adopter-customized files that changed upstream (`RECONCILE`) and
+  guardrail/boundary deltas needing a security-review (`UPGRADE_VALIDATE`), and
+  enforces the ADR namespace/plane rule (framework `AC ADR-NNNN` in the management
+  plane vs adopter `<PROJECT> ADR-NNNN` in the project plane `mddocs/projects/`).
+  **Adopter impact (Required for upgrade):** use `adopter-upgrade.md`; version
+  numbers are identifiers only - ancestry decides.

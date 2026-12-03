@@ -4,6 +4,18 @@
 **Audience:** AgenticCore adopter project stewards
 **Companion:** [Adopter Reconciliation Model](adopter-reconciliation.md)
 
+> **What's new (this change):** Upgrading no longer starts with a blind
+> re-export + manual reconcile. It now starts with **`upgrade-check.sh`** -
+> a decision gate that tells you whether the forward delta from your recorded
+> baseline to the target is a **clean, low-risk patch** you can adopt, or whether
+> you must **re-export a fresh harness and carry the project plane over**. The
+> gate is **ancestry-based, not version-based**: a candidate upgrade must share
+> ancestry with your current baseline (`merge-base(baseline,target) == baseline`),
+> else it is a **hard stop (`RE-EXPORT`)**. It also enforces the **ADR
+> namespace/plane rule** so your project ADRs (`<PROJECT> ADR-NNNN`) never collide
+> with the framework's `AC ADR-NNNN`. This runbook replaces the previous
+> "manually reconcile the delta" description with a gated, repeatable path.
+
 ---
 
 ## Overview

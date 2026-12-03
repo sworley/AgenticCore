@@ -759,3 +759,5 @@ tasks:
     created: "2026-12-03"
     updated: "2026-12-03"
     started_at: "2026-12-03T00:00:00"
+    completed_at: "2026-12-03"
+    merged_to: dev

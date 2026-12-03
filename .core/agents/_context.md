@@ -63,6 +63,7 @@ Bench registry: `bench-registry.yaml`
 | `hil-assistant` | HIL-proximate collaborator in `.00`; personal management plane | primary |
 | `code-reviewer` | Semantic code review - evaluates before commits; never modifies files | subagent |
 | `azure-cloud-engineer` | Cloud architecture specialist - IaC, Well-Architected, region/compliance | subagent |
+| `aws-architect` | AWS cloud architecture SME - GovCloud (US), Well-Architected, DoD impact-level boundaries, Zero Trust, least privilege, SRE, DevSecOps | subagent |
 | `infra-engineer` | Infrastructure engineer - IaC, networking, deployment lifecycle | subagent |
 
 ### Two-Role Documentation Model

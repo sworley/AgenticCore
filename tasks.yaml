@@ -694,3 +694,32 @@ tasks:
     updated: "2026-11-24"
     started_at: "2026-11-24T00:00:00"
     completed_at: "2026-11-24"
+
+  - id: AC-0019
+    title: "Add aws-architect agent (AWS GovCloud SME)"
+    description: |
+      Add an aws-architect subagent to the roster: an AWS GovCloud (US)-preferring
+      subject-matter expert for Well-Architected design, DoD SRG impact-level
+      (IL2/IL4/IL5/IL6) boundary mapping, Zero Trust (NIST SP 800-207) and
+      least-privilege guardrails, SRE, and DevSecOps. Wire the role into
+      _meta.yaml, model-profile.yaml, profiles.yaml, the rubric settled mapping +
+      conformance test, and the agent roster/context docs; generate
+      .opencode/agents/aws-architect.md. Governed (agent roster change) by ADR-0041.
+    acceptance_criteria:
+      - ".agents/aws-architect.md + .agents/ir/aws-architect.yaml present and schema-valid"
+      - "tests/test_maturity_rubric.py and test_prompt_ir_files.py pass (67 tests OK)"
+      - ".opencode/agents/aws-architect.md generated with correct opencode frontmatter"
+      - "Roster/context docs (AGENT.md, agent-roster.md, _context.md, ADR index) list aws-architect"
+      - "reconcile-metadata-registry --check CLEAN; typos/links/privacy clean; mdbook OK; export severance PASS"
+    adr: [ADR-0041]
+    priority: P2
+    size: M
+    labels: [feature, agents, aws, govcloud]
+    agent: ai-engineer
+    status: in_progress
+    branch: "feat/Add_aws_architect_agent"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-03"
+    updated: "2026-12-03"
+    started_at: "2026-12-03T00:00:00"

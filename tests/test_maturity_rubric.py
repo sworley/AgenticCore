@@ -29,6 +29,7 @@ SETTLED_MAPPING = {
     "ai-engineer": ("L2", "worker"),
     "infra-engineer": ("L2", "worker"),
     "azure-cloud-engineer": ("L2", "worker"),
+    "aws-architect": ("L2", "worker"),
     "security-engineer": ("L2", "worker"),
     "release-engineer": ("L2", "worker"),
     "attendant": ("L2", "worker"),

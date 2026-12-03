@@ -115,6 +115,7 @@ These rules apply every session without exception:
 | `hil-assistant` | HIL-proximate collaborator in `.00` |
 | `ux-engineer` | UI/UX, information architecture, accessibility |
 | `azure-cloud-engineer` | Cloud architecture specialist - IaC, Well-Architected, region/compliance |
+| `aws-architect` | AWS cloud architecture SME - GovCloud (US), Well-Architected, DoD impact-level boundaries, Zero Trust, least privilege, SRE, DevSecOps |
 | `infra-engineer` | Infrastructure engineer - IaC, networking, deployment lifecycle |
 
 ## Guardrails

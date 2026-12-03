@@ -752,7 +752,7 @@ tasks:
     size: M
     labels: [feature, adopter, upgrade, tooling]
     agent: lead-engineer
-    status: in_progress
+    status: merged
     branch: "feat/adopter-upgrade-path"
     bench: .01
     blocked_by: []

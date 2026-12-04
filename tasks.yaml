@@ -904,3 +904,43 @@ tasks:
     blocked_by: []
     created: "2026-12-04"
     updated: "2026-12-04"
+
+  - id: AC-0025
+    title: "Taxonomy directory reorg (phase B) + legacy location consolidation"
+    description: |
+      Reorganize the mddocs/ tree so the physical directory mirrors the taxonomy
+      declared in nav.yaml, which enables generate-summary.py (SH-0054) to move
+      toward auto-discovery and closes transitional/duplicate locations. This is
+      the planned phase-B reorg; not yet started.
+
+      Scope items:
+        - Consolidate the legacy mddocs/release-notes/ tree into the taxonomy home
+          mddocs/management/delivery/releases/: convert each legacy release-note file
+          into a primary:false + redirect compat stub (metadata-standard §5.1), keep
+          the ~13 existing inbound links resolving, then retire the legacy dir after
+          re-pointing. The release-notes-template legacy stub already follows this.
+        - Fold remaining top-level content folders (faq/, examples/, onboarding/,
+          backlog.md) under the management taxonomy per the management/index.md
+          category map.
+        - After the tree mirrors nav.yaml, slim nav.yaml toward section-only
+          declaration + directory auto-discovery.
+
+      Constraint: apply metadata-standard §5.1 (primary:false + redirect) to every
+      duplicate location during migration; do the release-notes consolidation as a
+      dedicated, link-rewrite-backed change (not a bulk move).
+    acceptance_criteria:
+      - "Legacy mddocs/release-notes/ converted to primary:false + redirect stubs; ~13 inbound links resolve; legacy dir retired after re-pointing"
+      - "Top-level content folders (faq/, examples/, onboarding/, backlog.md) consolidated under the management taxonomy"
+      - "nav.yaml slimmed toward auto-discovery once the tree mirrors the taxonomy"
+      - "metadata-standard §5.1 convention applied to every duplicate location; reconcile CLEAN; check-links/mdbook clean"
+    adr: [ADR-0029]
+    priority: P3
+    size: L
+    labels: [feature, mddocs, taxonomy, reorg, adopter]
+    agent: lead-engineer
+    status: backlog
+    branch: ""
+    bench: .01
+    blocked_by: [AC-0023]
+    created: "2026-12-04"
+    updated: "2026-12-04"

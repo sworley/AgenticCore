@@ -145,8 +145,8 @@ See [ADR-0026](../../adr/adr-0026-release-branch-curation-model.md) and its Adde
 
 ### Step 3 - Write release notes (G-3)
 
-Create `mddocs/release-notes/vX.Y.Z.md` using the template at
-`mddocs/reference.architecture/release-notes-template.md`.
+Create `mddocs/management/delivery/releases/vX.Y.Z.md` using the template at
+`mddocs/management/delivery/release-notes-template.md`.
 
 Sources to consolidate:
 - `git log <last-tag>..HEAD --oneline` - all commits in scope
@@ -199,11 +199,31 @@ propagation policy.
 ### Step 4 - Commit release notes
 
 ```sh
-git add mddocs/release-notes/vX.Y.Z.md
+git add mddocs/management/delivery/releases/vX.Y.Z.md
 git commit -m "docs: release notes for vX.Y.Z [AC-NNNN]"
 ```
 
 Present staged diff to baseline-steward. Relay to `.01` for HIL surface.
+
+### Step 4.5 - Wire release notes into the navigation
+
+`mddocs/SUMMARY.md` (the mdBook sidebar) is generated from `mddocs/nav.yaml` by
+`mddocs/scripts/generate-summary.py` (SH-0054) - never edit `SUMMARY.md` by hand.
+After committing the release note, register it so it shows in the Delivery section:
+
+1. Add the new release (newest-first, after `Unreleased`) to `mddocs/nav.yaml`:
+   ```yaml
+   - path: management/delivery/releases/vX.Y.Z.md
+     title: vX.Y.Z
+   ```
+2. Regenerate `SUMMARY.md` and verify it is in sync:
+   ```sh
+   python3 mddocs/scripts/generate-summary.py
+   python3 mddocs/scripts/generate-summary.py --check
+   ```
+3. Commit both `mddocs/nav.yaml` and the regenerated `mddocs/SUMMARY.md`.
+
+Skipping this step is the recurring cause of a released version going unnavved.
 
 ### Step 5 - HIL review of release notes (G-4)
 
@@ -317,7 +337,8 @@ Practical hard-won rules for executing a release cleanly:
 
 ## Verification Checklist
 
-- [ ] `mddocs/release-notes/vX.Y.Z.md` committed to main
+- [ ] `mddocs/management/delivery/releases/vX.Y.Z.md` committed to main
+- [ ] `vX.Y.Z` wired into `mddocs/nav.yaml`; `mddocs/SUMMARY.md` regenerated (Step 4.5)
 - [ ] Security-reviewer APPROVED verdict obtained
 - [ ] HIL LGTM received for release notes (G-4)
 - [ ] HIL explicit confirmation for merge (G-5), tag (G-6), release branch (G-7)

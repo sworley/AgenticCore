@@ -104,6 +104,12 @@ nav:
     children:
     - path: management/delivery/releases/UNRELEASED.md
       title: Unreleased
+    - path: management/delivery/releases/v1.0.0.md
+      title: v1.0.0
+    - path: management/delivery/releases/v0.9.0.md
+      title: v0.9.0
+    - path: management/delivery/releases/v0.8.0.md
+      title: v0.8.0
     - path: management/delivery/releases/v0.7.0.md
       title: v0.7.0
     - path: management/delivery/releases/v0.6.0.md

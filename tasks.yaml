@@ -784,9 +784,40 @@ tasks:
     size: M
     labels: [feature, governance, privacy, plane, adoption]
     agent: lead-engineer
-    status: in_progress
+    status: merged
     branch: "feat/plane-scoped-privacy"
     bench: .01
     blocked_by: []
     created: "2026-12-03"
     updated: "2026-12-03"
+    completed_at: "2026-12-03"
+    merged_to: dev
+
+  - id: AC-0022
+    title: "Codex project-scoped agent surface (.codex/agents/)"
+    description: |
+      Give Codex a first-class, registered agent surface matching what opencode already
+      has. Extend sync-agents.sh to render Codex project-scoped custom agents
+      (.codex/agents/<name>.toml with name/description/developer_instructions) from the
+      canonical .agents/ source + _meta.yaml. Commit + ship .codex/agents/; keep
+      .codex/config.toml + README.md generated at adoption (tool-adapter.sh --tool codex),
+      gitignored + export-excluded (ADR-0040 rationale). Clarify in the tooling contract
+      and codex adapter README that skills are NOT mirrored into .codex/ - they live in the
+      shared tool-neutral .agents/skills/ surface read directly by both runtimes.
+    acceptance_criteria:
+      - "sync-agents.sh renders .codex/agents/*.toml for all roles (17); all parse via tomllib, backslashes preserved"
+      - ".codex/agents/ committed + ships to adopters; config.toml + README.md gitignored + excluded"
+      - "typos/links/mdbook clean; reconcile CLEAN; export severance PASS 48/0"
+    adr: [ADR-0040]
+    priority: P2
+    size: M
+    labels: [feature, codex, agents, adapter]
+    agent: lead-engineer
+    status: merged
+    branch: "feat/codex-agents"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-03"
+    updated: "2026-12-03"
+    completed_at: "2026-12-03"
+    merged_to: dev

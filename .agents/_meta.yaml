@@ -42,6 +42,13 @@
 #      Each tool's generation logic must be isolated in a clearly labelled function;
 #      a failing tool's generation must not affect others.
 #
+#      Codex is a first-class agent surface: sync-agents.sh renders
+#      .codex/agents/<name>.toml (name/description/developer_instructions) from
+#      each agent's body + this description. Codex custom agents inherit the
+#      parent session's permissions/provider/MCP and cannot override them, so the
+#      opencode `mode`/`permission` are opencode-only; set any real `model` here if
+#      you want a per-agent codex model, else it inherits the session default.
+#
 #   3. Run .agents/sync-agents.sh to regenerate all per-tool files.
 #
 #   4. Verify that the new tool's output loads correctly before committing.

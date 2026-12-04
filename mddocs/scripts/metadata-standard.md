@@ -264,6 +264,7 @@ retire the legacy location in the same change.
 | SH-0052 | `calibrate-slis.py` | 2 | lead-engineer | true | - |
 | SH-0053 | `upgrade-check.sh` | 2 | lead-engineer | true | - |
 | SH-0054 | `generate-summary.py` | 2 | docs-engineer | true | - |
+| SH-0055 | `migrate-projects.py` | 2 | docs-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run

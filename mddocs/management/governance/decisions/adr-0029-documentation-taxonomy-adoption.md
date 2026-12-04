@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0029: Documentation and Knowledge Taxonomy Adoption
 
 **Date:** 2026-11-12

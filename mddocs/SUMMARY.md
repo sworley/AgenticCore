@@ -144,6 +144,7 @@
       - [update-summary-on-adr-write.py](scripts/update-summary-on-adr-write.md)
       - [reconcile-metadata-registry.py](scripts/reconcile-metadata-registry.md)
       - [generate-summary.py](scripts/generate-summary.md)
+      - [migrate-projects.py](scripts/migrate-projects.md)
   - [Harness Work and Backlog](backlog.md)
     - [Taxonomy reconciliation](management/work/activities/ac-0013-taxonomy-reconciliation/index.md)
   - [FAQ Index](faq/index.md)

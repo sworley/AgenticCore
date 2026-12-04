@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0042: Plane Separation and Trust-Boundary Content Privacy
 
 **Date:** 2026-12-03

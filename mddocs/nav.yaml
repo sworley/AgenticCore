@@ -310,6 +310,8 @@ nav:
         title: reconcile-metadata-registry.py
       - path: scripts/generate-summary.md
         title: generate-summary.py
+      - path: scripts/migrate-projects.md
+        title: migrate-projects.py
   - path: backlog.md
     title: Harness Work and Backlog
     children:

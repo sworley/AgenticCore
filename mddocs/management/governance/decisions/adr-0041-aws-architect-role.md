@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0041: AWS-Architect Role in the Agentic Operations Framework
 
 **Date:** 2026-12-02

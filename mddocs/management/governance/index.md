@@ -4,6 +4,7 @@ status: active
 lifecycle: active
 primary: true
 domain: Management
+category: Governance
 purpose: Home for architecture decisions, standards, and governed exceptions
 ---
 

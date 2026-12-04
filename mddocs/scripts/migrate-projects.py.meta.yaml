@@ -1,0 +1,16 @@
+id: SH-0055
+title: Project context migration tool (prior harness -> projects plane)
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Operations
+process: project-context-migration
+owner: docs-engineer
+allowed_in_adopter_repos: true
+related:
+  paths:
+    - migrate-projects.md
+    - ../projects/index.md
+    - ../nav.yaml
+    - ../reference.architecture/adopt-project-context.md

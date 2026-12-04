@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0030: Forward-Only ADR Adoption and Historical Coexistence
 
 **Date:** 2026-11-16

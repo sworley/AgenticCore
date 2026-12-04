@@ -847,14 +847,17 @@ tasks:
           Management Plane, following the taxonomy.
         - Projects Plane stays empty (harness never ships a project; no pre-created contexts).
 
-      Deliverables: mddocs/scripts/migrate-projects.sh (+ .meta.yaml), a
-      project-context-migration skill (.agents/skills/), the cleaned SUMMARY.md, wiring from
-      export-framework.sh Flow A + bootstrap-new-project.md.
+      Deliverables: mddocs/scripts/migrate-projects.py (+ .meta.yaml, SH-0055), the
+      ac-project-context-migration skill (.agents/skills/), the cleaned SUMMARY.md
+      (nav.yaml + generate-summary.py SH-0054), the ADR category metadata (governance
+      home + 14 active ADRs + decisions/index.md), wiring from export-framework.sh Flow A
+      + bootstrap-new-project.md.
     acceptance_criteria:
-      - "migrate-projects.sh + .meta.yaml ships; repairs context frontmatter; registers in projects/index.md; rewrites links; dry-run + idempotent"
-      - "migrated contexts wired into SUMMARY.md Projects Plane nav + projects/index.md registry"
+      - "migrate-projects.py + .meta.yaml (SH-0055) ships; repairs context frontmatter; registers in projects/index.md; rewrites links; dry-run + idempotent"
+      - "migrated contexts wired into nav.yaml Projects Plane + projects/index.md registry; SUMMARY.md regenerated"
       - "SUMMARY.md restructured to top-level Introduction + Management Plane + Projects Plane; taxonomy followed; projects plane empty"
-      - "project-context-migration skill added (.agents/skills/) covering boundary classification, CTX allocation, nav wiring, empty-stub contexts, HIL gates"
+      - "ac-project-context-migration skill added (.agents/skills/) covering boundary classification, CTX allocation, nav wiring, empty-stub contexts, HIL gates"
+      - "government/ governance category home compliant: governance/index.md, decisions/index.md, and 14 active ADRs declare category: Governance; reconcile CLEAN"
       - "reconcile CLEAN; check-links/mdbook/typos/privacy clean; export severance PASS"
     adr: [ADR-0031, ADR-0033]
     priority: P2

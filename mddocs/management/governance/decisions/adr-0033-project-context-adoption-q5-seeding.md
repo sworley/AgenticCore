@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0033: Project Context Adoption / Q5 Seeding
 
 **Date:** 2026-11-17

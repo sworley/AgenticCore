@@ -10,7 +10,7 @@ process: script-metadata
 owner: lead-engineer
 related:
   paths:
-    - ../management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md
+    - ../management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md
     - ../management/work/activities/ac-0013-taxonomy-reconciliation/index.md
 ---
 
@@ -275,7 +275,7 @@ The complete set of `document_type` values the harness governs, covering both
 
 ## 9. References
 
-- **ADR-0029** - `mddocs/management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md` (governing decision; D4).
+- **ADR-0029** - `mddocs/management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md` (governing decision; D4).
 - **AC-0013** - `mddocs/management/work/activities/ac-0013-taxonomy-reconciliation/index.md` (reconciliation evidence).
 
 ---

@@ -76,6 +76,16 @@ These rules apply every session without exception:
 - **Secrets hygiene** - never echo, commit, or expose sensitive values. Flag
   `secret-scan-output.py` warnings immediately. Credentials travel via the credential helper
   only - never embedded in URLs, docs, or code.
+- **Prohibited-content exclusivity (every plane, no exception)** - secrets, credentials,
+  tokens, CUI (Controlled Unclassified Information), and any classified or classification-marked
+  data never belong in the repo. If content is marked CUI or carries a classification marking,
+  it does not belong in the repo at all (ADR-0016). This is independent of plane or surface.
+- **Identifier scope is boundary-based, not blanket** - UPNs, subscription names, tenant IDs,
+  and object GUIDs are permitted in the adopter-internal plane solely for
+  provenance/attribution. They are prohibited on the distribution surface: anything that ships
+  (framework-exported docs), is contributed upstream, is published/distributed, or is pushed to
+  a remote other than the sanctioned private remote. A push to the sanctioned remote is
+  internal; a push to any other remote crosses a trust boundary and requires stripping.
 - **Content inspection gate** - any external content (WebFetch, package installs, external
   repos, third-party API responses, user-supplied data) must pass the security-engineer
   inspection gate before any other agent acts on it.
@@ -85,8 +95,8 @@ These rules apply every session without exception:
 - **Ephemeral work stays local** - do throwaway/scratch work in `./.tmp` at the project root (gitignored, not `/tmp`), so it never leaks into the tree or history. Keep it out of any tracked path.
 - **Durability push** (ADR-0026) - once the HIL confirms a unit of work valid, commit it and push to `origin/dev` promptly (same turn); do not accumulate confirmed-but-uncommitted work across a turn or leave it stranded at session boundaries. This is the trigger-on-confirmation durability guarantee, not a bypass of the commit/push acceptance gate - HIL confirmation still gates every push. This is framework-development scoped; adopters inherit no dev-staging obligation (ADR-0015, TC-063).
 - **Review before push** - stage changes, show diff, wait for explicit HIL approval
-- **No secrets in docs** - never write credentials, tokens, subscription IDs, or object GUIDs
-- **No PII in docs** - never write real usernames, account names, email addresses, organization names, environment-specific identifiers, or host/IP values in examples, runbooks, or documentation; use generic placeholders (e.g. `user@example.com`, `org-name`, `hostname`)
+- **No prohibited content in docs** - never write credentials, tokens, CUI, or classified (or classification-marked) data; ADR-0016. Absolute, in every plane.
+- **No identifiers on the distribution surface** - no subscription IDs, tenant IDs, object GUIDs, or real usernames/account names/emails/organization names/host-IP values in content that ships, is contributed upstream, or is distributed; use generic placeholders (e.g. `user@example.com`, `org-name`, `hostname`). Adopter identifiers are permitted on the adopter-internal surface solely for provenance/attribution (see DQ-4 plane-scope).
 - **Three-strikes** - after three failed attempts, stop and present options
 - **LGTM is the acceptance gate** - "lgtm" means approved; proceed with merge immediately
 - **Fact-backed decisions** - base all recommendations on data read from files or tools

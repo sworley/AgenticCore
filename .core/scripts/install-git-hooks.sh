@@ -11,6 +11,10 @@
 #   2. credential-identity-check (AP-068) - rejects commits whose author or
 #      committer identity (name/email) matches a credential pattern (glpat-, …).
 #
+# The pre-push trust-boundary check is installed as a `pre-push` dispatcher:
+#   3. sanctioned-remote-check (ADR-0042) - blocks a push to a remote other
+#      than the sanctioned one (`origin` + agenticcore.allowedPushRemotes).
+#
 # What it does:
 #   1. Resolves the correct hooks directory (worktree-safe via
 #      `git rev-parse --git-path hooks`).
@@ -34,8 +38,9 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 PERMISSION_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-commit-permission-order-check.py"
 IDENTITY_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-commit-credential-identity-check.py"
+PREPUSH_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-push-sanctioned-remote.py"
 
-for src in "$PERMISSION_HOOK_SRC" "$IDENTITY_HOOK_SRC"; do
+for src in "$PERMISSION_HOOK_SRC" "$IDENTITY_HOOK_SRC" "$PREPUSH_HOOK_SRC"; do
   if [[ ! -f "$src" ]]; then
     print "ERROR: hook source not found: $src" >&2
     exit 1
@@ -56,8 +61,10 @@ esac
 
 mkdir -p "$HOOKS_DIR"
 PRECOMMIT="${HOOKS_DIR}/pre-commit"
+PREPUSH="${HOOKS_DIR}/pre-push"
 INSTALLED_PERMISSION_CHECK="${HOOKS_DIR}/permission-order-check.py"
 INSTALLED_IDENTITY_CHECK="${HOOKS_DIR}/credential-identity-check.py"
+INSTALLED_PREPUSH_CHECK="${HOOKS_DIR}/sanctioned-remote-check.py"
 
 print "[install] repo root : ${REPO_ROOT}"
 print "[install] hooks dir  : ${HOOKS_DIR}"
@@ -73,6 +80,10 @@ print "[install] copied hook -> ${INSTALLED_PERMISSION_CHECK}"
 cp "$IDENTITY_HOOK_SRC" "$INSTALLED_IDENTITY_CHECK"
 chmod +x "$INSTALLED_IDENTITY_CHECK"
 print "[install] copied hook -> ${INSTALLED_IDENTITY_CHECK}"
+
+cp "$PREPUSH_HOOK_SRC" "$INSTALLED_PREPUSH_CHECK"
+chmod +x "$INSTALLED_PREPUSH_CHECK"
+print "[install] copied hook -> ${INSTALLED_PREPUSH_CHECK}"
 
 # ---------------------------------------------------------------------------
 # Install or update the pre-commit dispatcher.
@@ -103,23 +114,47 @@ if [[ ! -f "$PRECOMMIT" ]]; then
 fi
 
 # Append each check's block idempotently, guarded by its own marker.
+#   append_check <dispatcher-file> <marker> <block> <label>
 append_check() {
-  local marker="$1" block="$2" label="$3"
-  if grep -qF "$marker" "$PRECOMMIT" 2>/dev/null; then
-    print "[install] pre-commit already dispatches to ${label} - no change"
+  local target="$1" marker="$2" block="$3" label="$4"
+  if grep -qF "$marker" "$target" 2>/dev/null; then
+    print "[install] ${target##*/} already dispatches to ${label} - no change"
   else
     {
       print ""
       print "$block"
-    } >> "$PRECOMMIT"
-    print "[install] appended ${label} dispatch -> ${PRECOMMIT}"
+    } >> "$target"
+    print "[install] appended ${label} dispatch -> ${target}"
   fi
 }
 
-append_check "$PERMISSION_MARKER" "$PERMISSION_BLOCK" "permission-order-check"
-append_check "$IDENTITY_MARKER" "$IDENTITY_BLOCK" "credential-identity-check"
+append_check "$PRECOMMIT" "$PERMISSION_MARKER" "$PERMISSION_BLOCK" "permission-order-check"
+append_check "$PRECOMMIT" "$IDENTITY_MARKER" "$IDENTITY_BLOCK" "credential-identity-check"
 
 chmod +x "$PRECOMMIT"
 
-print "[install] done. pre-commit permission-order-check and credential-identity-check are active for this repo."
+# ---------------------------------------------------------------------------
+# Install or update the pre-push dispatcher (ADR-0042 trust boundary).
+# Mirrors the pre-commit dispatcher logic: preserve any foreign pre-push hook,
+# append our block idempotently, guarded by its marker.
+# ---------------------------------------------------------------------------
+PREPUSH_MARKER="# >>> sanctioned-remote-check (ADR-0042) >>>"
+PREPUSH_BLOCK="${PREPUSH_MARKER}
+\"${INSTALLED_PREPUSH_CHECK}\" \"\$@\"
+# <<< sanctioned-remote-check (ADR-0042) <<<"
+
+if [[ ! -f "$PREPUSH" ]]; then
+  {
+    print '#!/usr/bin/env zsh'
+    print 'set -euo pipefail'
+    print ""
+  } > "$PREPUSH"
+  chmod +x "$PREPUSH"
+  print "[install] created pre-push dispatcher -> ${PREPUSH}"
+fi
+
+append_check "$PREPUSH" "$PREPUSH_MARKER" "$PREPUSH_BLOCK" "sanctioned-remote-check"
+chmod +x "$PREPUSH"
+
+print "[install] done. pre-commit permission-order-check + credential-identity-check and pre-push sanctioned-remote-check (ADR-0042) are active for this repo."
 exit 0

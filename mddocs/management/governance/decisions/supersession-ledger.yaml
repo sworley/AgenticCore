@@ -30,6 +30,15 @@ supersessions:
     outcome: "superseded by ADR-0035 - forward-only supersede and historical coexistence convention"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0006
+    superseding: ADR-0042
+    status: superseded
+    date: 2026-12-03
+    ticket: AC-0021
+    disposition: superseded
+    outcome: "superseded by ADR-0042 - plane-separation and external-content-gate model carried forward; adds the trust-boundary content-privacy rule (boundary-based identifiers, absolute prohibited content, plane-aware reviewer role)"
+    retired: false
+    retired_git_ref: null
   - superseded: ADR-0004
     superseding: ADR-0036
     status: superseded

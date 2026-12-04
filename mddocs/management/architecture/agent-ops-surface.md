@@ -10,7 +10,7 @@ purpose: How to run and read the Agent-Ops observability surface (ADR-0037)
 
 # Runbook: The Agent-Ops Surface
 
-> Decision basis: [ADR-0037](../governance/decisions/ADR-0037-agentic-operations-framework.md).
+> Decision basis: [ADR-0037](../governance/decisions/adr-0037-agentic-operations-framework.md).
 > Rubric: [Agent Capability Maturity Rubric](agent-maturity-rubric.md).
 
 This runbook covers how to **run** the Agent-Ops observability surface and how

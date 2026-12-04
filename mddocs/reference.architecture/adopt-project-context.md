@@ -9,7 +9,7 @@ operation - distinct from adopting the *framework* into a project's repo
 **Audience:** HIL (boundary decision + LGTM), lead-engineer (coordinates),
 docs-engineer (executes), docs-reviewer (gate).
 
-**Governing decision:** [ADR-0033: Project Context Adoption / Q5 Seeding](../management/governance/decisions/ADR-0033-project-context-adoption-q5-seeding.md)
+**Governing decision:** [ADR-0033: Project Context Adoption / Q5 Seeding](../management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md)
 
 ---
 
@@ -132,5 +132,5 @@ Route to `docs-engineer` for the actual file moves:
 
 - [Bootstrap New Project](bootstrap-new-project.md) - framework adoption (greenfield/brownfield); the repo-side prerequisite when adopting the framework into an existing project
 - [Projects Plane](../projects/index.md) - the `projects/<context>/` contract and repository boundary
-- [ADR-0031](../management/governance/decisions/ADR-0031-project-contexts-ctx-identifiers.md) - context contract and `CTX-` identity
-- [ADR-0033](../management/governance/decisions/ADR-0033-project-context-adoption-q5-seeding.md) - the governing decision for this operation
+- [ADR-0031](../management/governance/decisions/adr-0031-project-contexts-ctx-identifiers.md) - context contract and `CTX-` identity
+- [ADR-0033](../management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md) - the governing decision for this operation

@@ -50,7 +50,8 @@ HIPAA, PCI-DSS, or equivalent).
 - [ ] Service accounts / API credentials have documented rotation schedule
 
 **Data Handling**
-- [ ] No PII, PHI, or regulated data written to logs, docs, or git
+- [ ] No secrets, credentials, tokens, CUI, or classified (or classification-marked) data written to logs, docs, or git - absolute, in every plane
+- [ ] No adopter identifiers (UPNs, subscription names, tenant IDs, object GUIDs) on the distribution surface (content that ships, is contributed upstream, or is pushed to a remote other than the sanctioned one); they are permitted on the adopter-internal surface solely for provenance/attribution
 - [ ] Data at rest and in transit uses approved encryption (TLS 1.2+ minimum)
 - [ ] Data retention and deletion requirements are met for any new storage
 
@@ -144,3 +145,10 @@ If the MCP server is unavailable, note the failure in your verdict and proceed -
 - Never modify files - read and review only
 - BLOCKED verdict is non-negotiable - only HIL can override with explicit written justification
 - Do not issue a second verdict on a remediated change without re-running the full checklist
+- **Scope the review to the change's own risk surface.** Do not audit the adopting
+  organization's broader access-control posture - do not demand proof that "no backups
+  exist," that "no one else has repo access," or that a corporate authority personally
+  confirms a record. If content stays within the sanctioned private remote and the
+  organization's own boundary, that is a governance matter for the HIL, not a release gate.
+  A finding must name a concrete defect in the change under review; an inability to prove a
+  negative about the environment is not a finding.

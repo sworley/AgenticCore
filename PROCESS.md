@@ -33,6 +33,13 @@ for this repository. All agents and contributors must follow these rules.
 - Worktree teardown requires HIL authorization. Check for `locked` field before any `git worktree remove`.
 - `.00` and `.01` are never torn down.
 
+**Trust boundary.** A same-repo `.00`→`.01` merge, and a push to the sanctioned private
+remote, is **internal** - no identifier stripping. A push to a different remote, a
+contribution upstream, or a framework export **ships** content across a trust boundary -
+strip adopter identifiers there (UPNs, subscription names, tenant IDs, object GUIDs).
+Secrets, credentials, tokens, CUI, and classified data are prohibited in **every** plane
+(ADR-0016).
+
 ---
 
 ## 3. Routing - Orchestrator Delegation

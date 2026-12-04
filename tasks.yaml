@@ -761,3 +761,32 @@ tasks:
     started_at: "2026-12-03T00:00:00"
     completed_at: "2026-12-03"
     merged_to: dev
+
+  - id: AC-0021
+    title: "Plane-scoped content privacy (ADR-0042 supersedes ADR-0006)"
+    description: |
+      Consolidate the plane-separation / external-content-gate model (ADR-0006) and add a
+      trust-boundary content-privacy rule as ADR-0042. Make the "no PII / no object GUIDs /
+      no subscription / tenant IDs" rule boundary-based instead of blanket: identifiers are
+      permitted on the adopter-internal surface solely for provenance/attribution and
+      stripped from the distribution surface (content that ships, is contributed upstream, or
+      is pushed to a non-sanctioned remote). Secrets/credentials/tokens/CUI/classified stay
+      prohibited everywhere. Scope reviewers to the change (not the adopter's access-control
+      posture) and make the lead-engineer a plumbing gate rather than a re-auditor of
+      `.00`-accepted substance.
+    acceptance_criteria:
+      - "ADR-0042 created in mddocs/management/governance/decisions/; supersedes ADR-0006 (ledger + index + SUMMARY + ADR-0006 status updated)"
+      - "docs-reviewer DQ-4, _security-policy standing rules, security-reviewer Tier-2 + guardrail, and lead-engineer role text are boundary-based"
+      - ".core/hooks/pre-push-sanctioned-remote.py added + wired via install-git-hooks.sh (ADR-0042 trust boundary; blocks non-sanctioned remote pushes)"
+      - "reconcile-metadata-registry --check CLEAN; typos/links/privacy clean; mdbook OK; hook-wiring OK"
+    adr: [ADR-0042]
+    priority: P2
+    size: M
+    labels: [feature, governance, privacy, plane, adoption]
+    agent: lead-engineer
+    status: in_progress
+    branch: "feat/plane-scoped-privacy"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-03"
+    updated: "2026-12-03"

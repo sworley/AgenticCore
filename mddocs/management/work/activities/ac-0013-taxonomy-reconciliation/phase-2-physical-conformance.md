@@ -8,9 +8,9 @@ date: 2026-11-21
 related:
   paths:
     - "./index.md"
-    - "../../../governance/decisions/ADR-0029-documentation-taxonomy-adoption.md"
-    - "../../../governance/decisions/ADR-0035-adr-evolution-forward-only-supersede.md"
-    - "../../../governance/decisions/ADR-0032-classification-metadata-id-contracts.md"
+    - "../../../governance/decisions/adr-0029-documentation-taxonomy-adoption.md"
+    - "../../../governance/decisions/adr-0035-adr-evolution-forward-only-supersede.md"
+    - "../../../governance/decisions/adr-0032-classification-metadata-id-contracts.md"
 ---
 
 # Phase 2 - Physical Conformance Mapping and Link-Rewrite Budget

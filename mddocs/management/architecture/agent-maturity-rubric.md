@@ -10,7 +10,7 @@ purpose: Agent capability maturity rubric (ADR-0037)
 
 # Agent Capability Maturity Rubric
 
-> Decision basis: [ADR-0037](../governance/decisions/ADR-0037-agentic-operations-framework.md).
+> Decision basis: [ADR-0037](../governance/decisions/adr-0037-agentic-operations-framework.md).
 > Encoded machine-checked in each Prompt IR (`.agents/ir/<role>.yaml`) via
 > `maturity_level` and `scope`, enforced fail-closed by `tests/test_maturity_rubric.py`.
 

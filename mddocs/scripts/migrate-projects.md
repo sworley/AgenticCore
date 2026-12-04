@@ -57,6 +57,52 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> [--yes]
 Exit codes: `0` ok, `1` error / unresolved. Run the docs gates after applying
 (`validate-docs.sh`).
 
+## Test / validate in a scratch adoption
+
+Dry-run by default, so you can validate the mechanics without touching the repo:
+
+1. **Build a small fixture source:**
+   ```sh
+   mkdir -p /tmp/prior/projects/acme-project/activities/ac-9001-foo
+   cat > /tmp/prior/projects/acme-project/index.md <<'EOF'
+   ---
+   schema_version: "1.0"
+   id: CTX-acme-project
+   kind: context
+   title: Acme Project
+   purpose: customer-engineering
+   status: active
+   ---
+
+   # Acme Project
+   EOF
+   ```
+2. **Dry-run** (no writes):
+   ```sh
+   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior
+   ```
+   Expect it to report `[copy]`, `[repair]`, `[registry]`, `[nav]`, `[links]`, and
+   stop before writing.
+3. **Apply in a scratch checkout:**
+   ```sh
+   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior --yes
+   ```
+4. **Verify:**
+   ```sh
+   bash mddocs/scripts/validate-docs.sh
+   ```
+   Expect `ALL GATES PASS`, and `projects/index.md` -> *Current contexts* plus the
+   Projects Plane node of `nav.yaml` now list the context.
+
+**End-to-end via adoption** (Flow A, `--migrate-projects`; the `.01` suffix is
+appended to `--target`):
+```sh
+mddocs/scripts/export-framework.sh --flow empty --target /tmp/adopt \
+  --slug ACME --migrate-projects /tmp/prior --yes
+# then validate in the created `.01` layer:
+cd /tmp/adopt.01 && bash mddocs/scripts/validate-docs.sh
+```
+
 ## See also
 
 - [`generate-summary.py`](generate-summary.md) (SH-0054) - renders the nav from

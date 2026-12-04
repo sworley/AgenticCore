@@ -13,6 +13,16 @@ docs-engineer (executes), docs-reviewer (gate).
 
 ---
 
+> **Automated batch migration.** This runbook is the single-context, HIL-directed
+> operation. If you're carrying in **multiple** existing contexts at a fresh
+> adoption, use
+> [`migrate-projects.py`](../scripts/migrate-projects.md) (SH-0055) and the
+> [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+> skill, which do the deterministic copy + frontmatter repair + registry + nav
+> wiring for you (still HIL-gated on the boundary classification in Step 0).
+
+---
+
 ## When to use this
 
 Use this when you have **existing project documentation** you want the harness to

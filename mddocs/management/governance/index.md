@@ -15,9 +15,9 @@ purpose: Home for architecture decisions, standards, and governed exceptions
 standards, and governed exceptions/waivers. Active ADRs live under
 [`decisions/`](decisions/index.md) (ADR-0029 and later, `primary: true`); the
 historical set is the pre-ADR-0029 namespace under `mddocs/adr/`
-(`primary: false`, lowercased). Exceptions and the waiver-log contract are
-recorded under [`exceptions/`](exceptions/README.md) per the ADR-0035
-forward-only supersede rule.
+(`primary: false`). Exceptions and the waiver-log contract are recorded under
+[`exceptions/`](exceptions/README.md) per the ADR-0035 forward-only supersede
+rule.
 
 ## Contents
 

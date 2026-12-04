@@ -4,7 +4,6 @@ status: active
 lifecycle: active
 primary: true
 domain: Management
-category: Security
 purpose: Home for trust-boundary guardrails, credential identity, and secret management
 ---
 

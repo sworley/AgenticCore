@@ -1,10 +1,11 @@
 #!/bin/sh
 # validate-docs.sh - Run the mddocs documentation gates in a single pass.
 #
-# Operator convenience wrapper around the three mandatory docs gates:
+# Operator convenience wrapper around the mandatory docs gates:
 #   1. reconcile-metadata-registry.py --check   (registry + document_type vocab conformance)
 #   2. check-links.sh --summary-only            (internal links + em-dash guard)
-#   3. mdbook build                             (SUMMARY nav + structure, zero warnings)
+#   3. generate-summary.py --check              (nav manifest -> SUMMARY.md in sync + paths)
+#   4. mdbook build                             (SUMMARY nav + structure, zero warnings)
 #
 # PURPOSE: reduce the recall/runtime cost of remembering and running three
 # separate commands. It does not change what is enforced; it only runs the
@@ -43,6 +44,8 @@ run "metadata registry + vocabulary reconcile" \
   python3 "${REPO_ROOT}/mddocs/scripts/reconcile-metadata-registry.py" --check
 run "link + em-dash check" \
   "${REPO_ROOT}/mddocs/scripts/check-links.sh" --summary-only
+run "nav manifest -> SUMMARY sync" \
+  python3 "${REPO_ROOT}/mddocs/scripts/generate-summary.py" --check
 run "mdbook build" \
   sh -c "cd '${REPO_ROOT}/mddocs' && mdbook build"
 

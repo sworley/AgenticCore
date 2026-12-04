@@ -15,6 +15,7 @@ Standalone scripts used as hooks or session utilities.
 | [statusline-command.sh](statusline-command.md) | zsh | Display bench name, branch, agent, and context % in the session status line |
 | [update-summary-on-adr-write.py](update-summary-on-adr-write.md) | python3 | PostToolUse hook - auto-insert new ADR rows into the active ADR index (`mddocs/management/governance/decisions/index.md`) on Write |
 | [reconcile-metadata-registry.py](reconcile-metadata-registry.md) | python3 | Reconcile the metadata-standard §8 registry against `.meta.yaml` metadata; `--check` exits 1 on drift |
+| [generate-summary.py](generate-summary.md) | python3 | Render the mdBook nav (`SUMMARY.md`) from `nav.yaml`; `--check` exits 1 on out-of-sync or missing path |
 
 **statusline-command.sh** - deploy to `~/.opencode/statusline-command.sh` (or configure
 in `opencode.json`). Reads JSON from stdin and outputs a formatted status line showing
@@ -37,3 +38,12 @@ per-artifact `.meta.yaml` is authoritative; the tool reports any drift (missing,
 orphan, or mismatched rows) and prints the canonical registry. Pass `--check` to
 exit 1 on drift - useful as a pre-commit/CI gate. Run it from the repository root:
 `python3 mddocs/scripts/reconcile-metadata-registry.py --check`.
+
+**generate-summary.py** - renders `mddocs/SUMMARY.md` (the mdBook sidebar) from the
+declarative manifest `mddocs/nav.yaml`. Titles are the curated labels in the manifest;
+each `path` is verified to resolve (fail-closed). Pass `--check` to exit 1 if
+`SUMMARY.md` is out of sync with `nav.yaml` or a nav path is missing (a docs gate in
+`validate-docs.sh`). Pass `--warn-labels` to report curated-label vs file-H1
+mismatches (mdBook MDBOOK023, advisory). `--init` bootstraps `nav.yaml` from an
+existing `SUMMARY.md`. Run from the repository root:
+`python3 mddocs/scripts/generate-summary.py --check`.

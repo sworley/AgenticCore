@@ -867,3 +867,40 @@ tasks:
     blocked_by: []
     created: "2026-12-04"
     updated: "2026-12-04"
+
+  - id: AC-0024
+    title: "mdBook nav generator (nav.yaml + generate-summary.py + ac-nav skill)"
+    description: |
+      Make the mdBook sidebar (mddocs/SUMMARY.md) a rendered artifact of a
+      declarative manifest so the taxonomy is authoritative and the nav cannot
+      drift, and to give adopters a validated, machine-readable nav surface.
+
+      Deliverables:
+        - mddocs/nav.yaml - the taxonomy manifest (ordered nav tree; curated titles;
+          prefix/heading/nested syntax). Bootstrapped from the existing SUMMARY.md.
+        - mddocs/scripts/generate-summary.py (SH-0054) - renders SUMMARY.md from
+          nav.yaml; --check fails on out-of-sync or missing nav path (fail-closed);
+          --init bootstraps nav.yaml; --warn-labels reports curated-label vs H1
+          mismatches (mdBook MDBOOK023, advisory).
+        - .agents/skills/ac-nav/SKILL.md - the taxonomy placement judgment (where a
+          doc belongs, section nav-root pages, label curation, gotchas).
+        - Wiring: generate-summary.py --check as a 4th gate in validate-docs.sh;
+          metadata-standard §8 registry row (SH-0054) + .meta.yaml + script-doc sidecar.
+    acceptance_criteria:
+      - "generate-summary.py reproduces SUMMARY.md byte-identically from nav.yaml; --check passes"
+      - "nav.yaml is the source of truth; SUMMARY.md regenerated, not hand-edited"
+      - "SH-0054 registered (.meta.yaml + §8 row + script-doc sidecar); reconcile CLEAN"
+      - "generate-summary.py --check wired as 4th gate in validate-docs.sh"
+      - "ac-nav skill added (.agents/skills/ac-nav/SKILL.md); listed + linked from script doc"
+      - "validate-docs ALL GATES PASS; check-links/mdbook clean"
+    adr: [ADR-0029]
+    priority: P2
+    size: M
+    labels: [feature, mddocs, navigation, tooling, skill, python]
+    agent: lead-engineer
+    status: in_progress
+    branch: "feat/project-migration-clean-nav"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-04"
+    updated: "2026-12-04"

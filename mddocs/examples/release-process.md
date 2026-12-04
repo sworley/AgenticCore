@@ -18,7 +18,7 @@ The HIL signals readiness: *"dev looks good, let's do v0.6.0."*
   title: "Release v0.6.0"
   description: "Cut the next AgenticCore release from the v0.5.0 baseline."
   acceptance_criteria:
-    - "mddocs/release-notes/v0.6.0.md committed to main"
+    - "mddocs/management/delivery/releases/v0.6.0.md committed to main"
     - "Security-reviewer APPROVED on release branch"
     - "Tag v0.6.0 pushed"
     - "Branch release/v0.6.0 cut and pushed"
@@ -66,7 +66,7 @@ git checkout -b release/v0.6.0-prep
 
 ## 4. Release Notes Written (G-3)
 
-Release-engineer creates `mddocs/release-notes/v0.6.0.md` from the template,
+Release-engineer creates `mddocs/management/delivery/releases/v0.6.0.md` from the template,
 consolidating:
 - All tickets in `tasks.yaml` at `status: merged`
 - ADR-0001 through ADR- (all accepted in this cycle)
@@ -94,7 +94,7 @@ Required actions before merge: none
 ## 5. Release Notes Reviewed by HIL (G-4)
 
 baseline-steward surfaces: *"Release notes for v0.6.0 are at
-`mddocs/release-notes/v0.6.0.md` on branch `release/v0.6.0-prep`.
+`mddocs/management/delivery/releases/v0.6.0.md` on branch `release/v0.6.0-prep`.
 Security-reviewer: APPROVED. Ready for your review."*
 
 HIL reviews, requests one change: *"Add a note in Known Limitations that
@@ -161,7 +161,7 @@ Release-engineer updates `README.md`:
 
 | Version | Date | Release Notes | Status |
 |---|---|---|---|
-| v0.6.0 | 2026-06-22 | [Release Notes](mddocs/release-notes/v0.6.0.md) | current |
+| v0.6.0 | 2026-06-22 | [Release Notes](mddocs/management/delivery/releases/v0.6.0.md) | current |
 ```
 
 Commits, baseline-steward confirms with HIL, pushes.

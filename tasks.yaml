@@ -941,9 +941,9 @@ tasks:
     size: L
     labels: [feature, mddocs, taxonomy, reorg, adopter]
     agent: lead-engineer
-    status: backlog
-    branch: ""
+    status: in_progress
+    branch: "feat/taxonomy-reorg"
     bench: .01
     blocked_by: [AC-0023]
     created: "2026-12-04"
-    updated: "2026-12-04"
+    updated: "2026-12-05"

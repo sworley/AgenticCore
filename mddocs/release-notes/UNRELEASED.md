@@ -1,14 +1,15 @@
 ---
-document_type: index
+document_type: reference
 status: active
 lifecycle: active
 primary: false
 redirect: ../management/delivery/releases/UNRELEASED.md
 domain: Management
-purpose: Unreleased - Next Release Notes (running draft)
+category: Delivery
+purpose: UNRELEASED.md release notes (compat stub)
 ---
 
-# Unreleased - Next Release Notes (running draft) (moved)
+# UNRELEASED Release Notes (moved)
 
-> **Compat stub.** The authoritative content now lives at
-> `mddocs/management/delivery/releases/UNRELEASED.md` (`primary: true`).
+> **Compat stub.** The authoritative release notes now live at [`../management/delivery/releases/UNRELEASED.md`](../management/delivery/releases/UNRELEASED.md) (`primary: true`). This transitional stub keeps existing
+> references resolving per metadata-standard §5.1.

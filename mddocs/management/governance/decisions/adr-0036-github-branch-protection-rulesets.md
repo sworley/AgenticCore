@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0036: GitHub Branch-Protection Rulesets
 
 **Date:** 2026-11-20

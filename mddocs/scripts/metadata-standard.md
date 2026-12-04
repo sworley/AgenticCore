@@ -149,6 +149,37 @@ The complete set of `document_type` values the harness governs, covering both
 
 ---
 
+### 5.1 Legacy / duplicate location handling (`primary` + `redirect`)
+
+As the taxonomy is applied and content migrates to its canonical home, a
+transitional path can end up duplicating a canonical artifact (for example a
+legacy top-level tree vs. the taxonomy home it was folded into). Handle every
+such duplication the same way, mirroring the ADR coexistence convention
+(ADR-0029 / ADR-0035):
+
+1. **Canonical home is `primary: true`.** The authoritative artifact lives at one
+   `primary: true` location. It must **not** carry a `redirect` - that pairing is
+   contradictory and is blocked by the `[REDIRECT-CONTRACT]` rule in
+   `reconcile-metadata-registry.py` (SH-0028), which also prevents a redirect
+   cycle.
+2. **Legacy location keeps a compat stub.** Each duplicate doc at the legacy /
+   transitional location is a `primary: false` compat stub carrying
+   `redirect: <canonical path>` and a one-line `> moved / see <link>` pointer.
+   Its `document_type` stays whatever describes it (`runbook`, `reference`,
+   `index`, ...) - `runbook` is the documented home for a retained transitional
+   stub.
+3. **Lifecycle.** The stub keeps every existing inbound link resolving until it is
+   re-pointed to the canonical home. Once no remaining link targets the legacy
+   path, remove the stub and the legacy directory, and record the closure in the
+   relevant ledger (e.g. `supersession-ledger.yaml` for ADRs, or a retired ref).
+
+Never leave two `primary: true` copies of the same artifact in the tree - that is
+exactly the duplication the taxonomy is meant to collapse. Use a stub + redirect,
+never a silent duplicate; during a consolidated migration, re-point the links and
+retire the legacy location in the same change.
+
+---
+
 ## 6. Out of scope for this standard
 
 - Physical relocation of scripts or docs (future migration ADR).
@@ -232,6 +263,8 @@ The complete set of `document_type` values the harness governs, covering both
 | SH-0051 | `framework-gap.sh` | 2 | lead-engineer | true | - |
 | SH-0052 | `calibrate-slis.py` | 2 | lead-engineer | true | - |
 | SH-0053 | `upgrade-check.sh` | 2 | lead-engineer | true | - |
+| SH-0054 | `generate-summary.py` | 2 | docs-engineer | true | - |
+| SH-0055 | `migrate-projects.py` | 2 | docs-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run

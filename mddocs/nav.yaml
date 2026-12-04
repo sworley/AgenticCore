@@ -1,0 +1,345 @@
+# mddocs/nav.yaml - authoritative mdBook navigation taxonomy (schema nav/v1).
+# Rendered to SUMMARY.md by scripts/generate-summary.py. Labels are curated.
+schema: nav/v1
+nav:
+- prefix: true
+  path: index.md
+  title: Introduction
+- prefix: true
+  path: AGENTICCORE_SPEC.md
+  title: AgenticCore Specification
+- heading: Documentation Planes
+- path: management/index.md
+  title: Management Plane
+  children:
+  - path: onboarding/getting-started.md
+    title: Getting Started
+    children:
+    - path: onboarding/visual-overview.md
+      title: Visual Overview
+    - path: onboarding/repository-structure.md
+      title: Repository Structure
+    - path: reference.architecture/bootstrap-new-project.md
+      title: Bootstrap New Project
+    - path: reference.architecture/adopt-project-context.md
+      title: Adopt a Project Context
+    - path: reference.architecture/adopter-reconciliation.md
+      title: Adopter Reconciliation
+    - path: reference.architecture/adopter-upgrade.md
+      title: Adopter Upgrade
+    - path: configuration.md
+      title: Configuration Reference
+  - path: management/architecture/README.md
+    title: Architecture
+    children:
+    - path: management/architecture/workflow/agentic-workflow-overview.md
+      title: Agentic Workflow Overview
+    - path: management/architecture/bench/bench-model.md
+      title: Bench Model
+    - path: management/architecture/agent-maturity-rubric.md
+      title: Agent Capability Maturity Rubric
+    - path: management/architecture/agent-ops-surface.md
+      title: Agent-Ops Surface (runbook)
+    - path: management/architecture/system/AgenticCore-Spec.md
+      title: AgenticCore Specification (pointer)
+    - path: reference.architecture/index.md
+      title: Architecture and bench reference
+      children:
+      - path: reference.architecture/agent-ops-adopter.md
+        title: Agent-Ops for Adopters (runbook)
+      - path: reference.architecture/provision-worker-bench.md
+        title: Provision Worker Bench
+      - path: reference.architecture/task-queue-operations.md
+        title: Task Queue Operations
+      - path: reference.architecture/bench-registry.md
+        title: Bench Registry
+  - path: management/agentic/README.md
+    title: Agentic
+    children:
+    - path: management/agentic/roster/agent-roster.md
+      title: Agent Roster
+    - path: management/agentic/context/shared-context.md
+      title: Shared Agent Context
+    - path: management/agentic/procedures/README.md
+      title: Procedures
+      children:
+      - path: operations/index.md
+        title: Operations Index
+      - path: reference.architecture/session-open-checklist.md
+        title: Session Open Checklist
+      - path: reference.architecture/session-close-checklist.md
+        title: Session Close Checklist
+      - path: management/agentic/procedures/git-sync-runbook.md
+        title: 'Procedure: git-sync - Git Workspace Sync'
+      - path: management/agentic/procedures/sync-agent-definitions.md
+        title: 'Procedure: Sync Agent Definitions'
+      - path: management/agentic/procedures/configure-agents.md
+        title: 'Procedure: Configure Agent Namespace'
+      - path: management/agentic/procedures/sync-opencode-config.md
+        title: 'Procedure: Sync Agent Config'
+      - path: management/agentic/procedures/build-publish-mddocs.md
+        title: 'Procedure: Build and Publish mdBook'
+      - path: management/agentic/procedures/rotate-git-pat.md
+        title: 'Procedure: Rotate Git PAT'
+      - path: management/agentic/procedures/setup-mddoc.md
+        title: 'Procedure: Set Up mddoc Local Documentation Site'
+      - path: management/agentic/procedures/hook-rollback.md
+        title: 'Procedure: Hook Rollback'
+      - path: management/agentic/procedures/session-continuity.md
+        title: 'Procedure: Session Continuity'
+      - path: management/agentic/procedures/agent-session-tracking.md
+        title: 'Procedure: Agent Session Tracking'
+      - path: management/agentic/procedures/check-links-runbook.md
+        title: 'Procedure: check-links - Internal Link Validator'
+      - path: management/agentic/procedures/bench-recovery.md
+        title: 'Procedure: Bench Recovery'
+      - path: management/agentic/procedures/ai-doc-session-commit-discipline.md
+        title: 'Procedure: AI-Assisted Session Commit Discipline'
+      - path: management/agentic/procedures/agent-authoring-workflow.md
+        title: 'Procedure: Agent Authoring Workflow'
+      - path: management/agentic/procedures/session-reasoning-log.md
+        title: 'Procedure: Session Reasoning Log'
+  - path: management/delivery/README.md
+    title: Delivery
+    children:
+    - path: management/delivery/releases/UNRELEASED.md
+      title: Unreleased
+    - path: management/delivery/releases/v1.0.0.md
+      title: v1.0.0
+    - path: management/delivery/releases/v0.9.0.md
+      title: v0.9.0
+    - path: management/delivery/releases/v0.8.0.md
+      title: v0.8.0
+    - path: management/delivery/releases/v0.7.0.md
+      title: v0.7.0
+    - path: management/delivery/releases/v0.6.0.md
+      title: v0.6.0
+  - path: management/assurance/reviews/ledger-runbook/index.md
+    title: Assurance and Reviews
+    children:
+    - path: management/assurance/reviews/ledger-runbook/review-ledger-runbook.md
+      title: 'Runbook: Review Ledger'
+  - path: management/audits/README.md
+    title: Audits
+    children:
+    - path: management/audits/evidence/README.md
+      title: Evidence
+  - path: management/governance/index.md
+    title: Governance
+    children:
+    - path: management/governance/decisions/index.md
+      title: ADR Index (active)
+      children:
+      - path: management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md
+        title: 'ADR-0029: Documentation and Knowledge Taxonomy Adoption'
+      - path: management/governance/decisions/adr-0030-adr-forward-only-coexistence.md
+        title: 'ADR-0030: Forward-Only ADR Adoption and Historical Coexistence'
+      - path: management/governance/decisions/adr-0031-project-contexts-ctx-identifiers.md
+        title: 'ADR-0031: Project Contexts and CTX Identifiers'
+      - path: management/governance/decisions/adr-0032-classification-metadata-id-contracts.md
+        title: 'ADR-0032: Classification Metadata and Standard ID Contracts'
+      - path: management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md
+        title: 'ADR-0033: Project Context Adoption / Q5 Seeding'
+      - path: management/governance/decisions/adr-0034-allowed-in-adopter-repos-authoritative.md
+        title: 'ADR-0034: allowed_in_adopter_repos as the Authoritative Shipping Gate'
+      - path: management/governance/decisions/adr-0035-adr-evolution-forward-only-supersede.md
+        title: 'ADR-0035: ADR Evolution - Forward-Only Supersede and Historical Coexistence'
+      - path: management/governance/decisions/adr-0036-github-branch-protection-rulesets.md
+        title: 'ADR-0036: GitHub Branch-Protection Rulesets'
+      - path: management/governance/decisions/adr-0037-agentic-operations-framework.md
+        title: 'ADR-0037: Agentic Operations Framework - Capability Maturity Rubric
+          and Agent-Ops Evaluation Surface'
+      - path: management/governance/decisions/adr-0038-provider-agnostic-model-profiles.md
+        title: 'ADR-0038: Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture'
+      - path: management/governance/decisions/adr-0039-release-versioning-policy.md
+        title: 'ADR-0039: Release Versioning Policy - Semantic Version Triggers and
+          ADR Numbering'
+      - path: management/governance/decisions/adr-0040-mcp-server-manifest-runtime-wiring.md
+        title: 'ADR-0040: MCP Server Manifest and Per-Runtime Wiring'
+      - path: management/governance/decisions/adr-0041-aws-architect-role.md
+        title: 'ADR-0041: AWS-Architect Role in the Agentic Operations Framework'
+      - path: management/governance/decisions/adr-0042-plane-separation-trust-boundary-content-privacy.md
+        title: 'ADR-0042: Plane Separation and Trust-Boundary Content Privacy'
+    - path: adr/index.md
+      title: ADR Index (historical)
+      children:
+      - path: adr/adr-0000-template.md
+        title: 'ADR-0000: Template'
+      - path: adr/adr-0001-bootstrap-architecture.md
+        title: 'ADR-0001: Bootstrap Architecture'
+      - path: adr/adr-0002-mcp-rag-docs.md
+        title: 'ADR-0002: mcp-rag-docs'
+      - path: adr/adr-0003-mcp-stdio-architecture.md
+        title: 'ADR-0003: stdio MCP Architecture'
+      - path: adr/adr-0004-main-branch-protection.md
+        title: 'ADR-0004: main Branch Protection'
+      - path: adr/adr-0005-prompt-traceability-session-logging.md
+        title: 'ADR-0005: Prompt Traceability and Session Logging'
+      - path: adr/adr-0006-external-content-gate-scope.md
+        title: 'ADR-0006: External Content Gate Scope'
+      - path: adr/adr-0007-bench-scope-isolation.md
+        title: 'ADR-0007: Bench Scope Isolation'
+      - path: adr/adr-0008-orchestrator-subagent-routing-layer.md
+        title: 'ADR-0008: Orchestrator Subagent Routing Layer'
+      - path: adr/adr-0009-agent-portability-model.md
+        title: 'ADR-0009: Agent Portability Model'
+      - path: adr/adr-0010-hook-rollback-strategy.md
+        title: 'ADR-0010: Hook Rollback Strategy'
+      - path: adr/adr-0011-lead-engineer-identity-anchoring.md
+        title: 'ADR-0011: Lead-Engineer Identity Anchoring'
+      - path: adr/adr-0012-bench-assignment-canonical-generated-split.md
+        title: 'ADR-0012: Bench Assignment - Canonical/Generated Split'
+      - path: adr/adr-0013-pattern-a-two-flavor-model.md
+        title: 'ADR-0013: Pattern A - Two-Flavor Model'
+      - path: adr/adr-0014-project-slug-adr-ticket-governance.md
+        title: 'ADR-0014: Project Task Slug and ADR Ticket Governance'
+      - path: adr/adr-0015-framework-distribution-adoption-model.md
+        title: 'ADR-0015: Framework Distribution and Adoption Model'
+      - path: adr/adr-0016-agentic-toolchain-secret-management.md
+        title: 'ADR-0016: Agentic Toolchain Secret Management'
+      - path: adr/adr-0017-outer-dependencies-and-portability.md
+        title: 'ADR-0017: Outer Dependencies and Portable Configuration'
+      - path: adr/adr-0018-credential-injection-pattern.md
+        title: 'ADR-0018: Credential Injection Pattern'
+      - path: adr/adr-0019-role-hierarchy-persona-convention-security-audit-contract.md
+        title: 'ADR-0019: Role Hierarchy, Persona Convention, and Delegation Autonomy
+          Boundary'
+      - path: adr/adr-0020-default-model-selection.md
+        title: 'ADR-0020: Default Model Selection for opencode Sessions'
+      - path: adr/adr-0021-per-agent-model-tiering.md
+        title: 'ADR-0021: Per-Agent Model Tiering (Opt-In Overrides on Top of the
+          Default)'
+      - path: adr/adr-0022-git-pre-commit-permission-order-check.md
+        title: 'ADR-0022: Git-Native Pre-Commit Permission-Order Check and Install-Only
+          Hook Installer'
+      - path: adr/adr-0023-opencode-mcp-tool-restriction.md
+        title: 'ADR-0023: Config-Enforced opencode MCP Tool Restriction for approve_finding_update'
+      - path: adr/adr-0024-informed-hil-override.md
+        title: 'ADR-0024: Informed HIL Override - Documented Risk-Acceptance Valve'
+      - path: adr/adr-0025-framework-write-protection-model.md
+        title: 'ADR-0025: Framework Write-Protection Model'
+      - path: adr/adr-0026-release-branch-curation-model.md
+        title: 'ADR-0026: Release-Branch Curation Model'
+      - path: adr/adr-0027-authoring-agent-execution-model.md
+        title: 'ADR-0027: Authoring-Agent Execution Model'
+      - path: adr/adr-0028-customer-plane-provisioning.md
+        title: 'ADR-0028: Customer/Project Plane Provisioning'
+    - path: management/governance/exceptions/README.md
+      title: Exceptions
+      children:
+      - path: management/governance/exceptions/waiver-log-contract.md
+        title: Waiver Log Contract
+  - path: management/security/index.md
+    title: Security
+    children:
+    - path: management/security/guardrails/credential-identity/index.md
+      title: Credential Identity
+      children:
+      - path: management/security/guardrails/credential-identity/credential-identity-guard.md
+        title: 'Runbook: Credential-Identity Guard'
+    - path: management/security/guardrails/secret-management/index.md
+      title: Secret Management
+      children:
+      - path: management/security/guardrails/secret-management/secret-guard.md
+        title: 'Runbook: secret-guard Hook'
+  - path: management/tooling/README.md
+    title: Tooling
+    children:
+    - path: reference.architecture/tooling-contract.md
+      title: Tooling Contract
+    - path: management/tooling/mcp/README.md
+      title: MCP Servers
+      children:
+      - path: management/tooling/mcp/mcp-rag-docs/README.md
+        title: mcp-rag-docs
+      - path: management/tooling/mcp/review-ledger/README.md
+        title: review-ledger
+      - path: reference.architecture/configure-mcp.md
+        title: Configure MCP Servers
+      - path: scripts/mcp-tests/README.md
+        title: MCP Tests
+        children:
+        - path: scripts/mcp-tests/run-all.md
+          title: run-all.sh
+        - path: scripts/mcp-tests/test-mcp-rag-docs.md
+          title: test-mcp-rag-docs.py
+        - path: scripts/mcp-tests/test-mcp-filesystem.md
+          title: test-mcp-filesystem.sh
+        - path: scripts/mcp-tests/test-mcp-git.md
+          title: test-mcp-git.sh
+    - path: scripts/operations/index.md
+      title: Scripts Index
+      children:
+      - path: scripts/operations/git-sync.md
+        title: git-sync.sh
+      - path: scripts/operations/sync-opencode-config.md
+        title: sync-agent-config.sh
+      - path: scripts/operations/check-env.md
+        title: check-env.sh
+      - path: scripts/operations/bench-status.md
+        title: bench-status.sh
+      - path: scripts/operations/provision-bench.md
+        title: provision-bench.sh
+      - path: scripts/operations/check-worktree-hygiene.md
+        title: check-worktree-hygiene.sh
+      - path: scripts/operations/read-audit-log.md
+        title: read-audit-log.sh
+      - path: scripts/operations/check-links.md
+        title: check-links.sh
+    - path: scripts/setup/index.md
+      title: Setup scripts
+      children:
+      - path: scripts/setup/python-env.md
+        title: python-env.sh
+      - path: scripts/setup/toolchain.md
+        title: toolchain.sh
+      - path: scripts/setup/init-opencode-settings.md
+        title: opencode.json - init-opencode-settings
+      - path: scripts/setup/phase2-dev-toolchain.md
+        title: phase2-dev-toolchain.sh
+      - path: scripts/setup/verify-toolchain.md
+        title: verify-toolchain.sh
+    - path: scripts/hooks-index.md
+      title: Hooks and Utilities
+      children:
+      - path: scripts/statusline-command.md
+        title: statusline-command.sh
+      - path: scripts/update-summary-on-adr-write.md
+        title: update-summary-on-adr-write.py
+      - path: scripts/reconcile-metadata-registry.md
+        title: reconcile-metadata-registry.py
+      - path: scripts/generate-summary.md
+        title: generate-summary.py
+      - path: scripts/migrate-projects.md
+        title: migrate-projects.py
+  - path: backlog.md
+    title: Harness Work and Backlog
+    children:
+    - path: management/work/activities/ac-0013-taxonomy-reconciliation/index.md
+      title: Taxonomy reconciliation
+  - path: faq/index.md
+    title: FAQ Index
+    children:
+    - path: faq/workspace-management.md
+      title: How Is the Project Workspace Managed?
+    - path: faq/orientation.md
+      title: How Do I Quickly Get Oriented?
+    - path: faq/docs-build.md
+      title: How Do Diagrams Render and How Do I Build the Docs?
+    - path: faq/git-sync-hosts.md
+      title: Which Git Hosts Does git-sync Support?
+    - path: faq/web-access-guardrails.md
+      title: How Is Web Access Restricted?
+  - path: examples/index.md
+    title: Examples Index
+    children:
+    - path: examples/ticket-lifecycle.md
+      title: Ticket Lifecycle
+    - path: examples/bench-session-walkthrough.md
+      title: Bench Session Walkthrough
+    - path: examples/adr-decision-process.md
+      title: ADR Decision Process
+    - path: examples/release-process.md
+      title: Release Process
+- path: projects/index.md
+  title: Projects Plane

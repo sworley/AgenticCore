@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0034: Superseded by ADR-0015 D-9
 
 **Date:** 2026-11-18

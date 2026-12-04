@@ -5,6 +5,7 @@ lifecycle: active
 records: ADR-0029 onward
 primary: true
 domain: Management
+category: Governance
 ---
 
 # Decision Index (active)

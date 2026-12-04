@@ -36,7 +36,10 @@ Release notes live in
    HEAD (a tag that trails main's HEAD detaches the prep and stalls CI).
 7. Curate scope from `dev` (all-selected), write
    `mddocs/management/delivery/releases/<ver>.md`, update CHANGELOG + README, and
-   reset `UNRELEASED.md` to `Last release: v<ver>`.
+   reset `UNRELEASED.md` to `Last release: v<ver>`. Wire the new note into the
+   sidebar: add `<ver>.md` to `mddocs/nav.yaml` under Delivery (newest-first,
+   after `Unreleased`), then run
+   `python3 mddocs/scripts/generate-summary.py` to regenerate `SUMMARY.md`.
 8. Open the release PR to `main`; merge once the gates pass.
 9. Tag `v<ver>`; cut `release/v<ver>` from the tag.
 10. Update README as-built; merge `main -> dev`; mark tickets `released`.

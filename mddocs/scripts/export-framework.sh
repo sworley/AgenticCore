@@ -15,7 +15,7 @@
 #
 # Usage:
 #   export-framework.sh [--target `<dir>`] [--flow empty|rehome] [--slug `<SLUG>`]
-#                        [--dry-run] [--force] [-y|--yes]
+#                        [--dry-run] [--force] [--migrate-projects `<dir>`] [-y|--yes]
 #
 # Arguments:
 #   --target `<dir>`   Target directory for the adopter repo. Optional when
@@ -119,11 +119,12 @@ SLUG=""
 DRY_RUN=0
 FORCE=0
 YES=0   # TC-085: -y/--yes skips the --target confirmation prompt
+MIGRATE_PROJECTS=""   # optional: carry project contexts from a prior harness
 
 usage() {
   cat >&2 << 'EOF'
 Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>]
-                            [--dry-run] [--force] [-y|--yes]
+                            [--dry-run] [--force] [--migrate-projects <dir>] [-y|--yes]
 
   --target <dir>       Target directory for the adopter repo.
                        Prompted interactively if omitted and stdin is a TTY
@@ -148,6 +149,7 @@ while [ $# -gt 0 ]; do
     --slug)    SLUG="$2";    shift 2 ;;
     --dry-run) DRY_RUN=1;    shift ;;
     --force)   FORCE=1;      shift ;;
+    --migrate-projects)  MIGRATE_PROJECTS="$2";  shift 2 ;;
     -y|--yes)  YES=1;        shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
@@ -1413,6 +1415,9 @@ do_flow_empty() {
     copy_framework_content "$target"
     seed_adopter_state "$target" "$SLUG"
     swap_adopter_root_agent "$target"
+    if [ -n "$MIGRATE_PROJECTS" ]; then
+      dry_note "would migrate project contexts from $MIGRATE_PROJECTS into $target/mddocs/projects/"
+    fi
     dry_note "would run: git init in $target"
     dry_note "would write framework-version.txt (release=$version, exported=$export_date)"
     dry_note "would write slug '$SLUG' to AGENT.md and PROCESS.md (tasks.yaml slug is set via seed_adopter_state's header substitution)"
@@ -1429,6 +1434,12 @@ do_flow_empty() {
   seed_adopter_state "$target" "$SLUG"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
+
+  # Optional: carry project contexts from a prior harness (AC-0023). Fail-closed.
+  if [ -n "$MIGRATE_PROJECTS" ]; then
+    log "==> Migrating project contexts from $MIGRATE_PROJECTS"
+    python3 "$target/mddocs/scripts/migrate-projects.py" --source "$MIGRATE_PROJECTS" --yes
+  fi
 
   # D-7.3 / D-7.5 run before the initial commit too - a fresh git init has
   # no remotes and no history, so this should always pass; it is here to

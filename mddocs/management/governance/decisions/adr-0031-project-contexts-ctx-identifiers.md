@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0031: Project Contexts and CTX Identifiers
 
 **Date:** 2026-11-17

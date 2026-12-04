@@ -76,6 +76,13 @@ If the target directory exists, is non-empty, and is **not** a git repository, f
 detection is ambiguous and the script stops rather than guessing - pass `--flow`
 explicitly.
 
+> **Carrying existing project contexts?** Add `--migrate-projects <dir>` (Flow A
+> only) to bring a prior harness's `projects/<context>/` into the adopter's
+> `projects/` plane and rewire the nav. See
+> [`migrate-projects.py`](../scripts/migrate-projects.md) (SH-0055) and the
+> [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+> skill. If you already adopted, run `migrate-projects.py` afterward.
+
 > **Give the base project name; the `.01` suffix is appended automatically.** `--target`
 > is your *base* project name (e.g. `~/dev/my-project`, or `~/dev/myproject.v0.01`). The
 > harness ALWAYS appends `.01` to form the lead-engineer management layer - `./my-project`
@@ -309,7 +316,7 @@ target at all (D-7.4).
 
 ```
 Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>]
-                            [--dry-run] [--force] [-y|--yes]
+                            [--dry-run] [--force] [--migrate-projects <dir>] [-y|--yes]
 
   --target <dir>       Target directory for the adopter repo. Optional when
                        stdin is a TTY - prompted interactively with a suggested
@@ -320,6 +327,8 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --slug <SLUG>        Adopter project slug (non-empty uppercase ASCII)
   --dry-run            Report only - zero side effects (skips confirmation prompt)
   --force              Override the Flow B dirty-tree guard ONLY
+  --migrate-projects <dir>  Flow A only: carry project contexts from a prior
+                       harness into the adopter's projects/ plane (AC-0023, SH-0055)
   -y, --yes            Skip the --target confirmation prompt (scripted use)
 ```
 
@@ -330,6 +339,7 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
 | `--slug <SLUG>` | Only in non-interactive mode | Uppercase ASCII only; prompted interactively otherwise |
 | `--dry-run` | No | Report-only preview; guarantees zero side effects (D-7.4); skips confirmation |
 | `--force` | No | Overrides the Flow B dirty-tree guard (D-7.2) **only** - see below |
+| `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane and rewire the nav (AC-0023, SH-0055). Ignored in Flow B. |
 | `-y, --yes` | No | Skips the `--target` confirmation prompt for scripted/non-interactive adoption |
 
 ### Exit codes

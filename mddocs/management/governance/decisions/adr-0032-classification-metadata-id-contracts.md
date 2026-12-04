@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0032: Classification Metadata and Standard ID Contracts
 
 **Date:** 2026-11-17

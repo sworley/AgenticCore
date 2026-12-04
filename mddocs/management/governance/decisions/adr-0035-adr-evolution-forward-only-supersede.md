@@ -1,3 +1,7 @@
+---
+category: Governance
+---
+
 # ADR-0035: ADR Evolution - Forward-Only Supersede and Historical Coexistence
 
 **Date:** 2026-11-20

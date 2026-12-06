@@ -65,13 +65,13 @@ When in doubt, treat it as Significant.
 
 - **Running draft - session close rule:** at every session close, append notable changes
   (significant and routine, per commit discipline tiers in Section 1) to
-  `mddocs/release-notes/UNRELEASED.md`. Use plain bullet entries: `[type] short
+  `mddocs/management/delivery/releases/UNRELEASED.md`. Use plain bullet entries: `[type] short
   description`. This committed file accumulates across sessions and is the source material
   when release notes are drafted at release time. Keep it in place; do not delete it until
   the release is tagged and its release notes are published. Ephemeral per-session scratch
   (`.core/work/next-release-notes.md`, gitignored) is consolidated here at session close.
 - Consolidate all ADRs, merged tickets, and commit history since the last baseline
-  release into structured release notes: `mddocs/release-notes/vX.Y.Z.md`
+  release into structured release notes: `mddocs/management/delivery/releases/vX.Y.Z.md`
 - Release notes must capture:
   - Version and date
   - Summary of changes (what changed and why)

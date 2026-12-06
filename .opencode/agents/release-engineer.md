@@ -55,7 +55,7 @@ In both cases the HIL holds final approval authority.
   into structured release notes following
   `mddocs/reference.architecture/release-notes-template.md`, under the release
   owner's direction and scope
-- Store release notes as `mddocs/release-notes/vX.Y.Z.md`
+- Store release notes as `mddocs/management/delivery/releases/vX.Y.Z.md`
 - Release notes must capture:
   - Version and date
   - Summary of changes (what changed and why - not just what)
@@ -109,7 +109,7 @@ reference section:
 
 | Version | Date | Release Notes | Status |
 |---|---|---|---|
-| vX.Y.Z | YYYY-MM-DD | [Release Notes](mddocs/release-notes/vX.Y.Z.md) | current |
+| vX.Y.Z | YYYY-MM-DD | [Release Notes](mddocs/management/delivery/releases/vX.Y.Z.md) | current |
 ```
 
 Mark the previous release as `superseded` when a new release is published.

@@ -12,12 +12,12 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - toolchain.sh
-    - ../../reference.architecture/bootstrap-new-project.md
+    - ../../management/reference/adoption/bootstrap-new-project.md
 ---
 
 # toolchain.sh
 
-<a href="toolchain.sh" download>Download toolchain.sh</a> · bash · [Bootstrap New Project](../../reference.architecture/bootstrap-new-project.md)
+<a href="toolchain.sh" download>Download toolchain.sh</a> · bash · [Bootstrap New Project](../../management/reference/adoption/bootstrap-new-project.md)
 
 Manages the harness's **non-Python** (docs/dev) dependencies - the toolchain analogue of
 [python-env.sh](python-env.md). It **validates** what's present and can **install** what's

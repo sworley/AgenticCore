@@ -16,8 +16,8 @@ purpose: Home for release management, release notes, and the delivery process co
 contracts: release records, the release process / gating procedure, the release
 notes template, and the sign-off package. Each file here carries `primary: true`
 and is authoritative at this path; the historical `release-notes/` and
-`reference.architecture/` locations are retained as `primary: false` redirect
-stubs so existing links continue to resolve.
+`reference.architecture/` locations have been folded into their taxonomy homes
+and retired.
 
 ## Contents
 

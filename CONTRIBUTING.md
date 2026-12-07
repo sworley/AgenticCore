@@ -21,7 +21,7 @@ on how you came to the framework:
   instead: abstract the portable pattern (strip all project-specific content),
   then open an `AC-NNNN` task against this repo and let `baseline-steward`
   evaluate the *abstraction*. See
-  [`mddocs/reference.architecture/adopter-reconciliation.md`](mddocs/reference.architecture/adopter-reconciliation.md)
+  [`mddocs/management/reference/adoption/adopter-reconciliation.md`](mddocs/management/reference/adoption/adopter-reconciliation.md)
   §Pattern Promotion and ADR-0015 D-4.
 
 ## Ground Rules
@@ -86,9 +86,9 @@ the append-only/merge-only `main` model.
 
 1. Read `mddocs/AGENTICCORE_SPEC.md` (the authoritative definition) and
    `.core/invariants.md` (absolute prohibitions).
-2. Read `mddocs/onboarding/getting-started.md`.
+2. Read `mddocs/management/reference/adoption/getting-started.md`.
 3. Provision a worker bench for your change (see
-   `mddocs/reference.architecture/provision-worker-bench.md`).
+   `mddocs/management/architecture/system/provision-worker-bench.md`).
 4. Write your change on a branch.
 
 ## Branch Naming

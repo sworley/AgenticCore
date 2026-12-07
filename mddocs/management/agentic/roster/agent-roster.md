@@ -18,7 +18,7 @@ generated files.
 Model IDs are placeholders (`provider/model-*`); set your real models per
 [ADR-0020](../../../adr/adr-0020-default-model-selection.md) and
 [ADR-0021](../../../adr/adr-0021-per-agent-model-tiering.md) (see
-[Set Your Models](../../../onboarding/getting-started.md#set-your-models)).
+[Set Your Models](../../reference/adoption/getting-started.md#set-your-models)).
 
 ---
 
@@ -83,6 +83,6 @@ See [Agent Authoring Workflow](../../agentic/procedures/agent-authoring-workflow
 
 ## Related
 
-- [Visual Overview](../../../onboarding/visual-overview.md)
+- [Visual Overview](../../reference/adoption/visual-overview.md)
 - [Agentic Workflow Overview](../../architecture/workflow/agentic-workflow-overview.md)
 - [Shared Agent Context](../context/shared-context.md)

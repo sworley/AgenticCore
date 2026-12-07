@@ -55,5 +55,5 @@ shape so the runtime configs cannot drift:
 workspace-absolute `command`/`args` path, which is the v1.0.0 codex MCP failure).
 
 Use the gitignored `opencode.json.local` for machine-specific overrides. See
-[Configure MCP Servers](../../../reference.architecture/configure-mcp.md) for setup,
+[Configure MCP Servers](configure-mcp.md) for setup,
 cache warm, and per-runtime steps.

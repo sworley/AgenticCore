@@ -215,5 +215,5 @@ Hook script: `.agentic/hooks/session-logger.py`
 
 Related:
 - [Runbook: Session Continuity](session-continuity.md)
-- [Runbook: Session Open Checklist](../../../reference.architecture/session-open-checklist.md)
-- [Runbook: Session Close Checklist](../../../reference.architecture/session-close-checklist.md)
+- [Runbook: Session Open Checklist](session-open-checklist.md)
+- [Runbook: Session Close Checklist](session-close-checklist.md)

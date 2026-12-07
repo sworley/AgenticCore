@@ -1810,6 +1810,6 @@ if [ "${EXPORT_FRAMEWORK_SOURCED:-0}" != "1" ]; then
     log "distinct from framework development (baseline-steward)."
     log ""
     log ".00 (HIL) / .01 (lead-engineer) / .02+ (worker) benches may be provisioned as"
-    log "needed. Read more: mddocs/reference.architecture/bootstrap-new-project.md"
+    log "needed. Read more: mddocs/management/reference/adoption/bootstrap-new-project.md"
   fi
 fi

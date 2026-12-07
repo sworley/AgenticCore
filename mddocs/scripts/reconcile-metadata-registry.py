@@ -257,6 +257,29 @@ VOCAB_SECTION_RE = re.compile(r"^## 5\.")
 VOCAB_ROW_RE = re.compile(r"^\|\s*`([a-z][a-z0-9_-]*)`\s*\|")
 HOME_INDEX_NAMES = ("README.md", "index.md")
 
+# Sanctioned `category` values, single source of truth in metadata-standard
+# section 2. Taxonomy self-policing: a `category` outside this set is surfaced as
+# blocking drift so a new home (or a typo) cannot silently fall outside the
+# backbone. Note: `category` is a classification value; it is not required to
+# correspond one-to-one to a management home directory (e.g. `Operations` is a
+# valid category for script metadata even though there is no management/operations
+# home).
+CATEGORY_VOCAB = {
+    "Adoption", "Agentic", "Architecture", "Assurance", "Audits", "Delivery",
+    "Governance", "Operations", "Reference", "Security", "Testing",
+    "Tooling", "Work",
+}
+
+# First-level `management/` homes sanctioned by ADR-0029 (the backbone). A new
+# management home must be added to BOTH ADR-0029 and this set before it may host
+# docs; otherwise it is an off-backbone home created off a ticket or idle drift.
+# This is the decision-authority gate (authority > ticket): a ticket cannot
+# silently create a home the backbone does not sanction.
+SANCTIONED_MGMT_HOMES = {
+    "agentic", "architecture", "assurance", "audits", "delivery",
+    "governance", "reference", "security", "tooling", "work",
+}
+
 
 def parse_vocabulary_table():
     """Parse the governed `document_type` vocabulary from metadata-standard section 5.
@@ -298,6 +321,75 @@ def scan_document_types():
         meta = parse_meta(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("document_type", "")).strip()))
     return recs
+
+
+def scan_categories():
+    """Collect (rel path, category) for every `.md` front-matter and `.meta.yaml`
+    companion under `mddocs/`, excluding the generated `book/` output."""
+    recs = []
+    for f in sorted(MDDOCS.rglob("*.md")):
+        if "book" in f.parts:
+            continue
+        meta = parse_frontmatter(f)
+        recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
+    for f in sorted(MDDOCS.rglob("*.meta.yaml")):
+        if "book" in f.parts:
+            continue
+        meta = parse_meta(f)
+        recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
+    return recs
+
+
+def check_category_vocab():
+    """Blocking: any PRESENT `.md` / `.meta.yaml` `category` must be a member of
+    the sanctioned CATEGORY_VOCAB. Docs without a `category` are not flagged
+    here; this catches invalid/typo/off-backbone values, not missing ones."""
+    drift = []
+    for path, cat in scan_categories():
+        if cat and cat not in CATEGORY_VOCAB:
+            drift.append(
+                f"[CATEGORY] {path} uses category '{cat}' which is not in the "
+                f"governed category vocabulary ({len(CATEGORY_VOCAB)} allowed)"
+            )
+    return drift
+
+
+def scan_mgmt_home_names():
+    """Collect first-level directory names under `management/` that host docs.
+
+    A home hosts docs if it (recursively) contains at least one `.md` file.
+    Excludes the generated `book/` output and Python caches."""
+    mgmt = MDDOCS / "management"
+    names = set()
+    if not mgmt.is_dir():
+        return names
+    for child in sorted(mgmt.iterdir()):
+        if not child.is_dir():
+            continue
+        if child.name in ("book", "__pycache__"):
+            continue
+        if any(p.suffix == ".md" for p in child.rglob("*.md")):
+            names.add(child.name)
+    return names
+
+
+def check_mgmt_homes_authorized():
+    """Blocking: every management home that hosts docs must be ADR-0029-sanctioned.
+
+    This is the decision-authority gate. It catches a new home (for example
+    `management/operations/`) created off a ticket or by drift that the backbone
+    does not sanction, so a ticket cannot silently override an ADR. To add a new
+    sanction, record the home in ADR-0029 AND add it to SANCTIONED_MGMT_HOMES
+    before it may host docs."""
+    drift = []
+    for name in sorted(scan_mgmt_home_names()):
+        if name not in SANCTIONED_MGMT_HOMES:
+            drift.append(
+                f"[HOME-AUTHORITY] management/{name}/ hosts docs but is not a "
+                f"sanctioned ADR-0029 home ({len(SANCTIONED_MGMT_HOMES)} sanctioned). "
+                f"Add it to ADR-0029 (or fold its content) before it may host docs."
+            )
+    return drift
 
 
 def collect_category_homes():
@@ -730,8 +822,16 @@ def main():
                 f"section 5 governed vocabulary (+{len(vocab)} allowed)"
             )
 
+    # --- category vocabulary conformance (blocking) ---
+    # Any PRESENT `.md` / `.meta.yaml` `category` must be a member of the
+    # sanctioned CATEGORY_VOCAB (metadata-standard section 2). This is the
+    # taxonomy self-policing gate: a new home or a typo'd category cannot fall
+    # outside the backbone without a blocking drift.
+    drift.extend(check_category_vocab())
+
     # --- Home / category integrity (blocking) ---
     drift.extend(check_home_category_integrity())
+    drift.extend(check_mgmt_homes_authorized())
 
     # --- Redirect-stub contract (blocking) ---
     drift.extend(check_redirect_contract())

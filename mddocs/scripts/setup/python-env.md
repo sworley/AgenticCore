@@ -12,12 +12,12 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - python-env.sh
-    - ../../reference.architecture/bootstrap-new-project.md
+    - ../../management/reference/adoption/bootstrap-new-project.md
 ---
 
 # python-env.sh
 
-<a href="python-env.sh" download>Download python-env.sh</a> · bash · [Bootstrap New Project](../../reference.architecture/bootstrap-new-project.md)
+<a href="python-env.sh" download>Download python-env.sh</a> · bash · [Bootstrap New Project](../../management/reference/adoption/bootstrap-new-project.md)
 
 Creates the project-local Python virtualenv (`.venv`) and installs/validates the
 harness's required Python packages. The harness is Python-only for its MCP servers

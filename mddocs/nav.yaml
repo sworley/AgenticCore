@@ -12,20 +12,20 @@ nav:
 - path: management/index.md
   title: Management Plane
   children:
-  - path: onboarding/getting-started.md
+  - path: management/reference/adoption/getting-started.md
     title: Getting Started
     children:
-    - path: onboarding/visual-overview.md
+    - path: management/reference/adoption/visual-overview.md
       title: Visual Overview
-    - path: onboarding/repository-structure.md
+    - path: management/reference/adoption/repository-structure.md
       title: Repository Structure
-    - path: reference.architecture/bootstrap-new-project.md
+    - path: management/reference/adoption/bootstrap-new-project.md
       title: Bootstrap New Project
-    - path: reference.architecture/adopt-project-context.md
+    - path: management/reference/adoption/adopt-project-context.md
       title: Adopt a Project Context
-    - path: reference.architecture/adopter-reconciliation.md
+    - path: management/reference/adoption/adopter-reconciliation.md
       title: Adopter Reconciliation
-    - path: reference.architecture/adopter-upgrade.md
+    - path: management/reference/adoption/adopter-upgrade.md
       title: Adopter Upgrade
     - path: configuration.md
       title: Configuration Reference
@@ -42,17 +42,10 @@ nav:
       title: Agent-Ops Surface (runbook)
     - path: management/architecture/system/AgenticCore-Spec.md
       title: AgenticCore Specification (pointer)
-    - path: reference.architecture/index.md
-      title: Architecture and bench reference
-      children:
-      - path: reference.architecture/agent-ops-adopter.md
-        title: Agent-Ops for Adopters (runbook)
-      - path: reference.architecture/provision-worker-bench.md
-        title: Provision Worker Bench
-      - path: reference.architecture/task-queue-operations.md
-        title: Task Queue Operations
-      - path: reference.architecture/bench-registry.md
-        title: Bench Registry
+    - path: management/architecture/system/provision-worker-bench.md
+      title: Provision Worker Bench
+    - path: management/architecture/system/bench-registry.md
+      title: Bench Registry
   - path: management/agentic/README.md
     title: Agentic
     children:
@@ -65,9 +58,11 @@ nav:
       children:
       - path: operations/index.md
         title: Operations Index
-      - path: reference.architecture/session-open-checklist.md
+      - path: management/agentic/procedures/task-queue-operations.md
+        title: Task Queue Operations
+      - path: management/agentic/procedures/session-open-checklist.md
         title: Session Open Checklist
-      - path: reference.architecture/session-close-checklist.md
+      - path: management/agentic/procedures/session-close-checklist.md
         title: Session Close Checklist
       - path: management/agentic/procedures/git-sync-runbook.md
         title: 'Procedure: git-sync - Git Workspace Sync'
@@ -114,6 +109,8 @@ nav:
       title: v0.7.0
     - path: management/delivery/releases/v0.6.0.md
       title: v0.6.0
+    - path: management/delivery/procedures/release-walkthrough.md
+      title: Release Process (Walkthrough)
   - path: management/assurance/reviews/ledger-runbook/index.md
     title: Assurance and Reviews
     children:
@@ -160,6 +157,8 @@ nav:
         title: 'ADR-0041: AWS-Architect Role in the Agentic Operations Framework'
       - path: management/governance/decisions/adr-0042-plane-separation-trust-boundary-content-privacy.md
         title: 'ADR-0042: Plane Separation and Trust-Boundary Content Privacy'
+      - path: management/governance/decisions/knowledge-map.md
+        title: Knowledge Map (derived)
     - path: adr/index.md
       title: ADR Index (historical)
       children:
@@ -224,6 +223,10 @@ nav:
         title: 'ADR-0027: Authoring-Agent Execution Model'
       - path: adr/adr-0028-customer-plane-provisioning.md
         title: 'ADR-0028: Customer/Project Plane Provisioning'
+    - path: management/governance/procedures/ticket-lifecycle.md
+      title: Ticket Lifecycle (Walkthrough)
+    - path: management/governance/procedures/adr-walkthrough.md
+      title: ADR Decision Process (Walkthrough)
     - path: management/governance/exceptions/README.md
       title: Exceptions
       children:
@@ -242,10 +245,15 @@ nav:
       children:
       - path: management/security/guardrails/secret-management/secret-guard.md
         title: 'Runbook: secret-guard Hook'
+    - path: management/security/guardrails/web-access-restriction/index.md
+      title: Web Access Restriction
+      children:
+      - path: management/security/guardrails/web-access-restriction/web-access-guardrails.md
+        title: Web Access Guardrails
   - path: management/tooling/README.md
     title: Tooling
     children:
-    - path: reference.architecture/tooling-contract.md
+    - path: management/tooling/tooling-contract.md
       title: Tooling Contract
     - path: management/tooling/mcp/README.md
       title: MCP Servers
@@ -254,7 +262,7 @@ nav:
         title: mcp-rag-docs
       - path: management/tooling/mcp/review-ledger/README.md
         title: review-ledger
-      - path: reference.architecture/configure-mcp.md
+      - path: management/tooling/mcp/configure-mcp.md
         title: Configure MCP Servers
       - path: scripts/mcp-tests/README.md
         title: MCP Tests
@@ -317,29 +325,26 @@ nav:
     children:
     - path: management/work/activities/ac-0013-taxonomy-reconciliation/index.md
       title: Taxonomy reconciliation
-  - path: faq/index.md
-    title: FAQ Index
+  - path: management/reference/index.md
+    title: Reference
     children:
-    - path: faq/workspace-management.md
-      title: How Is the Project Workspace Managed?
-    - path: faq/orientation.md
-      title: How Do I Quickly Get Oriented?
-    - path: faq/docs-build.md
-      title: How Do Diagrams Render and How Do I Build the Docs?
-    - path: faq/git-sync-hosts.md
-      title: Which Git Hosts Does git-sync Support?
-    - path: faq/web-access-guardrails.md
-      title: How Is Web Access Restricted?
-  - path: examples/index.md
-    title: Examples Index
-    children:
-    - path: examples/ticket-lifecycle.md
-      title: Ticket Lifecycle
-    - path: examples/bench-session-walkthrough.md
-      title: Bench Session Walkthrough
-    - path: examples/adr-decision-process.md
-      title: ADR Decision Process
-    - path: examples/release-process.md
-      title: Release Process
+    - path: management/reference/q-and-a/index.md
+      title: Q&A
+      children:
+      - path: management/reference/q-and-a/docs-build.md
+        title: Build the Docs
+      - path: management/reference/q-and-a/git-sync-hosts.md
+        title: git-sync Hosts
+      - path: management/reference/q-and-a/workspace-management.md
+        title: Workspace Management
+    - path: management/reference/adoption/orientation.md
+      title: Getting Oriented
+    - path: management/reference/adoption/agent-ops-adopter.md
+      title: Agent-Ops for Adopters
+    - path: management/reference/examples/index.md
+      title: Examples
+      children:
+      - path: management/reference/examples/bench-session-walkthrough.md
+        title: Bench Session Walkthrough
 - path: projects/index.md
   title: Projects Plane

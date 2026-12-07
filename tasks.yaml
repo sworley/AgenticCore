@@ -42,7 +42,7 @@ tasks:
          gated by baseline-steward, with tactical release mechanics (prep branch,
          cherry-pick/merge, tag, release branch) executed by release-engineer.
       3. Set up release scaffolding with v0.5.0 as the starting baseline: running
-         release-notes draft (mddocs/release-notes/UNRELEASED.md), CHANGELOG and
+         release-notes draft (mddocs/management/delivery/releases/UNRELEASED.md), CHANGELOG and
          README Releases section reflecting the baseline and the new process.
       No backfill of pre-v0.5.0 history. Release notes for v0.6.0 are seeded at
       release time (Phase 2).
@@ -74,7 +74,7 @@ tasks:
       dev), gate via security/docs review + HIL, tag v0.6.0, cut release/v0.6.0,
       update README as-built, and merge main back to dev.
     acceptance_criteria:
-      - "mddocs/release-notes/v0.6.0.md published"
+      - "mddocs/management/delivery/releases/v0.6.0.md published"
       - "v0.6.0 tag pushed"
       - "release/v0.6.0 branch pushed"
       - "README as-built updated"
@@ -262,7 +262,7 @@ tasks:
       review + HIL, tag v0.7.0, cut release/v0.7.0, update README as-built, and
       merge main back to dev. Scope: AP->AC namespace migration + dependency bumps.
     acceptance_criteria:
-      - "mddocs/release-notes/v0.7.0.md published"
+      - "mddocs/management/delivery/releases/v0.7.0.md published"
       - "v0.7.0 tag pushed"
       - "release/v0.7.0 branch pushed"
       - "README as-built updated"
@@ -286,7 +286,7 @@ tasks:
     title: "Seed next release baseline (v0.8.0)"
     description: |
       Seed the next release cycle after v0.7.0: reset the running release-notes
-      draft (mddocs/release-notes/UNRELEASED.md) to the v0.7.0 baseline and begin
+      draft (mddocs/management/delivery/releases/UNRELEASED.md) to the v0.7.0 baseline and begin
       gathering candidate material for v0.8.0. The curated release process
       (ADR-0026) is proven by v0.6.0/v0.7.0.
     acceptance_criteria:
@@ -941,9 +941,9 @@ tasks:
     size: L
     labels: [feature, mddocs, taxonomy, reorg, adopter]
     agent: lead-engineer
-    status: backlog
-    branch: ""
+    status: in_progress
+    branch: "feat/taxonomy-reorg"
     bench: .01
     blocked_by: [AC-0023]
     created: "2026-12-04"
-    updated: "2026-12-04"
+    updated: "2026-12-05"

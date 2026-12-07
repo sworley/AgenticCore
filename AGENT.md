@@ -41,7 +41,7 @@ Required response (do this, do not skip or substitute a greeting):
 4. Scan `tasks.yaml` for `in_progress` and `branch_ready` items; surface blockers; surface open `gap`-labeled tasks by count and title
 5. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm; mdbook will recreate managed files with stub headers if deleted directly)
 
-Full procedure: `mddocs/reference.architecture/session-open-checklist.md`
+Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 
 ## Session-Close Checklist
 
@@ -53,7 +53,7 @@ Full procedure: `mddocs/reference.architecture/session-open-checklist.md`
 3. Commit any orphaned artifacts to the branch that produced them
 4. Push to `origin/dev` if any commits landed this session - no HIL-confirmed work may
    remain unpushed at session close (ADR-0026 durability backstop)
-5. Append notable changes to `mddocs/release-notes/UNRELEASED.md` - the committed
+5. Append notable changes to `mddocs/management/delivery/releases/UNRELEASED.md` - the committed
    running draft for the next release (per-session `.core/work/next-release-notes.md`
    scratch consolidates here; create if absent)
 6. Sweep open out-of-scope reviewer notes (note-severity findings) into backlog tickets or
@@ -62,7 +62,7 @@ Full procedure: `mddocs/reference.architecture/session-open-checklist.md`
 8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
 9. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm)
 
-Full procedure: `mddocs/reference.architecture/session-close-checklist.md`
+Full procedure: `mddocs/management/agentic/procedures/session-close-checklist.md`
 
 ## Standing Rules
 
@@ -91,6 +91,16 @@ These rules apply every session without exception:
   inspection gate before any other agent acts on it.
 <!-- END security-policy-standing-rules -->
 
+- **Authority-first - ADR > ticket > ad-hoc plan** - before any decision-bearing
+  change (a new `management/` home, a new rule, a re-organization, a taxonomy or
+  metadata change), resolve authority: an accepted ADR is the backbone; tickets
+  (AC-*) are point-in-time and lose relevance over time; an ad-hoc plan is only a
+  proposal. If your plan would contradict an accepted ADR, or would create a home
+  or rule the backbone does not sanction (the reconcile `HOME-AUTHORITY` /
+  `CATEGORY` gates are the machine check, this is the reasoning check), stop and
+  surface it as a **supersession** question to the HIL rather than proceeding.
+  ADRs evolve by amendment (pre-release, ADR-0035 D1) or supersession (released,
+  ADR-0035 D3) - never by being silently overridden by a ticket.
 - **dev is the integration + durability surface** (ADR-0026) - all feature work branches from `dev` and merges back to `dev`; `dev` holds both in-development artifacts and complete tickets awaiting release selection; `dev` is **never** the release candidate. Never merge feature branches or task commits directly to `main`. Releases are **curated**, not wholesale: cut `release/vX.Y.Z-prep` from `main`, cherry-pick only complete/closed tickets' commits from `dev` onto it, then `prep` → `main` → tag with HIL LGTM. After release, **merge** `main` → `dev` (never rebase - `main` is append-only per ADR-0004, `dev` is shared/pushed).
 - **Ephemeral work stays local** - do throwaway/scratch work in `./.tmp` at the project root (gitignored, not `/tmp`), so it never leaks into the tree or history. Keep it out of any tracked path.
 - **Durability push** (ADR-0026) - once the HIL confirms a unit of work valid, commit it and push to `origin/dev` promptly (same turn); do not accumulate confirmed-but-uncommitted work across a turn or leave it stranded at session boundaries. This is the trigger-on-confirmation durability guarantee, not a bypass of the commit/push acceptance gate - HIL confirmation still gates every push. This is framework-development scoped; adopters inherit no dev-staging obligation (ADR-0015, TC-063).

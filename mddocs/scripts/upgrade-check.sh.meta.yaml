@@ -10,7 +10,7 @@ owner: lead-engineer
 allowed_in_adopter_repos: true
 related:
   paths:
-    - ../reference.architecture/adopter-upgrade.md
+    - ../management/reference/adoption/adopter-upgrade.md
     - ../adr/adr-0015-framework-distribution-adoption-model.md
     - framework-gap.sh
     - export-framework.sh

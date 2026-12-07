@@ -174,7 +174,7 @@ or update the cited artifact. Slug uniqueness (D-1) is the load-bearing
 requirement for citations to remain unambiguous.
 
 This convention applies in:
-- `mddocs/release-notes/` - cross-project feature provenance
+- `mddocs/management/delivery/releases/` - cross-project feature provenance
 - Commit messages - when implementing a feature ported from another project
 - ADR `## Prior Art` sections (D-5)
 - `tasks.yaml` `note:` fields when a task originates from a cross-project request

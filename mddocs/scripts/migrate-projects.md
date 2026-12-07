@@ -14,7 +14,7 @@ related:
     - migrate-projects.py
     - ../projects/index.md
     - ../nav.yaml
-    - ../reference.architecture/adopt-project-context.md
+    - ../management/reference/adoption/adopt-project-context.md
 ---
 
 # migrate-projects.py - Project Context Migration
@@ -23,7 +23,7 @@ related:
 documentation into this harness's `projects/` plane at a fresh adoption
 (ADR-0029 Q5), and rewires the navigation. It is the deterministic mechanics of
 the
-[Adopt a Project Context](../reference.architecture/adopt-project-context.md)
+[Adopt a Project Context](../management/reference/adoption/adopt-project-context.md)
 runbook - a documentation-plane operation, not a feature-task flow.
 
 > **Boundary.** It migrates **harness-owned documentation about** a context. It

@@ -4,7 +4,7 @@ Tool-neutral skill source root. Both **opencode** and **codex** auto-discover
 skills in this directory (`SKILL.md` files), so a skill here is usable by either
 runtime with no per-tool adapter. Skills join `.agents/` as another **canonical,
 tool-neutral** surface (see
-[`mddocs/reference.architecture/tooling-contract.md`](../../mddocs/reference.architecture/tooling-contract.md));
+[`mddocs/management/tooling/tooling-contract.md`](../../mddocs/management/tooling/tooling-contract.md));
 they are not an adapter.
 
 ## Skill vs agent
@@ -14,7 +14,7 @@ they are not an adapter.
 - **Skills** = procedure library: *how to do a task*, shared across roles *and*
   tools. Both tools read the same `.agents/skills/` source.
 
-Rule of thumb: applies to **every** task -> `AGENTS.md` / instructions. Applies to
+Rule of thumb: applies to **every** task -> `AGENT.md` / instructions. Applies to
 **one kind** of task -> a skill. Needs live external data -> pair it with MCP.
 
 ## Naming convention

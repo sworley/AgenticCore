@@ -17,7 +17,7 @@ in `mddocs/operations/runbooks/`.
 | [git-sync.sh](git-sync.md) | zsh | [git-sync runbook](../../management/agentic/procedures/git-sync-runbook.md) | Clone/update all repos in a Git group |
 | [check-env.sh](check-env.md) | sh | [sync-agent-definitions](../../management/agentic/procedures/sync-agent-definitions.md) | Validate developer environment |
 | [bench-status.sh](bench-status.md) | sh | - | Show all worktree states |
-| [provision-bench.sh](provision-bench.md) | sh | [provision-worker-bench](../../reference.architecture/provision-worker-bench.md) | Provision a worker bench |
+| [provision-bench.sh](provision-bench.md) | sh | [provision-worker-bench](../../management/architecture/system/provision-worker-bench.md) | Provision a worker bench |
 | [check-worktree-hygiene.sh](check-worktree-hygiene.md) | sh | [session-continuity](../../management/agentic/procedures/session-continuity.md) | Verify all worktrees are clean |
 | [sync-agent-config.sh](sync-opencode-config.md) | bash | [sync-opencode-config](../../management/agentic/procedures/sync-opencode-config.md) | Sync AGENT.md files between archive and on-disk locations |
 | [read-audit-log.sh](read-audit-log.md) | bash | - | Pretty-print the session egress audit log |

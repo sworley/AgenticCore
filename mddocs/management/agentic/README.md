@@ -18,9 +18,9 @@ executes. The bench/worktree isolation model and the agentic workflow overview
 are structural, so they live in the
 [Architecture](../architecture/README.md) home
 (`management/architecture/bench/` and `management/architecture/workflow/`). Each
-file here carries `primary: true` and is authoritative at this path; the
-historical `onboarding/` and `reference.architecture/` locations are retained as
-`primary: false` redirect stubs so existing links continue to resolve.
+file here carries `primary: true` and is authoritative at this path.
+`onboarding/` was folded into `reference/adoption/` and retired;
+`reference.architecture/` was folded into its taxonomy homes and retired.
 
 ## Contents
 

@@ -8,7 +8,7 @@ hooks, plugins, and security-relevant configuration.
 - Implement and maintain agent hooks and plugins
 - Content inspection gate - scan all external content before consumption
 - Credential and secret scanning in tool output
-- Security runbooks in `mddocs/reference.architecture/`
+- Security runbooks in `mddocs/management/agentic/procedures/`
 
 ## Content Inspection Gate
 

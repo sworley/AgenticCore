@@ -82,7 +82,7 @@ reports every mismatch so you can decide consciously:
 - The ADR auto-index hook (`update-summary-on-adr-write.py`, SH-0022) writes to
   `decisions/index.md`, not the sidebar — do not duplicate ADRs into `nav.yaml`.
 - After a project migration
-  ([`ac-project-context-migration`](../../../mddocs/reference.architecture/adopt-project-context.md)),
+  ([`ac-project-context-migration`](../../../mddocs/management/reference/adoption/adopt-project-context.md)),
   regenerate the nav so migrated contexts appear under **Projects Plane**.
 
 ## Reference

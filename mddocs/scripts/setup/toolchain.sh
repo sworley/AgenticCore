@@ -31,7 +31,7 @@
 # SEE ALSO
 #   python-env.sh   - the Python (.venv / requirements.txt) analogue
 #   verify-toolchain.sh / phase2-dev-toolchain.sh - legacy macOS-specific variants
-#   mddocs/reference.architecture/bootstrap-new-project.md  - where this is invoked
+#   mddocs/management/reference/adoption/bootstrap-new-project.md  - where this is invoked
 
 set -euo pipefail
 

@@ -104,7 +104,7 @@
 # See also:
 #   mddocs/scripts/export-framework.sh                       (does the export)
 #   mddocs/scripts/check-env.sh                               (Step 6)
-# #   mddocs/reference.architecture/bootstrap-new-project.md     (full procedure)
+# #   mddocs/management/reference/adoption/bootstrap-new-project.md     (full procedure)
 #   mddocs/adr/adr-0015-framework-distribution-adoption-model.md (D-7)
 
 set -euo pipefail
@@ -752,7 +752,7 @@ if [ "$TOOL" = "none" ]; then
   log ""
   log "The harness is tool-agnostic. To generate a runtime adapter:"
   log "  ./mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>"
-  log "See mddocs/reference.architecture/tooling-contract.md."
+  log "See mddocs/management/tooling/tooling-contract.md."
 elif [ "$TOOL" = "opencode" ]; then
   log "Next step:"
   log "  cd $TARGET"

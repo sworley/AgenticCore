@@ -154,7 +154,7 @@ present) without special-casing either.
   idempotently updates a `pre-commit` dispatcher (preserving any pre-existing
   `pre-commit`). Authored as tracked source only; not executed during this ticket.
 - **Instantiation step** - documented in
-  [Bootstrap New Project](../reference.architecture/bootstrap-new-project.md) (the
+  [Bootstrap New Project](../management/reference/adoption/bootstrap-new-project.md) (the
   runbook that already copies and customizes `opencode.json`), covering
   `opencode.json.template` → `opencode.json`, `${...}` placeholder substitution, and the
   Session-Open command customization point.

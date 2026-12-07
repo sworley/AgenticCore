@@ -72,4 +72,4 @@ AgenticCore/
 - New to the project? Start with [Getting Started](management/reference/adoption/getting-started.md)
 - Understanding the workflow? See [Agentic Workflow Overview](management/architecture/workflow/agentic-workflow-overview.md)
 - Architecture decisions: [ADR Index](adr/index.md)
-- Operational procedures: [Runbook Index](reference.architecture/index.md)
+- Operational procedures: [Procedures](management/agentic/procedures/README.md)

@@ -1,3 +1,13 @@
+---
+document_type: procedure
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Agentic
+purpose: Task queue operations - routing and lifecycle
+---
+
 # Task Queue Operations
 
 **Purpose:** Working with `tasks.yaml` - creating, claiming, transitioning, and closing tasks.

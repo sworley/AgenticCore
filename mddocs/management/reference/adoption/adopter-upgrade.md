@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Upgrade an adopted project to a newer harness version
+---
+
 # Adopter Upgrade Runbook
 
 **Defined by:** ADR-0015 (distribution and propagation)

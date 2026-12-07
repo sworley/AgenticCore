@@ -4,7 +4,7 @@ Tool-neutral skill source root. Both **opencode** and **codex** auto-discover
 skills in this directory (`SKILL.md` files), so a skill here is usable by either
 runtime with no per-tool adapter. Skills join `.agents/` as another **canonical,
 tool-neutral** surface (see
-[`mddocs/reference.architecture/tooling-contract.md`](../../mddocs/reference.architecture/tooling-contract.md));
+[`mddocs/management/tooling/tooling-contract.md`](../../mddocs/management/tooling/tooling-contract.md));
 they are not an adapter.
 
 ## Skill vs agent

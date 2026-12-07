@@ -41,7 +41,7 @@ per-session decision.
 ## Canonical References
 
 - [ADR-0006: External Content Gate Scope](../../../../adr/adr-0006-external-content-gate-scope.md)
-- [Session Open Checklist](../../../../reference.architecture/session-open-checklist.md)
+- [Session Open Checklist](../../../agentic/procedures/session-open-checklist.md)
 
 ## Provenance
 

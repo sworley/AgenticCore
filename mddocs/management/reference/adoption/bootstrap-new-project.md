@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Adopter-facing bootstrap walkthrough: greenfield init and brownfield re-home
+---
+
 # Bootstrap New Project
 
 **Purpose:** Adopt the AgenticCore framework into a new or existing project
@@ -47,7 +57,7 @@ predated `export-framework.sh` and is retained below only as a **manual fallback
   `shellcheck`, `gh`, `jq`) is **not** installed by adoption. Validate what's present with
   `./mddocs/scripts/setup/toolchain.sh --check`, and install anything missing (opt-in)
   with `./mddocs/scripts/setup/toolchain.sh --install`. See
-  [toolchain.sh](../scripts/setup/toolchain.md).
+  [toolchain.sh](../../../scripts/setup/toolchain.md).
 - A Git (or other Git host) project already created for the adopter repo, if the
   adopter wants a remote from day one - `export-framework.sh` does not create a
   remote Git project; it only initializes/overlays the local repository and severs any
@@ -79,8 +89,8 @@ explicitly.
 > **Carrying existing project contexts?** Add `--migrate-projects <dir>` (Flow A
 > only) to bring a prior harness's `projects/<context>/` into the adopter's
 > `projects/` plane and rewire the nav. See
-> [`migrate-projects.py`](../scripts/migrate-projects.md) (SH-0055) and the
-> [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
+> [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
 > skill. If you already adopted, run `migrate-projects.py` afterward.
 
 > **Give the base project name; the `.01` suffix is appended automatically.** `--target`
@@ -92,7 +102,7 @@ explicitly.
 > within it, and tooling such as `git-sync.sh` derives your project/group name by stripping
 > the trailing `.NN` suffix. The **slug** is your project identity and does **not** carry
 > the suffix - only the directory does. See the
-> [Bench Model](../management/architecture/bench/bench-model.md) for the full `.00`/`.01`/`.02`+ hierarchy.
+> [Bench Model](../../architecture/bench/bench-model.md) for the full `.00`/`.01`/`.02`+ hierarchy.
 >
 > `.00` (HIL) and `.02`+ (worker) benches are then provisioned as siblings of that layer
 > in the same parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...);
@@ -165,7 +175,7 @@ Type `y` to proceed. Any other input aborts with no side effects.
 
 > **Tool neutrality:** the harness core is tool-agnostic. `--tool none|opencode|codex`
 > (default `none`) generates an optional agent-runtime adapter via `tool-adapter.sh`; it
-> never prescribes a tool. See [Tooling Contract](tooling-contract.md).
+> never prescribes a tool. See [Tooling Contract](../../tooling/tooling-contract.md).
 
 > **A project-local Python environment is provisioned automatically.** As part of
 > onboarding, `adopt.sh` runs `python-env.sh` in the target: it creates `<target>/.venv`,
@@ -174,14 +184,14 @@ Type `y` to proceed. Any other input aborts with no side effects.
 > so the venv is **sourced on `cd`**. Because creating `.envrc` is a new file in the
 > project, direnv requires you to run **`direnv allow` once** on the first `cd` into the
 > directory before the environment activates. See
-> [python-env.sh](../scripts/setup/python-env.md).
+> [python-env.sh](../../../scripts/setup/python-env.md).
 
 > **The toolchain is checked (and optionally installed) during adoption (Step 6).**
 > `adopt.sh` runs `toolchain.sh --check` against the docs/dev toolchain (`mdbook`,
 > `typos`, `shellcheck`, `gh`, `jq`). If something is missing or out of date it offers to
 > **install/update or skip**; skipping prints a note on what was skipped and its impact,
 > and does not fail the adoption. Nothing is installed unless you choose to. See
-> [toolchain.sh](../scripts/setup/toolchain.md).
+> [toolchain.sh](../../../scripts/setup/toolchain.md).
 
 > **Choosing your target path:** See [Choosing your target path](#choosing-your-target-path)
 > below for the recommended TC-074 path convention. A simple flat path such as
@@ -447,7 +457,7 @@ caught even on a repeat invocation.
 - [ ] A remote Git project exists and is wired (`git remote add origin <adopter-repo-url>`), if desired - the script never adds an adopter remote on its own initiative
 - [ ] Working/integration branch created and pushed, per the adopter's own branch
       strategy (the framework does not prescribe a branch layout - see
-      [ADR-0015](../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
+      [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
 
 ---
 
@@ -480,7 +490,7 @@ Both are wired and ready to receive entries for an adopter, but are **not utiliz
 by the framework's own authoring** - the framework repo gitignores their runtime
 `findings.yaml` data, and the `.gitkeep` placeholders keep both directories present
 in the exported tree. See the
-[Review Ledger runbook](../operations/runbooks/review-ledger-runbook.md).
+[Review Ledger runbook](../../../operations/runbooks/review-ledger-runbook.md).
 
 ---
 
@@ -623,7 +633,7 @@ here, not the customer's ignore rules.)
 
 ## Related
 
-- [ADR-0015: Framework Distribution and Adoption Model](../adr/adr-0015-framework-distribution-adoption-model.md) - D-1, D-5, D-7 (binding spec for this runbook)
+- [ADR-0015: Framework Distribution and Adoption Model](../../../adr/adr-0015-framework-distribution-adoption-model.md) - D-1, D-5, D-7 (binding spec for this runbook)
 - [Adopter Reconciliation Model](adopter-reconciliation.md) - how framework improvements reach adopters after initial adoption
 - `mddocs/scripts/export-framework.sh` - the script this runbook documents
 - `mddocs/scripts/test-export-framework-severance.sh` - the confidentiality-assertion test harness (D-7.3 / D-7.5 proof)

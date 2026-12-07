@@ -1,3 +1,13 @@
+---
+document_type: procedure
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Agentic
+purpose: Session-close checklist - deterministic harness machinery
+---
+
 # Session Close Checklist
 
 **Trigger:** End of every agentic session, or before switching focus to a different task.

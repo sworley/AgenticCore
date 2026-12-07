@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Adopt a project context into the harness
+---
+
 # Adopt a Project Context
 
 **Purpose:** Bring an existing project's harness-owned documentation into the
@@ -9,15 +19,15 @@ operation - distinct from adopting the *framework* into a project's repo
 **Audience:** HIL (boundary decision + LGTM), lead-engineer (coordinates),
 docs-engineer (executes), docs-reviewer (gate).
 
-**Governing decision:** [ADR-0033: Project Context Adoption / Q5 Seeding](../management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md)
+**Governing decision:** [ADR-0033: Project Context Adoption / Q5 Seeding](../../governance/decisions/adr-0033-project-context-adoption-q5-seeding.md)
 
 ---
 
 > **Automated batch migration.** This runbook is the single-context, HIL-directed
 > operation. If you're carrying in **multiple** existing contexts at a fresh
 > adoption, use
-> [`migrate-projects.py`](../scripts/migrate-projects.md) (SH-0055) and the
-> [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
+> [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
 > skill, which do the deterministic copy + frontmatter repair + registry + nav
 > wiring for you (still HIL-gated on the boundary classification in Step 0).
 
@@ -141,6 +151,6 @@ Route to `docs-engineer` for the actual file moves:
 ## Related
 
 - [Bootstrap New Project](bootstrap-new-project.md) - framework adoption (greenfield/brownfield); the repo-side prerequisite when adopting the framework into an existing project
-- [Projects Plane](../projects/index.md) - the `projects/<context>/` contract and repository boundary
-- [ADR-0031](../management/governance/decisions/adr-0031-project-contexts-ctx-identifiers.md) - context contract and `CTX-` identity
-- [ADR-0033](../management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md) - the governing decision for this operation
+- [Projects Plane](../../../projects/index.md) - the `projects/<context>/` contract and repository boundary
+- [ADR-0031](../../governance/decisions/adr-0031-project-contexts-ctx-identifiers.md) - context contract and `CTX-` identity
+- [ADR-0033](../../governance/decisions/adr-0033-project-context-adoption-q5-seeding.md) - the governing decision for this operation

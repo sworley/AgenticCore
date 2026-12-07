@@ -317,7 +317,7 @@ protected variable mechanism.
 All significant decisions, changes, and workflows must be documented before or alongside implementation:
 
 - **ADRs** - architectural decisions in `mddocs/adr/`
-- **Runbooks** - operational procedures in `mddocs/reference.architecture/`
+- **Runbooks** - operational procedures in `mddocs/management/agentic/procedures/`
 - **Session state** - work-in-progress notes in `.core/work/` (tracked)
 - **Backlog** - all items in `tasks.yaml`, mirrored to `mddocs/backlog.md`
 

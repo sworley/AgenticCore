@@ -13,13 +13,13 @@ related:
   paths:
     - adopt.sh
     - ../export-framework.sh
-    - ../../reference.architecture/bootstrap-new-project.md
+    - ../../management/reference/adoption/bootstrap-new-project.md
     - ../test-adopt-target-handling.sh
 ---
 
 # adopt.sh
 
-<a href="adopt.sh" download>Download adopt.sh</a> · bash · [Runbook](../../reference.architecture/bootstrap-new-project.md)
+<a href="adopt.sh" download>Download adopt.sh</a> · bash · [Runbook](../../management/reference/adoption/bootstrap-new-project.md)
 
 Single-command adopter onboarding - wraps README [Quick Start
 (Adopter)](../../../README.md#quick-start-adopter) steps 3-7 (create target, run

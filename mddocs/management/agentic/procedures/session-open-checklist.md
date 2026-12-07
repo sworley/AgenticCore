@@ -1,3 +1,13 @@
+---
+document_type: procedure
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Agentic
+purpose: Session-open checklist - deterministic harness machinery
+---
+
 # Session Open Checklist
 
 **Trigger:** Start of every agentic session. Canonical phrase: "Lead-engineer, session open"
@@ -78,7 +88,7 @@ operator: run `provision-bench.sh --pattern h`, register `.00` in `bench-registr
 with `locked: true`, and confirm the new `.00` opens as `hil-assistant`. After `.00`
 exists it is HIL-owned - never torn down, never reprovisioned. The script itself never
 creates or modifies `.00`; the lead-engineer runs the command. See
-[Pattern H - provisioning the `.00` HIL worktree](provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
+[Pattern H - provisioning the `.00` HIL worktree](../../architecture/system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
 
 ### Step 4 - Scan task queue
 

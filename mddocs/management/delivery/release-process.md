@@ -193,7 +193,7 @@ If any `Required` items are present, include a **Migration Notes** subsection wi
 explicit steps for adopters to reconcile. Do not mark the release ready until
 migration notes are written for every `Required` item.
 
-See [Adopter Reconciliation Model](../../reference.architecture/adopter-reconciliation.md) for the full
+See [Adopter Reconciliation Model](../reference/adoption/adopter-reconciliation.md) for the full
 propagation policy.
 
 ### Step 4 - Commit release notes

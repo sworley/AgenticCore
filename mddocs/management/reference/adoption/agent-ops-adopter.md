@@ -1,17 +1,17 @@
 ---
-document_type: runbook
+document_type: reference
 status: active
 lifecycle: active
 primary: true
 domain: Management
-category: Architecture
-purpose: Adopter-side guide to the Agent-Ops surface, SLI contribution, and framework updates
+category: Reference
+purpose: Adopter-side guide to the Agent-Ops surface, SLI contribution, framework updates
 ---
 
 # Runbook: Agent-Ops for Adopters
 
-> Adopter-facing companion to the [Agent-Ops Surface runbook](../management/architecture/agent-ops-surface.md).
-> Model: [ADR-0015](../adr/adr-0015-framework-distribution-adoption-model.md).
+> Adopter-facing companion to the [Agent-Ops Surface runbook](../../architecture/agent-ops-surface.md).
+> Model: [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md).
 
 This is the adopter's view of the Agent-Ops surface, the **contribute-back**
 flow, and how to **pick up framework updates**. If you are the framework

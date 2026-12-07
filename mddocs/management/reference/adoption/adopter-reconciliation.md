@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Reconcile an adopter project's content with the taxonomy
+---
+
 # Adopter Reconciliation Model
 
 **Defined by:** ADR-0014 (slug and namespace), ADR-0015 (distribution and propagation)
@@ -63,7 +73,7 @@ There is no automatic pull. Upgrade is an explicit, adopter-scheduled decision.
 ### Upgrade signal
 
 AC releases include an adopter impact classification in the release notes (see
-[Release Process](release-process.md), Step 3.5). Each change is classified:
+[Release Process](../../delivery/release-process.md), Step 3.5). Each change is classified:
 
 | Class | Meaning | Adopter action |
 |---|---|---|
@@ -136,7 +146,7 @@ This model is correctly implemented when:
 
 ## Related
 
-- [ADR-0014: Project Task Slug and ADR Ticket Governance](../adr/adr-0014-project-slug-adr-ticket-governance.md)
-- [ADR-0015: Framework Distribution and Adoption Model](../adr/adr-0015-framework-distribution-adoption-model.md)
-- [Release Process](release-process.md) - Step 3.5: adopter impact classification
+- [ADR-0014: Project Task Slug and ADR Ticket Governance](../../../adr/adr-0014-project-slug-adr-ticket-governance.md)
+- [ADR-0015: Framework Distribution and Adoption Model](../../../adr/adr-0015-framework-distribution-adoption-model.md)
+- [Release Process](../../delivery/release-process.md) - Step 3.5: adopter impact classification
 - [Bootstrap New Project](bootstrap-new-project.md) - initialization procedure

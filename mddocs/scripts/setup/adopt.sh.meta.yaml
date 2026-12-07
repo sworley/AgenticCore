@@ -12,5 +12,5 @@ related:
   paths:
     - adopt.md
     - ../export-framework.sh
-    - ../../reference.architecture/bootstrap-new-project.md
+    - ../../management/reference/adoption/bootstrap-new-project.md
     - ../test-adopt-target-handling.sh

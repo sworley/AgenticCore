@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Tooling
+purpose: Configure MCP servers and adapter wiring
+---
+
 # Runbook: Configure MCP Servers
 
 **Agent:** ops-engineer
@@ -21,9 +31,9 @@ OpenCode; no `.mcp.json` generation step is needed):
 The `review-ledger` server is launched as two instances, each bound to a dedicated
 backing path and ID/run prefix.
 
-See [ADR-0002](../adr/adr-0002-mcp-rag-docs.md), the
-[review-ledger runbook](../operations/runbooks/review-ledger-runbook.md), and
-[ADR-0003](../adr/adr-0003-mcp-stdio-architecture.md) for the stdio architecture rationale.
+See [ADR-0002](../../../adr/adr-0002-mcp-rag-docs.md), the
+[review-ledger runbook](../../../operations/runbooks/review-ledger-runbook.md), and
+[ADR-0003](../../../adr/adr-0003-mcp-stdio-architecture.md) for the stdio architecture rationale.
 
 ---
 
@@ -106,7 +116,7 @@ codex mcp list
 
 Expected: `rag-docs`, `review-ledger-security`, and `review-ledger-reviews` are
 registered. See `.codex/README.md` and
-[mddocs/management/tooling/mcp/README.md](../management/tooling/mcp/README.md).
+[mddocs/management/tooling/mcp/README.md](README.md).
 
 ---
 
@@ -126,8 +136,8 @@ Confirm the expected tools are available: `search_docs`, `list_docs`, `get_doc`
 `request_finding_update` (`review-ledger-security` / `review-ledger-reviews`).
 
 If a server does not appear, follow the diagnostic steps in
-[mcp-rag-docs Operations Reference](../mcp/mcp-rag-docs/README.md) or
-[review-ledger runbook](../operations/runbooks/review-ledger-runbook.md).
+[mcp-rag-docs Operations Reference](../../../mcp/mcp-rag-docs/README.md) or
+[review-ledger runbook](../../../operations/runbooks/review-ledger-runbook.md).
 
 ---
 
@@ -150,7 +160,7 @@ rag-docs: 5/5 passed
 ```
 
 The `review-ledger` server has no automated smoke test; verify it via `opencode mcp
-list` (Step 3) and the [review-ledger runbook](../operations/runbooks/review-ledger-runbook.md).
+list` (Step 3) and the [review-ledger runbook](../../../operations/runbooks/review-ledger-runbook.md).
 
 ---
 
@@ -166,9 +176,9 @@ To pick up mid-session edits: close and reopen the session.
 
 ## Related
 
-- [mcp-rag-docs Operations Reference](../mcp/mcp-rag-docs/README.md) - detailed diagnostics and version bump
-- [Review Ledger Runbook](../operations/runbooks/review-ledger-runbook.md) - review-ledger server details and tools
-- [MCP Servers Index](../mcp/index.md) - server inventory
-- [ADR-0002](../adr/adr-0002-mcp-rag-docs.md) - rag-docs design decisions
-- [ADR-0003](../adr/adr-0003-mcp-stdio-architecture.md) - stdio MCP architecture
-- [Provision Worker Bench](provision-worker-bench.md) - includes cache warm step
+- [mcp-rag-docs Operations Reference](../../../mcp/mcp-rag-docs/README.md) - detailed diagnostics and version bump
+- [Review Ledger Runbook](../../../operations/runbooks/review-ledger-runbook.md) - review-ledger server details and tools
+- [MCP Servers Index](../../../mcp/index.md) - server inventory
+- [ADR-0002](../../../adr/adr-0002-mcp-rag-docs.md) - rag-docs design decisions
+- [ADR-0003](../../../adr/adr-0003-mcp-stdio-architecture.md) - stdio MCP architecture
+- [Provision Worker Bench](../../architecture/system/provision-worker-bench.md) - includes cache warm step

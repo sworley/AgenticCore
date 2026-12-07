@@ -41,7 +41,7 @@ Required response (do this, do not skip or substitute a greeting):
 4. Scan `tasks.yaml` for `in_progress` and `branch_ready` items; surface blockers; surface open `gap`-labeled tasks by count and title
 5. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm; mdbook will recreate managed files with stub headers if deleted directly)
 
-Full procedure: `mddocs/reference.architecture/session-open-checklist.md`
+Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 
 ## Session-Close Checklist
 
@@ -62,7 +62,7 @@ Full procedure: `mddocs/reference.architecture/session-open-checklist.md`
 8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
 9. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm)
 
-Full procedure: `mddocs/reference.architecture/session-close-checklist.md`
+Full procedure: `mddocs/management/agentic/procedures/session-close-checklist.md`
 
 ## Standing Rules
 

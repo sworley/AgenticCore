@@ -198,7 +198,7 @@ the adopter's raw events. The safe pattern:
    `warn`/`alert`). The easiest transport is **open-source-style**: commit the
    proposed `slis.yaml` on a branch off `dev` in the AgenticCore repo and let the
    framework side review/merge - see the
-   [adopter runbook](../../reference.architecture/agent-ops-adopter.md). Or set
+   [adopter runbook](../reference/adoption/agent-ops-adopter.md). Or set
    `slis.yaml` overrides locally and re-run `--slis` to see the effect.
 
 Because the metrics derive from the **backend-agnostic canonical event log** and

@@ -134,8 +134,8 @@ Key HIL gates:
 - **Teardown** - a worker bench is removed only with HIL authorization.
 - Any stage can be `cancelled`; `ready` and `accepted` are user-only transitions.
 
-See [Task Queue Operations](../../../reference.architecture/task-queue-operations.md) and
-[Session Open Checklist](../../../reference.architecture/session-open-checklist.md).
+See [Task Queue Operations](../../agentic/procedures/task-queue-operations.md) and
+[Session Open Checklist](../../agentic/procedures/session-open-checklist.md).
 
 ---
 

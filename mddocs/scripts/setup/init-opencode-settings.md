@@ -40,4 +40,4 @@ deep-merges it over the committed `opencode.json`:
 
 - [Getting Started](../../management/reference/adoption/getting-started.md)
 - [Configuration Reference](../../configuration.md)
-- [Bootstrap New Project](../../reference.architecture/bootstrap-new-project.md)
+- [Bootstrap New Project](../../management/reference/adoption/bootstrap-new-project.md)

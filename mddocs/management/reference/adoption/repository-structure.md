@@ -59,7 +59,6 @@ AgenticCore/
 │   ├── mermaid.min.js               Mermaid diagram support
 │   ├── mermaid-init.js
 │   ├── adr/                         Architectural Decision Records
-│   ├── reference.architecture/      Runbooks and implementation guides (transitional)
 │   ├── management/                  Primary taxonomy home (adoption, reference, procedures)
 │   └── operations/runbooks/         Operational procedures (transitional stubs)
 │

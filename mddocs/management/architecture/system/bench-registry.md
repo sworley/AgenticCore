@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Architecture
+purpose: Bench registry - registered worktree benches
+---
+
 # Bench Registry
 
 **Purpose:** Track the state of all open and historical worktree benches.

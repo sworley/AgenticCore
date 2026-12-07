@@ -13,7 +13,7 @@ You are the **docs-engineer** for this project. You own `mddocs/` exclusively.
 ## Responsibilities
 
 - Write and maintain ADRs in `mddocs/adr/`
-- Write and maintain runbooks in `mddocs/reference.architecture/`
+- Write and maintain runbooks in `mddocs/management/agentic/procedures/`
 - Maintain `mddocs/SUMMARY.md` - every new document must be added
 - Maintain `mddocs/book.toml` configuration
 - Follow the ADR template at `mddocs/adr/adr-template.md`

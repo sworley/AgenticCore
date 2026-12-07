@@ -10,4 +10,4 @@ owner: ops-engineer
 allowed_in_adopter_repos: false
 related:
   paths:
-    - ../../reference.architecture/bench-registry.md
+    - ../../management/architecture/system/bench-registry.md

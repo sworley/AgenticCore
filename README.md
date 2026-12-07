@@ -36,7 +36,7 @@ in a team or solo engineering context. It defines:
 The current baseline is **v1.0.0** (2026-11-30). The initial open-source baseline was
 **v0.5.0** (2026-11-01). Releases follow a curated, gated process owned by
 `baseline-steward` with tactical execution by `release-engineer` - see the
-[Release Process runbook](mddocs/reference.architecture/release-process.md) and
+[Release Process runbook](mddocs/management/delivery/release-process.md) and
 [`CHANGELOG.md`](CHANGELOG.md). Release notes are published under
 [`mddocs/management/delivery/releases/`](mddocs/management/delivery/releases/UNRELEASED.md).
 
@@ -75,7 +75,7 @@ mkdir -p ~/dev && cd ~/dev
 > **Path layout (optional):** this Quick Start uses a simple flat path. For a
 > multi-project setup that mirrors your git host/group structure (recommended once
 > you wire in credentials and secrets), see the target-path guidance in
-> [Bootstrap New Project](mddocs/reference.architecture/bootstrap-new-project.md).
+> [Bootstrap New Project](mddocs/management/reference/adoption/bootstrap-new-project.md).
 
 ### 2. Clone the latest released version of the framework
 
@@ -95,7 +95,7 @@ git clone --branch main https://git.example.com/example-group/AgenticCore.git
 > - `You are in 'detached HEAD' state.` - expected whenever you check out a tag rather
 >   than a branch; it is not an error.
 > - A `Username for ...` / `Password for ...` prompt - expected for an authenticated
->   host. See [Bootstrap New Project](mddocs/reference.architecture/bootstrap-new-project.md)
+>   host. See [Bootstrap New Project](mddocs/management/reference/adoption/bootstrap-new-project.md)
 >   if you haven't wired up credentials yet.
 
 See `CHANGELOG.md` for the current baseline version.
@@ -149,7 +149,7 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > `--tool codex` writes a `.codex/` reference + a `start-codex.sh`. Each start
 > script `cd`s into the project root so opencode/codex uses the local config
 > (your global config still applies). See
-> [Tooling Contract](mddocs/reference.architecture/tooling-contract.md).
+> [Tooling Contract](mddocs/management/tooling/tooling-contract.md).
 
 > **Scripted / non-interactive use:** pass `-y` / `--yes` to skip the confirmation
 > prompt. Use this in CI pipelines or wrapper scripts where the path is already
@@ -250,7 +250,7 @@ Say: **"Lead-engineer, session open"** - as an adopter you operate as
 
 The full procedure - prerequisites, both flows, validation steps, and a manual
 fallback - lives in
-[Bootstrap New Project](mddocs/reference.architecture/bootstrap-new-project.md).
+[Bootstrap New Project](mddocs/management/reference/adoption/bootstrap-new-project.md).
 
 ### Full onboarding guide
 
@@ -276,7 +276,7 @@ workflow once your environment is set up.
 mddocs/           mdBook source - all documentation lives here
   adr/            Architecture Decision Records
   management/reference/adoption/  Adoption & onboarding guides
-  reference.architecture/  Runbooks and process docs
+  management/  Primary taxonomy home
   examples/       Worked examples
   release-notes/  Per-release frozen release notes
   scripts/        Operational scripts
@@ -289,7 +289,7 @@ bench-registry.yaml  Registered worktree benches
 ### Workflow overview
 
 1. Add a task to `tasks.yaml` (`backlog` → `ready`)
-2. Provision a worker bench: `mddocs/reference.architecture/provision-worker-bench.md`
+2. Provision a worker bench: `mddocs/management/architecture/system/provision-worker-bench.md`
 3. Assign the task to the bench (`claimed` → `in_progress`)
 4. Work on the bench; commit artifacts to the feature branch
 5. Set status to `branch_ready`; request HIL review
@@ -297,9 +297,9 @@ bench-registry.yaml  Registered worktree benches
 7. Tear down bench (requires HIL authorization)
 
 Releases are curated separately from `dev` onto `main` - see
-`mddocs/reference.architecture/release-process.md`.
+`mddocs/management/delivery/release-process.md`.
 
-Full procedure: `mddocs/reference.architecture/`
+Full procedure: `mddocs/management/agentic/procedures/`
 
 ### Agent sync
 
@@ -333,7 +333,7 @@ mdbook serve mddocs/
 Key sections:
 
 - `mddocs/management/reference/adoption/` - getting started, repository structure, visual overview
-- `mddocs/reference.architecture/` - all runbooks and process docs
+- `mddocs/management/agentic/procedures/` - framework procedures and runbooks
 - `mddocs/faq/` - distilled Q&A from working sessions, each linked to its canonical source
 - `mddocs/adr/` - architecture decisions (ADR-0001 through ADR-0027)
 - `mddocs/examples/` - worked examples: ticket lifecycle, bench session, ADR process, release

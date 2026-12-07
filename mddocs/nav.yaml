@@ -19,13 +19,13 @@ nav:
       title: Visual Overview
     - path: management/reference/adoption/repository-structure.md
       title: Repository Structure
-    - path: reference.architecture/bootstrap-new-project.md
+    - path: management/reference/adoption/bootstrap-new-project.md
       title: Bootstrap New Project
-    - path: reference.architecture/adopt-project-context.md
+    - path: management/reference/adoption/adopt-project-context.md
       title: Adopt a Project Context
-    - path: reference.architecture/adopter-reconciliation.md
+    - path: management/reference/adoption/adopter-reconciliation.md
       title: Adopter Reconciliation
-    - path: reference.architecture/adopter-upgrade.md
+    - path: management/reference/adoption/adopter-upgrade.md
       title: Adopter Upgrade
     - path: configuration.md
       title: Configuration Reference
@@ -42,17 +42,10 @@ nav:
       title: Agent-Ops Surface (runbook)
     - path: management/architecture/system/AgenticCore-Spec.md
       title: AgenticCore Specification (pointer)
-    - path: reference.architecture/index.md
-      title: Architecture and bench reference
-      children:
-      - path: reference.architecture/agent-ops-adopter.md
-        title: Agent-Ops for Adopters (runbook)
-      - path: reference.architecture/provision-worker-bench.md
-        title: Provision Worker Bench
-      - path: reference.architecture/task-queue-operations.md
-        title: Task Queue Operations
-      - path: reference.architecture/bench-registry.md
-        title: Bench Registry
+    - path: management/architecture/system/provision-worker-bench.md
+      title: Provision Worker Bench
+    - path: management/architecture/system/bench-registry.md
+      title: Bench Registry
   - path: management/agentic/README.md
     title: Agentic
     children:
@@ -65,9 +58,11 @@ nav:
       children:
       - path: operations/index.md
         title: Operations Index
-      - path: reference.architecture/session-open-checklist.md
+      - path: management/agentic/procedures/task-queue-operations.md
+        title: Task Queue Operations
+      - path: management/agentic/procedures/session-open-checklist.md
         title: Session Open Checklist
-      - path: reference.architecture/session-close-checklist.md
+      - path: management/agentic/procedures/session-close-checklist.md
         title: Session Close Checklist
       - path: management/agentic/procedures/git-sync-runbook.md
         title: 'Procedure: git-sync - Git Workspace Sync'
@@ -256,7 +251,7 @@ nav:
   - path: management/tooling/README.md
     title: Tooling
     children:
-    - path: reference.architecture/tooling-contract.md
+    - path: management/tooling/tooling-contract.md
       title: Tooling Contract
     - path: management/tooling/mcp/README.md
       title: MCP Servers
@@ -265,7 +260,7 @@ nav:
         title: mcp-rag-docs
       - path: management/tooling/mcp/review-ledger/README.md
         title: review-ledger
-      - path: reference.architecture/configure-mcp.md
+      - path: management/tooling/mcp/configure-mcp.md
         title: Configure MCP Servers
       - path: scripts/mcp-tests/README.md
         title: MCP Tests
@@ -342,6 +337,8 @@ nav:
         title: Workspace Management
     - path: management/reference/adoption/orientation.md
       title: Getting Oriented
+    - path: management/reference/adoption/agent-ops-adopter.md
+      title: Agent-Ops for Adopters
     - path: management/reference/examples/index.md
       title: Examples
       children:

@@ -103,7 +103,7 @@ of `nav.yaml`, and regenerates `SUMMARY.md`. Dry-run first, then `--yes`.
 ## Reference
 
 - [`migrate-projects.py` (SH-0055)](../../../mddocs/scripts/migrate-projects.md)
-- [Adopt a Project Context](../../../mddocs/reference.architecture/adopt-project-context.md)
+- [Adopt a Project Context](../../../mddocs/management/reference/adoption/adopt-project-context.md)
 - [Projects Plane](../../../mddocs/projects/index.md) - context grammar + boundary
 - [ADR-0031](../../../mddocs/management/governance/decisions/adr-0031-project-contexts-ctx-identifiers.md)
 - [ADR-0033](../../../mddocs/management/governance/decisions/adr-0033-project-context-adoption-q5-seeding.md)

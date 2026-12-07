@@ -25,7 +25,7 @@ It is managed at three layers:
    - `.02`+ - worker benches (ephemeral, per-ticket)
 
 2. **Provenance** - durable, queryable per-bench state lives in
-   [`bench-registry.yaml`](../../../reference.architecture/bench-registry.md) (branch, task, pattern, `locked`
+   [`bench-registry.yaml`](../../architecture/system/bench-registry.md) (branch, task, pattern, `locked`
    flag, status). The disk-local `.bench/assignment.md` is regenerable and gitignored;
    it is *not* the durable record.
 
@@ -58,11 +58,11 @@ runbook step and requires explicit human authorization.
 
 - [Bench Model](../../architecture/bench/bench-model.md)
 - [Repository Structure](../adoption/repository-structure.md)
-- [Provision Worker Bench](../../../reference.architecture/provision-worker-bench.md)
-- [Bench Registry](../../../reference.architecture/bench-registry.md)
-- [Task Queue Operations](../../../reference.architecture/task-queue-operations.md)
-- [Session Open Checklist](../../../reference.architecture/session-open-checklist.md)
-- [Session Close Checklist](../../../reference.architecture/session-close-checklist.md)
+- [Provision Worker Bench](../../architecture/system/provision-worker-bench.md)
+- [Bench Registry](../../architecture/system/bench-registry.md)
+- [Task Queue Operations](../../agentic/procedures/task-queue-operations.md)
+- [Session Open Checklist](../../agentic/procedures/session-open-checklist.md)
+- [Session Close Checklist](../../agentic/procedures/session-close-checklist.md)
 - [git-sync Runbook](../../agentic/procedures/git-sync-runbook.md)
 - [Session Continuity Runbook](../../agentic/procedures/session-continuity.md)
 

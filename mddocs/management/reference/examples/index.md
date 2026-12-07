@@ -33,5 +33,5 @@ Each example follows the same structure:
 - **Key points** - what to take away
 
 Nothing here is normative. If your project does it differently and it works, that's fine.
-The reference architecture (`mddocs/reference.architecture/`) is where the prescriptive
-patterns live.
+The prescriptive patterns live across the management-plane homes
+(`mddocs/management/`).

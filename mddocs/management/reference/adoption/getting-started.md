@@ -77,7 +77,7 @@ full model.
 
 The full procedure - including prerequisites, the exact commands, validation steps,
 and a manual fallback - lives in
-[Bootstrap New Project](../../../reference.architecture/bootstrap-new-project.md). This
+[Bootstrap New Project](bootstrap-new-project.md). This
 section only helps you self-identify which of the two adoption flows applies to you
 before you go there.
 
@@ -98,12 +98,12 @@ customer repository is Flow B (re-home), even though the framework itself has ne
 touched that directory before.
 
 Once you know your flow, go to
-[Bootstrap New Project](../../../reference.architecture/bootstrap-new-project.md) for the
+[Bootstrap New Project](bootstrap-new-project.md) for the
 full procedure and run `mddocs/scripts/export-framework.sh` as documented there.
 
 **Upgrading later.** To move an already-adopted project to a newer harness version,
 do **not** re-run `export-framework.sh` in place. Use the
-[Adopter Upgrade Runbook](../../../reference.architecture/adopter-upgrade.md) - it starts
+[Adopter Upgrade Runbook](adopter-upgrade.md) - it starts
 with `mddocs/scripts/upgrade-check.sh`, which tells you whether the forward delta is
 a clean patch you can adopt, or whether you must re-export and carry your project
 plane (`mddocs/projects/`) over. Your project's ADRs are `<PROJECT> ADR-NNNN` in the

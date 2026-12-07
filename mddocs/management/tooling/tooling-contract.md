@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Tooling
+purpose: Tool/MCP adapter interface contract
+---
+
 # Tooling Contract
 
 **Status:** stable contract  

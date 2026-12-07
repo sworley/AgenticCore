@@ -54,7 +54,7 @@ Example:
   tool-adapter.sh --tool codex                                 # write a reference .codex/ adapter
   tool-adapter.sh --tool none                                  # BYO baseline (default)
 
-See mddocs/reference.architecture/tooling-contract.md for the tool-neutral contract.
+See mddocs/management/tooling/tooling-contract.md for the tool-neutral contract.
 EOF
 }
 
@@ -143,7 +143,7 @@ case "$TOOL" in
     log "  ./mddocs/scripts/setup/tool-adapter.sh --tool codex      # start-codex.sh + .codex/"
     log ""
     log "To connect any agent runtime, honor the Tooling Contract:"
-    log "  mddocs/reference.architecture/tooling-contract.md"
+    log "  mddocs/management/tooling/tooling-contract.md"
     ;;
 
   opencode)
@@ -180,7 +180,7 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! command -v opencode >/dev/null 2>&1; then
   echo "opencode is not installed. AgenticCore ships the config/adapters but not the runtime." >&2
   echo "Install an AgenticCore-compatible runtime (see the README requirements table and" >&2
-  echo "mddocs/reference.architecture/tooling-contract.md), or run the harness with your own tool." >&2
+  echo "mddocs/management/tooling/tooling-contract.md), or run the harness with your own tool." >&2
   exit 1
 fi
 exec opencode "$@"
@@ -252,7 +252,7 @@ Apply changes to `mcp/manifest.json` by re-running:
 ```
 
 Honor the permission surface documented in `PROCESS.md` and
-`mddocs/reference.architecture/tooling-contract.md`. See the Tooling Contract for
+`mddocs/management/tooling/tooling-contract.md`. See the Tooling Contract for
 the stable contract.
 EOF
       log "    wrote $CODEX_DIR/README.md"
@@ -281,7 +281,7 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! command -v codex >/dev/null 2>&1; then
   echo "codex is not installed. AgenticCore ships the config/adapters but not the runtime." >&2
   echo "Install an AgenticCore-compatible runtime (see the README requirements table and" >&2
-  echo "mddocs/reference.architecture/tooling-contract.md), or run the harness with your own tool." >&2
+  echo "mddocs/management/tooling/tooling-contract.md), or run the harness with your own tool." >&2
   exit 1
 fi
 exec codex "$@"

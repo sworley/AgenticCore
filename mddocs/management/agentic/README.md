@@ -20,7 +20,7 @@ are structural, so they live in the
 (`management/architecture/bench/` and `management/architecture/workflow/`). Each
 file here carries `primary: true` and is authoritative at this path.
 `onboarding/` was folded into `reference/adoption/` and retired;
-`reference.architecture/` remains in place pending its own fold.
+`reference.architecture/` was folded into its taxonomy homes and retired.
 
 ## Contents
 

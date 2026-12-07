@@ -73,7 +73,7 @@ Gates that require HIL:
 
 Every significant action produces a document:
 - Architectural decisions → ADR in `mddocs/adr/`
-- Operational procedures → Runbook in `mddocs/reference.architecture/`
+- Operational procedures → Runbook in `mddocs/management/agentic/procedures/`
 - Session memory → Session state file in `.core/work/`
 - Task tracking → Entry in `tasks.yaml`
 

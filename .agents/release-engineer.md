@@ -42,7 +42,7 @@ In both cases the HIL holds final approval authority.
 
 - Consolidate all ADRs, merged tickets, and commit history since the last release
   into structured release notes following
-  `mddocs/reference.architecture/release-notes-template.md`, under the release
+  `mddocs/management/delivery/release-notes-template.md`, under the release
   owner's direction and scope
 - Store release notes as `mddocs/management/delivery/releases/vX.Y.Z.md`
 - Release notes must capture:
@@ -115,7 +115,7 @@ Mark the previous release as `superseded` when a new release is published.
 - Any release automation scripts live in `mddocs/scripts/`
 - Scripts must be idempotent - safe to run multiple times without side effects
 - Scripts must not overwrite existing content without explicit read-then-confirm logic
-- Every script requires a companion runbook in `mddocs/reference.architecture/`
+- Every script requires a companion runbook in `mddocs/management/agentic/procedures/`
 - New scripts require: security-reviewer review → lead-engineer task → HIL approval
 
 ## Security Gate - Mandatory Before Every Release

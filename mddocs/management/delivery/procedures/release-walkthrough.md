@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Delivery
+purpose: Worked example of cutting a release through all HIL gates
+---
+
 # Example: Release Process
 
 **Scenario:** The team is ready to cut `v0.6.0` - the next AgenticCore release,
@@ -161,7 +171,7 @@ Release-engineer updates `README.md`:
 
 | Version | Date | Release Notes | Status |
 |---|---|---|---|
-| v0.6.0 | 2026-06-22 | [Release Notes](mddocs/management/delivery/releases/v0.6.0.md) | current |
+| v0.6.0 | 2026-06-22 | [Release Notes](../releases/v0.6.0.md) | current |
 ```
 
 Commits, baseline-steward confirms with HIL, pushes.

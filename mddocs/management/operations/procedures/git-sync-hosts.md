@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Operations
+purpose: Q&A on which git hosts git-sync supports
+---
+
 # FAQ: Which Git Hosts Does git-sync Support?
 
 **Question (2026-11-02 session):** "Which git hosts are supported by the workspace
@@ -10,15 +20,15 @@ group and mirrors the group's namespace structure. It works against **local GitH
 and **customer GitLab** instances (and any other Git host speaking the same API
 convention). The host/group is configured in
 `~/.config/git-sync/profiles` (see the
-[git-sync runbook](../management/agentic/procedures/git-sync-runbook.md)).
+[git-sync runbook](../../agentic/procedures/git-sync-runbook.md)).
 
 > **Naming note:** the tool is called `git-sync` (not `gl-sync`) because it is no
 > longer GitLab-specific - it supports both GitHub and GitLab.
 
 ## Canonical References
 
-- [Runbook: git-sync - Git Workspace Sync](../management/agentic/procedures/git-sync-runbook.md)
-- [git-sync.sh](../scripts/operations/git-sync.md)
+- [Runbook: git-sync - Git Workspace Sync](../../agentic/procedures/git-sync-runbook.md)
+- [git-sync.sh](../../../scripts/operations/git-sync.md)
 
 ## Provenance
 

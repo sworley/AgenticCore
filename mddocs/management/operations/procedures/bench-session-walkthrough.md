@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Operations
+purpose: Worked example of a complete worker-bench session
+---
+
 # Example: Bench Session Walkthrough
 
 **Scenario:** A release-engineer agent opens on bench `.02`, does a focused unit

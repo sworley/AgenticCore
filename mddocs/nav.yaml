@@ -114,6 +114,8 @@ nav:
       title: v0.7.0
     - path: management/delivery/releases/v0.6.0.md
       title: v0.6.0
+    - path: management/delivery/procedures/release-walkthrough.md
+      title: Release Process (Walkthrough)
   - path: management/assurance/reviews/ledger-runbook/index.md
     title: Assurance and Reviews
     children:
@@ -224,6 +226,10 @@ nav:
         title: 'ADR-0027: Authoring-Agent Execution Model'
       - path: adr/adr-0028-customer-plane-provisioning.md
         title: 'ADR-0028: Customer/Project Plane Provisioning'
+    - path: management/governance/procedures/ticket-lifecycle.md
+      title: Ticket Lifecycle (Walkthrough)
+    - path: management/governance/procedures/adr-walkthrough.md
+      title: ADR Decision Process (Walkthrough)
     - path: management/governance/exceptions/README.md
       title: Exceptions
       children:
@@ -242,6 +248,11 @@ nav:
       children:
       - path: management/security/guardrails/secret-management/secret-guard.md
         title: 'Runbook: secret-guard Hook'
+    - path: management/security/guardrails/web-access-restriction/index.md
+      title: Web Access Restriction
+      children:
+      - path: management/security/guardrails/web-access-restriction/web-access-guardrails.md
+        title: Web Access Guardrails
   - path: management/tooling/README.md
     title: Tooling
     children:
@@ -317,29 +328,28 @@ nav:
     children:
     - path: management/work/activities/ac-0013-taxonomy-reconciliation/index.md
       title: Taxonomy reconciliation
-  - path: faq/index.md
-    title: FAQ Index
+  - path: management/reference/index.md
+    title: Reference
     children:
-    - path: faq/workspace-management.md
-      title: How Is the Project Workspace Managed?
-    - path: faq/orientation.md
-      title: How Do I Quickly Get Oriented?
-    - path: faq/docs-build.md
-      title: How Do Diagrams Render and How Do I Build the Docs?
-    - path: faq/git-sync-hosts.md
-      title: Which Git Hosts Does git-sync Support?
-    - path: faq/web-access-guardrails.md
-      title: How Is Web Access Restricted?
-  - path: examples/index.md
-    title: Examples Index
+    - path: management/reference/q-and-a/index.md
+      title: Q&A
+    - path: management/reference/adoption/orientation.md
+      title: Getting Oriented
+    - path: management/reference/examples/index.md
+      title: Examples
+  - path: management/operations/index.md
+    title: Operations
     children:
-    - path: examples/ticket-lifecycle.md
-      title: Ticket Lifecycle
-    - path: examples/bench-session-walkthrough.md
-      title: Bench Session Walkthrough
-    - path: examples/adr-decision-process.md
-      title: ADR Decision Process
-    - path: examples/release-process.md
-      title: Release Process
+    - path: management/operations/procedures/README.md
+      title: Procedures
+      children:
+      - path: management/operations/procedures/docs-build.md
+        title: Build the Docs
+      - path: management/operations/procedures/git-sync-hosts.md
+        title: git-sync Hosts
+      - path: management/operations/procedures/workspace-management.md
+        title: Workspace Management
+      - path: management/operations/procedures/bench-session-walkthrough.md
+        title: Bench Session Walkthrough
 - path: projects/index.md
   title: Projects Plane

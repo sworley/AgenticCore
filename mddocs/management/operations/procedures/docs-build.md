@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Operations
+purpose: Q&A on rendering diagrams and building the docs
+---
+
 # FAQ: How Do Diagrams Render and How Do I Build the Docs?
 
 **Question (2026-11-02 session):** "Do the workflow diagrams actually render? How do
@@ -24,13 +34,13 @@ Validate internal links before committing docs:
 ./mddocs/scripts/check-links.sh
 ```
 
-See the [Set Up mddoc](../management/agentic/procedures/setup-mddoc.md) runbook and
-[check-links](../management/agentic/procedures/check-links-runbook.md) runbook for full detail.
+See the [Set Up mddoc](../../agentic/procedures/setup-mddoc.md) runbook and
+[check-links](../../agentic/procedures/check-links-runbook.md) runbook for full detail.
 
 ## Canonical References
 
-- [Set Up mddoc Local Documentation Site](../management/agentic/procedures/setup-mddoc.md)
-- [Runbook: check-links](../management/agentic/procedures/check-links-runbook.md)
+- [Set Up mddoc Local Documentation Site](../../agentic/procedures/setup-mddoc.md)
+- [Runbook: check-links](../../agentic/procedures/check-links-runbook.md)
 
 ## Provenance
 

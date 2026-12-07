@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Template for authoring a Q&A page
+---
+
 # FAQ: <Short Topic Title>
 
 **Question (<session>):** "<the question as raised in session>"

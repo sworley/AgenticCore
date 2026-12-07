@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Governance
+purpose: Worked example of writing an ADR from a real decision
+---
+
 # Example: ADR Decision Process
 
 **Scenario:** The team needs to decide whether to add an MCP RAG server for

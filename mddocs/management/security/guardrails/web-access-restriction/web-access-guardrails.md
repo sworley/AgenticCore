@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Security
+purpose: Guardrail Q&A on how web access is restricted
+---
+
 # FAQ: How Is Web Access Restricted?
 
 **Question (2026-11-02 session):** "What guardrails are in place for restricting web
@@ -30,8 +40,8 @@ per-session decision.
 
 ## Canonical References
 
-- [ADR-0006: External Content Gate Scope](../adr/adr-0006-external-content-gate-scope.md)
-- [Session Open Checklist](../reference.architecture/session-open-checklist.md)
+- [ADR-0006: External Content Gate Scope](../../../../adr/adr-0006-external-content-gate-scope.md)
+- [Session Open Checklist](../../../../reference.architecture/session-open-checklist.md)
 
 ## Provenance
 

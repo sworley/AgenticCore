@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Governance
+purpose: Worked example of a task from backlog entry to merged
+---
+
 # Example: Ticket Lifecycle
 
 **Scenario:** Adding a Git CI pipeline for mdBook Pages publication (task TC-002).

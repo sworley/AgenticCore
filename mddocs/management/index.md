@@ -26,6 +26,8 @@ purpose: Harness management plane
 | [Audits](audits/README.md) · [Evidence](audits/evidence/README.md) | Gate-output provenance, audits, evidence | ✓ |
 | [Security](security/guardrails/credential-identity/index.md) · [Secret](security/guardrails/secret-management/index.md) | Trust boundaries, guardrails, access | ✓ |
 | [Tooling](tooling/README.md) · [MCP](tooling/mcp/README.md) | Reusable framework tooling, schemas, assets, MCP servers | ✓ |
+| [Operations](operations/index.md) | Operational procedures and how-to Q&A | ✓ |
+| [Reference](reference/index.md) | Reference Q&A and worked examples | ✓ |
 | [Work](work/activities/ac-0013-taxonomy-reconciliation/index.md) | Time-bounded harness improvement work | ✓ |
 
 ## Rules

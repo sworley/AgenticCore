@@ -15,7 +15,7 @@ canonical source - not the thing the harness depends on.
 | Lead-engineer persona | repo-root `AGENT.md` | session-open/close checklists, standing rules |
 | Process / governance | `PROCESS.md`, `.core/invariants.md` | HIL gates, no self-approval, roles |
 | Task queue | `tasks.yaml` | `.01` is the sole writer |
-| Bench model | `mddocs/onboarding/bench-model.md` | `.00` HIL, `.01` lead-engineer, `.02`+ workers |
+| Bench model | `mddocs/management/architecture/bench/bench-model.md` | `.00` HIL, `.01` lead-engineer, `.02`+ workers |
 | Canonical agents | `.agents/*.md` + `.agents/_meta.yaml` | bodies are tool-agnostic; frontmatter is per-tool |
 | Canonical skills | `.agents/skills/` | `SKILL.md` per skill (Agent Skills standard); read directly by opencode and codex - no per-tool adapter |
 | Documentation / MCP | `mddocs/`, `mddocs/mcp/`, `mcp/` | docs via mdBook; services via MCP |
@@ -100,5 +100,5 @@ are shared.
 Design rule: if you must change the **harness** to support a tool, the contract
 is leaking - push that concern into the adapter instead.
 
-See also: `mddocs/onboarding/bench-model.md`,
+See also: `mddocs/management/architecture/bench/bench-model.md`,
 `mddocs/operations/runbooks/configure-agents.md`.

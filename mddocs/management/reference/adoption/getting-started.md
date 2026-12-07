@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Adopter-facing setup and routing guide: adopt vs contribute
+---
+
 # Getting Started
 
 This guide starts with one question, because the two answers lead to completely
@@ -33,8 +43,8 @@ consuming a release to build something else, you are adopting.
 ## Set Your Models
 
 The agent definitions and `opencode.json` use **placeholder model IDs**
-(`provider/model-*`) per [ADR-0020](../adr/adr-0020-default-model-selection.md) and
-[ADR-0021](../adr/adr-0021-per-agent-model-tiering.md). Set your real models before
+(`provider/model-*`) per [ADR-0020](../../../adr/adr-0020-default-model-selection.md) and
+[ADR-0021](../../../adr/adr-0021-per-agent-model-tiering.md). Set your real models before
 running the agent team:
 
 - **Default model** - in `opencode.json`, set `"model"` to your provider/model.
@@ -44,13 +54,13 @@ running the agent team:
 - **Per-agent tiers** - specialists reference a neutral tier (`reasoning` for
   high-depth, `general` for balanced, `mechanical` for checklist work). Replace the
   placeholder IDs with your own provider/models to match the ADR-0021 tiering, as
-  documented in the [Agent Roster](../management/agentic/roster/agent-roster.md).
+  documented in the [Agent Roster](../../../management/agentic/roster/agent-roster.md).
 - **Model profile** - `profiles.yaml` ships `openai-fast`, `openai-medium` (default),
   `openai-reasoning`, and `bedrock-claude`. Pick one at adoption
   (`adopt.sh --profile <name>`) or later via `profiles.yaml` `default_profile` / a
   per-agent `profile:`.
 
-List available models with `opencode models [provider]`. The [Agent Roster](../management/agentic/roster/agent-roster.md)
+List available models with `opencode models [provider]`. The [Agent Roster](../../../management/agentic/roster/agent-roster.md)
 is built from `.agents/_meta.yaml`, the single source of truth for these tiers.
 
 ---
@@ -62,12 +72,12 @@ script, `export-framework.sh`, that exports a versioned release into your target
 directory and **severs** any connection back to the framework's git history -
 your resulting project has no framework remote, no upstream reference, and no
 framework commit history reachable from it. See
-[ADR-0015](../adr/adr-0015-framework-distribution-adoption-model.md) D-1/D-3 for the
+[ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-1/D-3 for the
 full model.
 
 The full procedure - including prerequisites, the exact commands, validation steps,
 and a manual fallback - lives in
-[Bootstrap New Project](../reference.architecture/bootstrap-new-project.md). This
+[Bootstrap New Project](../../../reference.architecture/bootstrap-new-project.md). This
 section only helps you self-identify which of the two adoption flows applies to you
 before you go there.
 
@@ -88,12 +98,12 @@ customer repository is Flow B (re-home), even though the framework itself has ne
 touched that directory before.
 
 Once you know your flow, go to
-[Bootstrap New Project](../reference.architecture/bootstrap-new-project.md) for the
+[Bootstrap New Project](../../../reference.architecture/bootstrap-new-project.md) for the
 full procedure and run `mddocs/scripts/export-framework.sh` as documented there.
 
 **Upgrading later.** To move an already-adopted project to a newer harness version,
 do **not** re-run `export-framework.sh` in place. Use the
-[Adopter Upgrade Runbook](../reference.architecture/adopter-upgrade.md) - it starts
+[Adopter Upgrade Runbook](../../../reference.architecture/adopter-upgrade.md) - it starts
 with `mddocs/scripts/upgrade-check.sh`, which tells you whether the forward delta is
 a clean patch you can adopt, or whether you must re-export and carry your project
 plane (`mddocs/projects/`) over. Your project's ADRs are `<PROJECT> ADR-NNNN` in the
@@ -118,12 +128,12 @@ If you are new to the framework, read this before you clone anything.
   `main` is gated server-side to the Maintainer role - a newcomer's clone cannot push
   or merge to `main` regardless of local Git configuration.
 - **How you contribute:** at the Developer role (or below), you work through the
-  normal [PROCESS.md](../../PROCESS.md) task/branch/review flow - branch from `dev`,
+  normal [PROCESS.md](../../../../PROCESS.md) task/branch/review flow - branch from `dev`,
   open a merge request, pass the review gates, and land on `dev`. You never target
   `main` directly; `dev` → `main` happens only at a release cutover with explicit HIL
   acceptance.
 - **Full model:** see
-  [ADR-0025](../adr/adr-0025-framework-write-protection-model.md) for the complete
+  [ADR-0025](../../../adr/adr-0025-framework-write-protection-model.md) for the complete
   layered write-protection decision - adoption posture, server-side branch
   protection, and role-management guardrails.
 
@@ -251,5 +261,5 @@ The lead-engineer agent will:
 
 - [Visual Overview](visual-overview.md) - the system at a glance
 - [Repository Structure](repository-structure.md) - understand the layout
-- [Agentic Workflow Overview](../management/architecture/workflow/agentic-workflow-overview.md) - understand how work flows
-- [Bench Model](../management/architecture/bench/bench-model.md) - understand the namespace hierarchy
+- [Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md) - understand how work flows
+- [Bench Model](../../../management/architecture/bench/bench-model.md) - understand the namespace hierarchy

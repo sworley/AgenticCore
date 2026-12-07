@@ -86,7 +86,7 @@ the append-only/merge-only `main` model.
 
 1. Read `mddocs/AGENTICCORE_SPEC.md` (the authoritative definition) and
    `.core/invariants.md` (absolute prohibitions).
-2. Read `mddocs/onboarding/getting-started.md`.
+2. Read `mddocs/management/reference/adoption/getting-started.md`.
 3. Provision a worker bench for your change (see
    `mddocs/reference.architecture/provision-worker-bench.md`).
 4. Write your change on a branch.

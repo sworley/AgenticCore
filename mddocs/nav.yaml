@@ -12,12 +12,12 @@ nav:
 - path: management/index.md
   title: Management Plane
   children:
-  - path: onboarding/getting-started.md
+  - path: management/reference/adoption/getting-started.md
     title: Getting Started
     children:
-    - path: onboarding/visual-overview.md
+    - path: management/reference/adoption/visual-overview.md
       title: Visual Overview
-    - path: onboarding/repository-structure.md
+    - path: management/reference/adoption/repository-structure.md
       title: Repository Structure
     - path: reference.architecture/bootstrap-new-project.md
       title: Bootstrap New Project

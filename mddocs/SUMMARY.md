@@ -8,9 +8,9 @@
 # Documentation Planes
 
 - [Management Plane](management/index.md)
-  - [Getting Started](onboarding/getting-started.md)
-    - [Visual Overview](onboarding/visual-overview.md)
-    - [Repository Structure](onboarding/repository-structure.md)
+  - [Getting Started](management/reference/adoption/getting-started.md)
+    - [Visual Overview](management/reference/adoption/visual-overview.md)
+    - [Repository Structure](management/reference/adoption/repository-structure.md)
     - [Bootstrap New Project](reference.architecture/bootstrap-new-project.md)
     - [Adopt a Project Context](reference.architecture/adopt-project-context.md)
     - [Adopter Reconciliation](reference.architecture/adopter-reconciliation.md)

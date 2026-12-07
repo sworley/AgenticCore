@@ -11,9 +11,9 @@ for developers, DevOps engineers, and SREs building AI-assisted workflows.
 - **Working on the framework itself?** → [Contributing / Extending](#contributing--extending-maintainer)
 
 Want a visual map of the whole system first? Start with the
-[`mddocs/onboarding/visual-overview.md`](mddocs/onboarding/visual-overview.md)
+[`mddocs/management/reference/adoption/visual-overview.md`](mddocs/management/reference/adoption/visual-overview.md)
 - benches, personas, workflows, and the agent roster at a glance. The full guide
-lives in the docs: [`mddocs/onboarding/getting-started.md`](mddocs/onboarding/getting-started.md).
+lives in the docs: [`mddocs/management/reference/adoption/getting-started.md`](mddocs/management/reference/adoption/getting-started.md).
 
 ---
 
@@ -192,7 +192,7 @@ mkdir -p ./my-project
 > Your agent runtime (OpenCode/AI toolchain) recognizes the `.01` namespace and operates
 > as `lead-engineer` within it (`.00` = HIL, `.02`+ = workers). Tooling such as
 > `git-sync.sh` also derives your project/group name by stripping this suffix. See the
-> [Bench Model](mddocs/onboarding/bench-model.md) for the full namespace hierarchy.
+> [Bench Model](mddocs/management/architecture/bench/bench-model.md) for the full namespace hierarchy.
 >
 > The **slug** (below) is your project identity and does **not** carry the suffix -
 > only the directory does. The `.01` layer suffix is appended automatically at adoption
@@ -254,7 +254,7 @@ fallback - lives in
 
 ### Full onboarding guide
 
-Start at `mddocs/onboarding/getting-started.md` - it identifies you as an adopter
+Start at `mddocs/management/reference/adoption/getting-started.md` - it identifies you as an adopter
 vs. contributor and routes accordingly.
 
 ---
@@ -262,7 +262,7 @@ vs. contributor and routes accordingly.
 ## Contributing / Extending (Maintainer)
 
 Contributing to the framework itself starts with cloning this repository - see
-[Getting Started § Contributing to the Framework](mddocs/onboarding/getting-started.md#contributing-to-the-framework)
+[Getting Started § Contributing to the Framework](mddocs/management/reference/adoption/getting-started.md#contributing-to-the-framework)
 for the full clone-and-setup procedure. The rest of this section covers layout and
 workflow once your environment is set up.
 
@@ -275,7 +275,7 @@ workflow once your environment is set up.
 .core/work/            Session state and relay notes
 mddocs/           mdBook source - all documentation lives here
   adr/            Architecture Decision Records
-  onboarding/     Getting started guides
+  management/reference/adoption/  Adoption & onboarding guides
   reference.architecture/  Runbooks and process docs
   examples/       Worked examples
   release-notes/  Per-release frozen release notes
@@ -332,7 +332,7 @@ mdbook serve mddocs/
 
 Key sections:
 
-- `mddocs/onboarding/` - visual overview, agent roster, getting started, repo structure, bench model
+- `mddocs/management/reference/adoption/` - getting started, repository structure, visual overview
 - `mddocs/reference.architecture/` - all runbooks and process docs
 - `mddocs/faq/` - distilled Q&A from working sessions, each linked to its canonical source
 - `mddocs/adr/` - architecture decisions (ADR-0001 through ADR-0027)

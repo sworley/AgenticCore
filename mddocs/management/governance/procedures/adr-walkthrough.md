@@ -36,7 +36,7 @@ Docs-engineer opens `mddocs/adr/adr-0000-template.md`, creates `adr-0028-mcp-rag
 Researches context by reading:
 ```
 Read: mddocs/adr/index.md                    → check next ADR number
-Read: mddocs/onboarding/agentic-workflow-overview.md  → understand current agent access patterns
+Read: mddocs/management/architecture/workflow/agentic-workflow-overview.md  → understand current agent access patterns
 Read: opencode.json                          → check current MCP config
 ```
 

@@ -1,9 +1,19 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Single-page visual map of bench hierarchy, personas, workflows, agent roster
+---
+
 # Visual Overview
 
 A single-page map of how AgenticCore works: the bench hierarchy, how personas map
 to workbenches, the workflow lifecycle, and the agent roster. Use this as your
 orientation before diving into [Getting Started](getting-started.md) or the
-[Agentic Workflow Overview](../management/architecture/workflow/agentic-workflow-overview.md).
+[Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md).
 
 ---
 
@@ -61,7 +71,7 @@ flowchart LR
 | `.01` | Management repo | `lead-engineer` (whole-space owner) | Git-initialized; owns task queue, remote, bench lifecycle | Long-living, never torn down |
 | `.02`+ | Management/framework workbenches (Pattern A) | `lead-engineer` (agentic team lead) | Git worktrees provisioned by `.01` | Ephemeral; torn down after HIL auth |
 
-See [Bench Model](../management/architecture/bench/bench-model.md) for the canonical detail.
+See [Bench Model](../../../management/architecture/bench/bench-model.md) for the canonical detail.
 
 ---
 
@@ -93,7 +103,7 @@ repos are cloned there and gitignored by `.01`, so fresh `.02+` worktrees (Patte
 carry only management/framework content. Work intentionally left out of the customer
 repo is captured on `.01` management branches for review/test/merge. Everything is
 managed officially via `.01` (HIL request & approval). See
-[ADR-0028](../adr/adr-0028-customer-plane-provisioning.md).
+[ADR-0028](../../../adr/adr-0028-customer-plane-provisioning.md).
 
 ---
 
@@ -124,8 +134,8 @@ Key HIL gates:
 - **Teardown** - a worker bench is removed only with HIL authorization.
 - Any stage can be `cancelled`; `ready` and `accepted` are user-only transitions.
 
-See [Task Queue Operations](../reference.architecture/task-queue-operations.md) and
-[Session Open Checklist](../reference.architecture/session-open-checklist.md).
+See [Task Queue Operations](../../../reference.architecture/task-queue-operations.md) and
+[Session Open Checklist](../../../reference.architecture/session-open-checklist.md).
 
 ---
 
@@ -155,14 +165,14 @@ the `.00` customer/HIL plane (Pattern W `attendant` + Pattern H `hil-assistant`)
 | `ux-engineer` | subagent | subagent | lead-engineer | UI/UX, information architecture, DX |
 
 Full roster with model tiers and permission posture:
-[Agent Roster](../management/agentic/roster/agent-roster.md).
+[Agent Roster](../../../management/agentic/roster/agent-roster.md).
 
 ---
 
 ## Related
 
-- [Agent Roster](../management/agentic/roster/agent-roster.md)
+- [Agent Roster](../../../management/agentic/roster/agent-roster.md)
 - [Getting Started](getting-started.md)
-- [Agentic Workflow Overview](../management/architecture/workflow/agentic-workflow-overview.md)
-- [Bench Model](../management/architecture/bench/bench-model.md)
+- [Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md)
+- [Bench Model](../../../management/architecture/bench/bench-model.md)
 - [Repository Structure](repository-structure.md)

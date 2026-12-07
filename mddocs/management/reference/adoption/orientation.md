@@ -16,11 +16,11 @@ documentation?"
 
 ## Answer
 
-Yes. Start with the [Visual Overview](../../../onboarding/visual-overview.md) - a
+Yes. Start with the [Visual Overview](visual-overview.md) - a
 single-page map of the bench hierarchy, personas, workflows, and agent roster. From
 there:
 
-1. [Getting Started](../../../onboarding/getting-started.md) routes you to **adopter** vs.
+1. [Getting Started](getting-started.md) routes you to **adopter** vs.
    **contributor**.
 2. The project **[README](../../../../README.md)** covers the adopter Quick Start
    (`adopt.sh`/`export-framework.sh`) and the maintainer workflow.
@@ -31,9 +31,9 @@ doc - the FAQ answers link back to those rather than restating them.
 
 ## Canonical References
 
-- [Visual Overview](../../../onboarding/visual-overview.md)
-- [Getting Started](../../../onboarding/getting-started.md)
-- [Repository Structure](../../../onboarding/repository-structure.md)
+- [Visual Overview](visual-overview.md)
+- [Getting Started](getting-started.md)
+- [Repository Structure](repository-structure.md)
 - [README](../../../../README.md)
 
 ## Provenance

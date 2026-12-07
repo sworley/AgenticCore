@@ -1,3 +1,13 @@
+---
+document_type: reference
+status: active
+lifecycle: active
+primary: true
+domain: Management
+category: Reference
+purpose: Annotated repository layout and directory reference
+---
+
 # Repository Structure
 
 ```
@@ -49,9 +59,9 @@ AgenticCore/
 │   ├── mermaid.min.js               Mermaid diagram support
 │   ├── mermaid-init.js
 │   ├── adr/                         Architectural Decision Records
-│   ├── reference.architecture/      Runbooks and implementation guides
-│   ├── onboarding/                  Getting started documentation
-│   └── operations/runbooks/         Operational procedures
+│   ├── reference.architecture/      Runbooks and implementation guides (transitional)
+│   ├── management/                  Primary taxonomy home (adoption, reference, procedures)
+│   └── operations/runbooks/         Operational procedures (transitional stubs)
 │
 ├── _config/                         Tracked AGENT.md recovery archive
 │   ├── README.md

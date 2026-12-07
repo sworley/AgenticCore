@@ -38,6 +38,6 @@ deep-merges it over the committed `opencode.json`:
 
 ## Related
 
-- [Getting Started](../../onboarding/getting-started.md)
+- [Getting Started](../../management/reference/adoption/getting-started.md)
 - [Configuration Reference](../../configuration.md)
 - [Bootstrap New Project](../../reference.architecture/bootstrap-new-project.md)

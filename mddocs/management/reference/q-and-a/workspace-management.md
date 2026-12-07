@@ -57,7 +57,7 @@ runbook step and requires explicit human authorization.
 ## Canonical References
 
 - [Bench Model](../../architecture/bench/bench-model.md)
-- [Repository Structure](../../../onboarding/repository-structure.md)
+- [Repository Structure](../adoption/repository-structure.md)
 - [Provision Worker Bench](../../../reference.architecture/provision-worker-bench.md)
 - [Bench Registry](../../../reference.architecture/bench-registry.md)
 - [Task Queue Operations](../../../reference.architecture/task-queue-operations.md)

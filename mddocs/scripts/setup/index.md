@@ -39,4 +39,4 @@ opencode reads the committed `opencode.json` directly, so no machine-local
 generation step is required. For machine-specific overrides, use the gitignored
 `opencode.json.local`.
 
-- [Getting Started](../../onboarding/getting-started.md) - full onboarding procedure for new users
+- [Getting Started](../../management/reference/adoption/getting-started.md) - full onboarding procedure for new users

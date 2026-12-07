@@ -157,6 +157,8 @@ nav:
         title: 'ADR-0041: AWS-Architect Role in the Agentic Operations Framework'
       - path: management/governance/decisions/adr-0042-plane-separation-trust-boundary-content-privacy.md
         title: 'ADR-0042: Plane Separation and Trust-Boundary Content Privacy'
+      - path: management/governance/decisions/knowledge-map.md
+        title: Knowledge Map (derived)
     - path: adr/index.md
       title: ADR Index (historical)
       children:

@@ -270,6 +270,16 @@ CATEGORY_VOCAB = {
     "Tooling", "Work",
 }
 
+# First-level `management/` homes sanctioned by ADR-0029 (the backbone). A new
+# management home must be added to BOTH ADR-0029 and this set before it may host
+# docs; otherwise it is an off-backbone home created off a ticket or idle drift.
+# This is the decision-authority gate (authority > ticket): a ticket cannot
+# silently create a home the backbone does not sanction.
+SANCTIONED_MGMT_HOMES = {
+    "agentic", "architecture", "assurance", "audits", "delivery",
+    "governance", "reference", "security", "tooling", "work",
+}
+
 
 def parse_vocabulary_table():
     """Parse the governed `document_type` vocabulary from metadata-standard section 5.
@@ -340,6 +350,44 @@ def check_category_vocab():
             drift.append(
                 f"[CATEGORY] {path} uses category '{cat}' which is not in the "
                 f"governed category vocabulary ({len(CATEGORY_VOCAB)} allowed)"
+            )
+    return drift
+
+
+def scan_mgmt_home_names():
+    """Collect first-level directory names under `management/` that host docs.
+
+    A home hosts docs if it (recursively) contains at least one `.md` file.
+    Excludes the generated `book/` output and Python caches."""
+    mgmt = MDDOCS / "management"
+    names = set()
+    if not mgmt.is_dir():
+        return names
+    for child in sorted(mgmt.iterdir()):
+        if not child.is_dir():
+            continue
+        if child.name in ("book", "__pycache__"):
+            continue
+        if any(p.suffix == ".md" for p in child.rglob("*.md")):
+            names.add(child.name)
+    return names
+
+
+def check_mgmt_homes_authorized():
+    """Blocking: every management home that hosts docs must be ADR-0029-sanctioned.
+
+    This is the decision-authority gate. It catches a new home (for example
+    `management/operations/`) created off a ticket or by drift that the backbone
+    does not sanction, so a ticket cannot silently override an ADR. To add a new
+    sanction, record the home in ADR-0029 AND add it to SANCTIONED_MGMT_HOMES
+    before it may host docs."""
+    drift = []
+    for name in sorted(scan_mgmt_home_names()):
+        if name not in SANCTIONED_MGMT_HOMES:
+            drift.append(
+                f"[HOME-AUTHORITY] management/{name}/ hosts docs but is not a "
+                f"sanctioned ADR-0029 home ({len(SANCTIONED_MGMT_HOMES)} sanctioned). "
+                f"Add it to ADR-0029 (or fold its content) before it may host docs."
             )
     return drift
 
@@ -783,6 +831,7 @@ def main():
 
     # --- Home / category integrity (blocking) ---
     drift.extend(check_home_category_integrity())
+    drift.extend(check_mgmt_homes_authorized())
 
     # --- Redirect-stub contract (blocking) ---
     drift.extend(check_redirect_contract())

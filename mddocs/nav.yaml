@@ -333,23 +333,19 @@ nav:
     children:
     - path: management/reference/q-and-a/index.md
       title: Q&A
+      children:
+      - path: management/reference/q-and-a/docs-build.md
+        title: Build the Docs
+      - path: management/reference/q-and-a/git-sync-hosts.md
+        title: git-sync Hosts
+      - path: management/reference/q-and-a/workspace-management.md
+        title: Workspace Management
     - path: management/reference/adoption/orientation.md
       title: Getting Oriented
     - path: management/reference/examples/index.md
       title: Examples
-  - path: management/operations/index.md
-    title: Operations
-    children:
-    - path: management/operations/procedures/README.md
-      title: Procedures
       children:
-      - path: management/operations/procedures/docs-build.md
-        title: Build the Docs
-      - path: management/operations/procedures/git-sync-hosts.md
-        title: git-sync Hosts
-      - path: management/operations/procedures/workspace-management.md
-        title: Workspace Management
-      - path: management/operations/procedures/bench-session-walkthrough.md
+      - path: management/reference/examples/bench-session-walkthrough.md
         title: Bench Session Walkthrough
 - path: projects/index.md
   title: Projects Plane

@@ -4,7 +4,7 @@ status: active
 lifecycle: active
 primary: true
 domain: Management
-category: Operations
+category: Reference
 purpose: Worked example of a complete worker-bench session
 ---
 

@@ -6,7 +6,7 @@ category: Governance
 
 **Date:** 2026-11-12
 **Adopted:** 2026-11-12
-**Revised:** 2026-11-21 (additive revision: physical conformance layer); 2026-11-23 (artifact-class split, item #1)
+**Revised:** 2026-11-21 (additive revision: physical conformance layer); 2026-11-23 (artifact-class split, item #1); 2026-12-07 (reference home + procedure/skill/runbook model re-parent)
 **Status:** accepted
 **Supersedes:** - (additive revision only; this ADR is not superseded and does not supersede)
 **Superseded by:** -
@@ -58,8 +58,31 @@ Adopt the following management homes as first-class, contract-backed, populated 
 - `audits/` with `audits/evidence/`. Gate outputs produced by the harness (reconcile-metadata-registry, check-links, mdbook build, coverage) as managed, provenance-carrying evidence bundles.
 - `governance/exceptions/`. Waivers (`WAV-XXXX`) and the waiver log, governed by the ADR-0032 contract.
 - `tooling/mcp/`. MCP documentation home under the tooling category, one section per MCP server (`tooling/mcp/<mcp-name>/`, e.g. `mcp-rag-docs/`, `review-ledger/`) so each is identifiable by purpose. Native runtime code (`server.py`, and `mcp/review-ledger/` at the harness root) stays in place as an established runtime anchor and is referenced, not moved.
+- `reference/`. Reference and adoption content not tied to one executable:
+  `reference/adoption/` for adopter-facing orientation and adoption guidance
+  (getting-started, repository-structure, bootstrap, adopter-reconciliation);
+  `reference/q-and-a/` and `reference/examples/` as format buckets for recurring
+  Q&A and worked examples. `document_type: reference`; `category: Reference`.
 
 **No operational runbook home in the management plane (item #1).** Agentic procedures are deterministic, script/gate-backed harness machinery and live in `agentic/procedures/`; operational runbooks are a project-plane artifact (`projects/<context>/runbooks/<runbook-id>/`, human-facing manual-parity). `management/runbooks/` dissolves; the former residents re-parent to `agentic/procedures/`.
+
+**Procedure vs skill vs runbook (re-parent, 2026-12-07).** Three distinct
+artefact classes shape the management plane:
+- **Procedure** (`document_type: procedure`) - deterministic, script/gate-backed
+  harness machinery the harness executes. Home: `agentic/procedures/`.
+- **Skill** - the tool-neutral reusable "how" of a task, shared across roles
+  *and* tools, carried in `.agents/skills/<id>/SKILL.md` (framework skills use
+  the `ac-` prefix). A skill pairs with a management-plane procedure: the
+  procedure does the deterministic execution, the skill carries the reusable
+  instruction bundle. Skills are the instructional face of a procedural task, not
+  a separate home category; they are not runbooks.
+- **Runbook** (`document_type: runbook`) - a separate, project-plane artefact:
+  human-facing manual-parity for adopted work
+  (`projects/<context>/runbooks/<runbook-id>/`). Neither a procedure nor a skill.
+
+There is no `operations/` management home. Procedure-shaped management content
+re-parents to `agentic/procedures/`; reference/Q&A/how-to content re-parents to
+`reference/`.
 
 Existing homes remain and are retained as-is: `governance/decisions/`, `security/guardrails/`, `assurance/reviews/`, `tooling/`, `work/activities/`.
 

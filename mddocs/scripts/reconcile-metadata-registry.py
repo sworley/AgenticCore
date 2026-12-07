@@ -257,6 +257,19 @@ VOCAB_SECTION_RE = re.compile(r"^## 5\.")
 VOCAB_ROW_RE = re.compile(r"^\|\s*`([a-z][a-z0-9_-]*)`\s*\|")
 HOME_INDEX_NAMES = ("README.md", "index.md")
 
+# Sanctioned `category` values, single source of truth in metadata-standard
+# section 2. Taxonomy self-policing: a `category` outside this set is surfaced as
+# blocking drift so a new home (or a typo) cannot silently fall outside the
+# backbone. Note: `category` is a classification value; it is not required to
+# correspond one-to-one to a management home directory (e.g. `Operations` is a
+# valid category for script metadata even though there is no management/operations
+# home).
+CATEGORY_VOCAB = {
+    "Adoption", "Agentic", "Architecture", "Assurance", "Audits", "Delivery",
+    "Governance", "Operations", "Reference", "Security", "Testing",
+    "Tooling", "Work",
+}
+
 
 def parse_vocabulary_table():
     """Parse the governed `document_type` vocabulary from metadata-standard section 5.
@@ -298,6 +311,37 @@ def scan_document_types():
         meta = parse_meta(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("document_type", "")).strip()))
     return recs
+
+
+def scan_categories():
+    """Collect (rel path, category) for every `.md` front-matter and `.meta.yaml`
+    companion under `mddocs/`, excluding the generated `book/` output."""
+    recs = []
+    for f in sorted(MDDOCS.rglob("*.md")):
+        if "book" in f.parts:
+            continue
+        meta = parse_frontmatter(f)
+        recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
+    for f in sorted(MDDOCS.rglob("*.meta.yaml")):
+        if "book" in f.parts:
+            continue
+        meta = parse_meta(f)
+        recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
+    return recs
+
+
+def check_category_vocab():
+    """Blocking: any PRESENT `.md` / `.meta.yaml` `category` must be a member of
+    the sanctioned CATEGORY_VOCAB. Docs without a `category` are not flagged
+    here; this catches invalid/typo/off-backbone values, not missing ones."""
+    drift = []
+    for path, cat in scan_categories():
+        if cat and cat not in CATEGORY_VOCAB:
+            drift.append(
+                f"[CATEGORY] {path} uses category '{cat}' which is not in the "
+                f"governed category vocabulary ({len(CATEGORY_VOCAB)} allowed)"
+            )
+    return drift
 
 
 def collect_category_homes():
@@ -729,6 +773,13 @@ def main():
                 f"[DOCUMENT_TYPE] {path} uses document_type '{dt}' which is not in the "
                 f"section 5 governed vocabulary (+{len(vocab)} allowed)"
             )
+
+    # --- category vocabulary conformance (blocking) ---
+    # Any PRESENT `.md` / `.meta.yaml` `category` must be a member of the
+    # sanctioned CATEGORY_VOCAB (metadata-standard section 2). This is the
+    # taxonomy self-policing gate: a new home or a typo'd category cannot fall
+    # outside the backbone without a blocking drift.
+    drift.extend(check_category_vocab())
 
     # --- Home / category integrity (blocking) ---
     drift.extend(check_home_category_integrity())

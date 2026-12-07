@@ -4,7 +4,7 @@ status: active
 lifecycle: active
 primary: true
 domain: Management
-category: Operations
+category: Reference
 purpose: Q&A on rendering diagrams and building the docs
 ---
 

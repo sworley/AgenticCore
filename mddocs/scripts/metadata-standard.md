@@ -64,7 +64,7 @@ same field contract as frontmatter. The companion is clean single-document YAML
 | `status` | yes | `active` \| `template` \| `superseded` \| `retired` |
 | `lifecycle` | yes | `active` \| `template` \| `shared` \| `activity-scoped` \| `superseded` \| `retired` |
 | `domain` | yes | `Management` \| `Projects/<context>` |
-| `category` | yes | `Operations` \| `Security` \| `Agentic` \| `Architecture` \| `Adoption` \| `Governance` \| `Testing` |
+| `category` | yes | `Adoption` \| `Agentic` \| `Architecture` \| `Assurance` \| `Audits` \| `Delivery` \| `Governance` \| `Operations` \| `Reference` \| `Security` \| `Testing` \| `Tooling` \| `Work` |
 | `process` | yes | workflow slug it participates in |
 | `owner` | yes | agent role from `.agents/_meta.yaml` |
 | `allowed_in_adopter_repos` | yes | `true` \| `false` (default `false`) |

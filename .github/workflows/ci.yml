@@ -35,6 +35,9 @@ jobs:
       - name: OpenCode snapshots-disabled guard
         run: ./mddocs/scripts/check-opencode-snapshots.sh
 
+      - name: Install uv (for dependency CVE scan)
+        run: python3 -m pip install --quiet "uv==0.13.13"
+
       - name: Harness-only CVE scan (pip-audit over the framework dependency set)
         run: ./mddocs/scripts/check-cve.sh --check
 

@@ -43,6 +43,12 @@ if [[ ! -f "$REQUIREMENTS" ]]; then
   exit 1
 fi
 
+if ! command -v uv >/dev/null 2>&1; then
+  echo "check-cve: 'uv' is required to run the CVE scan (pip-audit is provisioned via 'uv run --with pip-audit')." >&2
+  echo "  Install uv (https://docs.astral.sh/uv/getting-started/installation/) or ensure it is on PATH in CI." >&2
+  exit 1
+fi
+
 # Harness-only scope. The audit always targets $REQUIREMENTS (repo-root
 # requirements.txt). To keep this scoped to the framework/harness, we assert the
 # adopter lock surface exists separately and is never passed to pip-audit here;

@@ -48,6 +48,15 @@ Run silently. Report only on findings:
 - Fail-closed: a finding must be surfaced to lead-engineer for planning; never merge
   with a finding. The gate is enforced in CI (`check-cve.sh --check`).
 
+**Adopter CVE scan (track 2, ships to adopters):**
+```bash
+./mddocs/management/tooling/scripts/check-cve-adopter.sh            # audit .venv + write scan record
+./mddocs/management/tooling/scripts/check-cve-adopter.sh --check    # CI gate, fail-closed
+```
+- Audits the adopting project's installed `.venv` (created from the harness-validated
+  locks via `team-adopt.sh` / `install_dependencies.py`). Runs in the adopting repo's CI,
+  not the harness (ADR-0043 dev-scope invariant); the harness gate is harness-only (track 1).
+
 **mcp-rag-docs CVE scan:**
 ```bash
 cd mddocs/mcp/mcp-rag-docs

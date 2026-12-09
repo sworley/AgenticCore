@@ -310,6 +310,7 @@ retire the legacy location in the same change.
 | SH-0054 | `generate-summary.py` | 2 | docs-engineer | true | - |
 | SH-0055 | `migrate-projects.py` | 2 | docs-engineer | true | - |
 | SH-0056 | `check-cve.sh` | 1 | security-engineer | false | - |
+| SH-0057 | `management/tooling/scripts/check-cve-adopter.sh` | 2 | security-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run

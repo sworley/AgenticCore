@@ -1,0 +1,12 @@
+id: SH-0037
+title: Git commit guardrail (pre-commit secret/path scanner)
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Security
+process: secret-scan
+owner: security-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "covered by test_pre_commit.py; runs as the adopting project's hook where it scans staged blobs and blocks unsafe paths"

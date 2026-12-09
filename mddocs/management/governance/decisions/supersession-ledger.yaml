@@ -48,3 +48,12 @@ supersessions:
     outcome: "superseded by ADR-0036 - GitHub branch-protection rulesets as the server-side enforcement of the main append-only / merge-only rule"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0032
+    superseding: ADR-0043
+    status: superseded
+    date: 2026-12-08
+    ticket: AC-0026
+    disposition: superseded
+    outcome: "superseded by ADR-0043 - re-adopts the team-workspace provisioning + adoption toolchain as adopter-facing tooling (reverses ADR-0032 Amendment 2026-11-20); embodies the classification-metadata/ID contract; adds the runtime_context boundary control (framework|adopter) so an adopter-facing artifact is never rejected for being unverifiable in the packaging-free framework repo, and the guardrail-never-removes-a-legitimate-artifact rule; also repoints ADR-0029's 'retained subset per ADR-0032' tooling-home note to ADR-0043 (released-ADR cross-reference, ADR-0035 D4)"
+    retired: false
+    retired_git_ref: null

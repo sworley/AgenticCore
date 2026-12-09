@@ -68,6 +68,8 @@ same field contract as frontmatter. The companion is clean single-document YAML
 | `process` | yes | workflow slug it participates in |
 | `owner` | yes | agent role from `.agents/_meta.yaml` |
 | `allowed_in_adopter_repos` | yes | `true` \| `false` (default `false`) |
+| `runtime_context` | yes (for `allowed_in_adopter_repos: true`) | `framework` \| `adopter` |
+| `adopter_verify` | required when `runtime_context: adopter` | how the artifact is validated in an adopting project |
 | `enforces` | no | `ADR-XXXX` - only for governance-enforcement scripts |
 | `source_ticket` | no | `AC-XXXX` - only for project-activity scripts |
 | `source_context` | no | `<context>` - only for project-activity scripts |
@@ -112,6 +114,34 @@ adoption surface (AC-0014 Stage 2, ADR-0015 D-9). The gate is **fail-closed**
 For script-docs, the gate also honors the flag declared in `.md` frontmatter
 (AC-0014 W2), so documentation for a non-shipping tool never reaches the adopter
 tree. The supported adoption surface is the `allowed_in_adopter_repos: true` set.
+
+### 4.1 `runtime_context` semantics and development scope (ADR-0043)
+
+`runtime_context` records **where an artifact is functionally validated**, and
+distinguishes the two harness-owned contexts. Both are **development scope**; the
+harness governs no deployment environment.
+
+| `runtime_context` | Meaning | Verification contract |
+|---|---|---|
+| `framework` | Runs / is validated in this harness repo (always a development context). | `allowed_in_adopter_repos: true`; the artifact must be functional and validated in-repo. |
+| `adopter` | Runs / is validated in an **adopting project**'s development context (it needs an adopting project's `pyproject.toml` + generated lockfiles, which are not present in the packaging-free framework repo). | `allowed_in_adopter_repos: true`; a non-empty `adopter_verify` states how it is validated in the adopting project. It is **not** required to run in the framework repo. |
+
+**Environment-scope invariant.** The framework is a **development-surface**
+framework. It defines the framework and adopter **development** contexts only.
+Promotion of framework-produced artifacts to a higher environment (test /
+staging / production) is owned by the adopting (customer) repository and its
+CI/CD; it is **outside the harness's authority** and is not encoded or gated
+here.
+
+**Guardrail posture (spirit of DoD & Zero Trust).** Security and guardrails are
+applied *in the spirit* of DoD and Zero Trust - as a posture and principle, not
+a literal compliance regime or environment gate. Consequently, and as a standing
+rule: **a guardrail or constraint may never be the basis for removing a
+legitimate adopter-facing artifact.** When a check cannot be satisfied, it
+**escalates to the HIL** (flag / present options) rather than rejecting and
+removing. This is the boundary-control rule that prevents the over-rigid
+rejection of adoption tooling that the framework previously committed
+(ADR-0032 Amendment 2026-11-20; re-scoped by ADR-0043).
 
 ---
 
@@ -252,8 +282,22 @@ retire the legacy location in the same change.
 | SH-0026 | `seed/bench-registry.yaml` | 1 | ops-engineer | false | - |
 | SH-0027 | `seed/tasks.yaml` | 1 | lead-engineer | false | - |
 | SH-0028 | `reconcile-metadata-registry.py` | 2 | docs-engineer | true | - |
+| SH-0029 | `management/tooling/scripts/template-deploy.sh` | 2 | ops-engineer | true | - |
+| SH-0030 | `management/tooling/scripts/team-adopt.sh` | 2 | ops-engineer | true | - |
+| SH-0031 | `management/tooling/scripts/adoption_state.py` | 2 | ops-engineer | true | - |
+| SH-0032 | `management/tooling/scripts/receipt_check.py` | 2 | ops-engineer | true | - |
+| SH-0033 | `management/tooling/scripts/create_venv.py` | 2 | ops-engineer | true | - |
+| SH-0034 | `management/tooling/scripts/install_dependencies.py` | 2 | security-engineer | true | - |
 | SH-0035 | `management/tooling/scripts/validate_book.py` | 2 | docs-engineer | true | - |
 | SH-0036 | `management/tooling/scripts/build.sh` | 2 | docs-engineer | true | - |
+| SH-0037 | `management/tooling/git-hooks/pre-commit` | 2 | security-engineer | true | - |
+| SH-0038 | `management/tooling/scripts/test_template_deploy.py` | 2 | ops-engineer | true | - |
+| SH-0039 | `management/tooling/scripts/test_team_adopt.py` | 2 | ops-engineer | true | - |
+| SH-0040 | `management/tooling/scripts/test_adoption_state.py` | 2 | ops-engineer | true | - |
+| SH-0041 | `management/tooling/scripts/test_receipt_check.py` | 2 | ops-engineer | true | - |
+| SH-0042 | `management/tooling/scripts/test_create_venv.py` | 2 | ops-engineer | true | - |
+| SH-0043 | `management/tooling/scripts/test_install_dependencies.py` | 2 | security-engineer | true | - |
+| SH-0044 | `management/tooling/git-hooks/test_pre_commit.py` | 2 | security-engineer | true | - |
 | SH-0045 | `management/tooling/project_protection/test_profile_schema.py` | 2 | security-engineer | true | - |
 | SH-0046 | `check-privacy.sh` | 1 | security-engineer | false | - |
 | SH-0047 | `check-opencode-snapshots.sh` | 1 | security-engineer | false | - |
@@ -265,16 +309,20 @@ retire the legacy location in the same change.
 | SH-0053 | `upgrade-check.sh` | 2 | lead-engineer | true | - |
 | SH-0054 | `generate-summary.py` | 2 | docs-engineer | true | - |
 | SH-0055 | `migrate-projects.py` | 2 | docs-engineer | true | - |
+| SH-0056 | `check-cve.sh` | 1 | security-engineer | false | - |
+| SH-0057 | `management/tooling/scripts/check-cve-adopter.sh` | 2 | security-engineer | true | - |
 
 > Note: the generated per-file `.meta.yaml` metadata is authoritative over this
 > table. Reconcile the table here whenever a classification changes - or run
 > `mddocs/scripts/reconcile-metadata-registry.py --check` (SH-0028) to verify this
-> table matches the `.meta.yaml` metadata and report any drift. The adopted
-> `mddocs/management/tooling/` SH artifacts (`SH-0035`, `SH-0036`, `SH-0045`)
-> have executable paths reported relative to `mddocs/` (for example
-> `management/tooling/scripts/validate_book.py`). The rejected harness-coupled
-> IDs (`SH-0029` through `SH-0034` and `SH-0037` through `SH-0044`) were
-> formally rejected and removed, and are not registered here.
+> table matches the `.meta.yaml` metadata and report any drift. The
+> `mddocs/management/tooling/` SH artifacts have executable paths reported
+> relative to `mddocs/` (for example
+> `management/tooling/scripts/validate_book.py`). The team-workspace provisioning
+> and guardrail harness-coupled IDs (`SH-0029` through `SH-0034` and `SH-0037`
+> through `SH-0044`) were **adopted as adopter-facing tooling** under ADR-0043
+> (re-scope of the ADR-0032 Amendment 2026-11-20 rejection); they run and are
+> validated in an adopting project (`runtime_context: adopter`).
 
 ### 8.1 Classification ID registry (index / reference / standard / seed)
 
@@ -292,17 +340,24 @@ retire the legacy location in the same change.
 | REF-0003 | reference | Management | `management/tooling/mddoc-assets/collapsible-sidebar.js` |
 | REF-0004 | reference | Management | `management/tooling/mddoc-assets/external-links.js` |
 | REF-0005 | reference | Management | `management/tooling/project_protection/profile.schema.json` |
+| REF-0006 | reference | Management | `management/tooling/project_protection/requirements-test.txt` |
+| REF-0007 | reference | Management | `management/tooling/python/requirements/runtime-linux-x86_64-cpython313.lock` |
+| REF-0008 | reference | Management | `management/tooling/python/requirements/test-linux-x86_64-cpython313.lock` |
+| REF-0009 | reference | Management | `management/tooling/python/requirements/verified-target.json` |
+| SDX-006 | index | Management | `management/tooling/git-hooks/README.md` |
 | SEED-CONTEXT | seed-template | Management | `scripts/seed/.core/agents/_context.md` |
 | SEED-BACKLOG | backlog | Management | `scripts/seed/mddocs/backlog.md` |
 
 > Note: as with section 8, the per-artifact frontmatter is authoritative over
 > this table. `mddocs/scripts/reconcile-metadata-registry.py --check` (SH-0028)
 > verifies both tables against the artifact metadata and reports any drift.
-> The adopted `mddocs/management/tooling/` reference artifacts (`REF-0002`
-> through `REF-0005`; rendering assets and the project-protection schema) each
-> carry a `.meta.yaml` companion with `document_type: reference`. The
-> harness-coupled reference artifacts (`REF-0006` through `REF-0009`) and the
-> git-hook index (`SDX-006`) were formally rejected and are not registered here.
+> The `mddocs/management/tooling/` reference artifacts (`REF-0002` through
+> `REF-0009`; rendering assets, the project-protection schema, the dependency
+> locks, and the dependency-target pin) each carry a `.meta.yaml` companion with
+> `document_type: reference`. The harness-coupled reference artifacts (`REF-0006`
+> through `REF-0009`) and the git-hook index (`SDX-006`) were **adopted as
+> adopter-facing tooling** under ADR-0043 (re-scope of the ADR-0032 Amendment
+> 2026-11-20 rejection); `runtime_context: adopter`.
 
 ---
 

@@ -1,0 +1,12 @@
+id: SH-0031
+title: Adoption receipt state creator
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Tooling
+process: team-provisioning
+owner: ops-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "covered by test_adoption_state.py; runs in an adopting project where the receipt home is provisioned"

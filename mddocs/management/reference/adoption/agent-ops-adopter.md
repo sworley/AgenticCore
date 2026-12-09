@@ -132,5 +132,6 @@ full delta/reconcile procedure).
 | Report current metrics | `./mddocs/scripts/check-agent-ops.sh` |
 | Privacy-safe snapshot | `./mddocs/scripts/check-agent-ops.sh --export snap.json` |
 | Propose `slis.yaml` from snapshots | `mddocs/scripts/calibrate-slis.py --dir <snaps> --out proposed-slis.yaml` |
+| Adopter dependency CVE scan (run in your CI) | `./mddocs/management/tooling/scripts/check-cve-adopter.sh --check` |
 | See your framework delta | `mddocs/scripts/framework-gap.sh --src <fw> --dst <adopter>` |
 | Release upgrade | see [Adopter Upgrade Runbook](adopter-upgrade.md) |

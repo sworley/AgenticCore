@@ -8,3 +8,4 @@ category: Architecture
 process: mddoc-rendering
 owner: docs-engineer
 allowed_in_adopter_repos: true
+runtime_context: framework

@@ -23,7 +23,7 @@ category: Governance
 | [ADR-0029](adr-0029-documentation-taxonomy-adoption.md) | Documentation and Knowledge Taxonomy Adoption | accepted | 2026-11-12 |
 | [ADR-0030](adr-0030-adr-forward-only-coexistence.md) | Forward-Only ADR Adoption and Historical Coexistence | superseded (by ADR-0035) | 2026-11-16 |
 | [ADR-0031](adr-0031-project-contexts-ctx-identifiers.md) | Project Contexts and CTX Identifiers | accepted | 2026-11-17 |
-| [ADR-0032](adr-0032-classification-metadata-id-contracts.md) | Classification Metadata and Standard ID Contracts | accepted | 2026-11-17 |
+| [ADR-0032](adr-0032-classification-metadata-id-contracts.md) | Classification Metadata and Standard ID Contracts | superseded (by ADR-0043) | 2026-11-17 |
 | [ADR-0033](adr-0033-project-context-adoption-q5-seeding.md) | Project Context Adoption / Q5 Seeding | accepted | 2026-11-17 |
 | [ADR-0034](adr-0034-allowed-in-adopter-repos-authoritative.md) | allowed_in_adopter_repos as the Authoritative Shipping Gate | superseded (folded into ADR-0015 D-9) | 2026-11-18 |
 | [ADR-0035](adr-0035-adr-evolution-forward-only-supersede.md) | ADR Evolution - Forward-Only Supersede and Historical Coexistence | accepted | 2026-11-20 |
@@ -34,5 +34,6 @@ category: Governance
 | [ADR-0040](adr-0040-mcp-server-manifest-runtime-wiring.md) | MCP Server Manifest and Per-Runtime Wiring | proposed | 2026-12-01 |
 | [ADR-0041](adr-0041-aws-architect-role.md) | AWS-Architect Role in the Agentic Operations Framework | proposed | 2026-12-02 |
 | [ADR-0042](adr-0042-plane-separation-trust-boundary-content-privacy.md) | Plane Separation and Trust-Boundary Content Privacy | accepted | 2026-12-03 |
+| [ADR-0043](adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md) | Adopter-Facing Tooling and the Runtime-Context Boundary Control | accepted | 2026-12-08 |
 
 → [Historical ADR index](../../../adr/)

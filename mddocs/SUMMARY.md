@@ -75,6 +75,7 @@
       - [ADR-0040: MCP Server Manifest and Per-Runtime Wiring](management/governance/decisions/adr-0040-mcp-server-manifest-runtime-wiring.md)
       - [ADR-0041: AWS-Architect Role in the Agentic Operations Framework](management/governance/decisions/adr-0041-aws-architect-role.md)
       - [ADR-0042: Plane Separation and Trust-Boundary Content Privacy](management/governance/decisions/adr-0042-plane-separation-trust-boundary-content-privacy.md)
+      - [ADR-0043: Adopter-Facing Tooling and the Runtime-Context Boundary Control](management/governance/decisions/adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md)
       - [Knowledge Map (derived)](management/governance/decisions/knowledge-map.md)
     - [ADR Index (historical)](adr/index.md)
       - [ADR-0000: Template](adr/adr-0000-template.md)

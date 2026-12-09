@@ -727,6 +727,52 @@ def check_metadata_completeness():
     return drift
 
 
+def check_runtime_context():
+    """BLOCKING boundary control (ADR-0043): enforce the runtime-context contract
+    on every tooling artifact under `mddocs/management/tooling/`.
+
+    An adoption-surface artifact that runs in an adopting project must declare
+    `runtime_context: adopter` with a non-empty `adopter_verify` contract, so it
+    cannot be judged unverifiable and rejected merely because the packaging-free
+    framework repo lacks the consuming project's `pyproject.toml` + generated
+    lockfiles. This is the machine check behind the rule that a guardrail may
+    never be the basis for removing a legitimate adopter-facing artifact.
+
+    Returns a list of drift messages; empty means fully conformant.
+    """
+    drift = []
+    allowed = {"framework", "adopter"}
+    for meta_path in sorted(TOOLING_DIR.rglob("*.meta.yaml")):
+        meta = parse_meta(meta_path)
+        rc = str(meta.get("runtime_context", "")).strip()
+        if not rc:
+            drift.append(
+                f"[RUNTIME-CONTEXT] {meta_path.relative_to(REPO)} missing required "
+                f"'runtime_context' (framework|adopter) - adopters' tooling must be "
+                f"classified so it is not rejected for in-repo unverifiability"
+            )
+            continue
+        if rc not in allowed:
+            drift.append(
+                f"[RUNTIME-CONTEXT] {meta_path.relative_to(REPO)} runtime_context "
+                f"'{rc}' is not in the governed set (framework|adopter)"
+            )
+            continue
+        if rc == "adopter":
+            if to_bool(meta.get("allowed_in_adopter_repos")) is not True:
+                drift.append(
+                    f"[RUNTIME-CONTEXT] {meta_path.relative_to(REPO)} runtime_context=adopter "
+                    f"but allowed_in_adopter_repos is not true"
+                )
+            if not str(meta.get("adopter_verify", "")).strip():
+                drift.append(
+                    f"[RUNTIME-CONTEXT] {meta_path.relative_to(REPO)} runtime_context=adopter "
+                    f"but no non-empty 'adopter_verify' contract (how it is validated in "
+                    f"the adopting project)"
+                )
+    return drift
+
+
 def main():
     check_only = "--check" in sys.argv[1:]
     sh_canonical = scan_canonical()
@@ -844,6 +890,13 @@ def main():
     # existing executable, and have resolvable `related.paths`. This is the
     # durable gate that keeps artifact metadata maintained as artifacts change.
     drift.extend(check_metadata_completeness())
+
+    # --- Runtime-context boundary control (blocking, ADR-0043) ---
+    # Every tooling artifact must declare `runtime_context`; an adopter-facing
+    # artifact must carry an `adopter_verify` contract so it cannot be rejected
+    # for being unverifiable in the packaging-free framework repo (the guardrail
+    # must never be the basis for removing a legitimate adopter-facing artifact).
+    drift.extend(check_runtime_context())
 
     # ---- report ----
     print("== Metadata Registry Reconcile ==")

@@ -35,6 +35,9 @@ jobs:
       - name: OpenCode snapshots-disabled guard
         run: ./mddocs/scripts/check-opencode-snapshots.sh
 
+      - name: Harness-only CVE scan (pip-audit over the framework dependency set)
+        run: ./mddocs/scripts/check-cve.sh --check
+
       - name: Bash syntax check
         run: |
           set -e

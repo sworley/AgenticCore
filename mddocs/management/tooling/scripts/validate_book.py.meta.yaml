@@ -8,6 +8,7 @@ category: Operations
 process: mdbook-build
 owner: docs-engineer
 allowed_in_adopter_repos: true
+runtime_context: framework
 related:
   paths:
     - build.sh

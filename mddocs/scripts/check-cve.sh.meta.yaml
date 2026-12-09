@@ -1,0 +1,11 @@
+id: SH-0056
+title: Harness-only CVE scan (pip-audit over the framework dependency set)
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Security
+process: cve-scan
+owner: security-engineer
+allowed_in_adopter_repos: false
+runtime_context: framework

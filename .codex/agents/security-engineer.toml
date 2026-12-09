@@ -34,6 +34,20 @@ Run silently. Report only on findings:
 
 - Check for exposed credential patterns in recently modified files
 
+**Harness CVE scan (harness-only):**
+```bash
+./mddocs/scripts/check-cve.sh            # scan + refresh committed mddocs/scripts/cve-scan.txt
+./mddocs/scripts/check-cve.sh --check    # CI gate, fail-closed
+```
+- Scans the framework/harness dependency set (repo-root `requirements.txt`) only. The
+  adopter-facing lockfiles (`mddocs/management/tooling/python/requirements/` and
+  `project_protection/requirements-test.txt`, `runtime_context: adopter`) are EXCLUDED;
+  those are validated in the adopting project, not here (ADR-0043).
+- Run before any dependency bump or when `requirements.txt` changes; the committed
+  `mddocs/scripts/cve-scan.txt` is the evidence artifact - refresh it on every scan.
+- Fail-closed: a finding must be surfaced to lead-engineer for planning; never merge
+  with a finding. The gate is enforced in CI (`check-cve.sh --check`).
+
 **mcp-rag-docs CVE scan:**
 ```bash
 cd mddocs/mcp/mcp-rag-docs

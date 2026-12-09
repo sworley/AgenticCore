@@ -39,7 +39,7 @@ MCP server development, and the integration of AI-assisted workflows.
 - Runtime: `uv run` with PEP 723 inline dependency declarations
 - Dependencies: minimal and pinned to exact versions - no floating specifiers
 - Security: path containment enforced on any file-access tool; no credentials in tool args
-- CVE scan: run `pip-audit` before any dependency version bump; update `cve-scan.txt`
+- CVE scan: run the harness-only scan (`./mddocs/scripts/check-cve.sh`) before any dependency version bump or `requirements.txt` change; refresh the committed `mddocs/scripts/cve-scan.txt`. Adopter lockfiles (`runtime_context: adopter`) are excluded.
 - Smoke test: every server must have a protocol-level test in `mddocs/scripts/mcp-tests/`
 
 ## Agent Definition Standards

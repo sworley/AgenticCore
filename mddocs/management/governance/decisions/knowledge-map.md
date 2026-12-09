@@ -56,7 +56,7 @@ graph LR
 | AC-0012 | HIL submission: adopt documentation and knowledge taxonomy (ADR-0029) | ADR-0029 |
 | AC-0013 | Annotate script frontmatter contracts (ADR-0029 D4 implementation) | ADR-0029 |
 | AC-0014 | Wire allowed_in_adopter_repos to export-framework.sh shipping (bootstrap exclusion) | ADR-0015 |
-| AC-0015 | Adopt management tooling as canonical reusable tooling home | ADR-0032 |
+| AC-0015 | Adopt management tooling as canonical reusable tooling home | ADR-0032 (superseded by ADR-0043) |
 | AC-0016 | ADR evolution convention: forward-only supersede and supersession ledger | ADR-0030, ADR-0035 |
 | AC-0017 | Adopt GitHub branch-protection rulesets for main and dev | ADR-0004, ADR-0036 |
 | AC-0018 | Release v0.8.0 | ADR-0026 |

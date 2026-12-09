@@ -947,3 +947,45 @@ tasks:
     blocked_by: [AC-0023]
     created: "2026-12-04"
     updated: "2026-12-05"
+
+  - id: AC-0026
+    title: "Re-adopt the adoption toolchain + runtime-context boundary control (supersede ADR-0032)"
+    description: |
+      Re-scope the ADR-0032 (Amendment 2026-11-20) rejection of the harness-coupled
+      adoption toolchain: it was adopter-facing tooling whose correct runtime context
+      is an adopting project (which has a pyproject.toml + generated lockfiles), so it
+      was wrongly rejected for being unverifiable in the packaging-free framework repo.
+
+      Scope:
+        - Restore the team-workspace provisioning + adoption toolchain (template-deploy.sh,
+          team-adopt.sh, adoption_state.py, receipt_check.py, create_venv.py,
+          install_dependencies.py + tests), the git commit guardrail (git-hooks/), the
+          dependency locks (python/requirements/ + verified-target.json), and the
+          project-protection requirements-test.txt pointer under mddocs/management/tooling/.
+        - Add .meta.yaml companions with runtime_context: adopter + adopter_verify; restore
+          the classification-ID allocations (SH-0029..0034, SH-0037..0044, SDX-006,
+          REF-0006..0009) in metadata-standard §8 / §8.1.
+        - Add the runtime_context (framework|adopter) boundary control to
+          reconcile-metadata-registry.py (blocking gate) so an adopter-facing artifact is
+          never rejected for being unverifiable in the framework repo, and codify the
+          guardrail-never-removes-a-legitimate-artifact rule.
+        - Supersede ADR-0032 with ADR-0043 (embodies the ID-contract substance; re-adopts
+          the toolchain; establishes the boundary control + development-scope invariant +
+          DoD/Zero-Trust-spirit posture).
+    acceptance_criteria:
+      - "Adoption toolchain + guardrail + dependency locks restored under mddocs/management/tooling/ with complete .meta.yaml (runtime_context + adopter_verify)"
+      - "reconcile-metadata-registry.py --check CLEAN; runtime_context boundary control enforced (blocking)"
+      - "ADR-0043 accepted, supersedes ADR-0032; supersession-ledger entry + bidirectional linkage correct; ADR-0032 status superseded"
+      - "metadata-standard §8/§8.1 restored; validate-docs ALL GATES PASS (reconcile, links, mdbook, nav in sync)"
+      - "No adopter-facing artifact removed; guardrail-never-remove rule documented in ADR-0043 + metadata-standard §4.1"
+    adr: [ADR-0043]
+    priority: P2
+    size: L
+    labels: [feature, adopter, tooling, governance, adr]
+    agent: baseline-steward
+    status: in_progress
+    branch: "feat/restore-adoption-toolchain"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-08"
+    updated: "2026-12-08"

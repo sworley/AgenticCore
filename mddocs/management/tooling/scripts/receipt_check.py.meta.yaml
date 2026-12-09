@@ -1,0 +1,12 @@
+id: SH-0032
+title: Adoption receipt read-only validator
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Tooling
+process: team-provisioning
+owner: ops-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "covered by test_receipt_check.py; validates a receipt produced by adoption_state.py in an adopting project"

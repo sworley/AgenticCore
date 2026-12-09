@@ -983,9 +983,9 @@ tasks:
     size: L
     labels: [feature, adopter, tooling, governance, adr]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "feat/restore-adoption-toolchain"
     bench: .01
     blocked_by: []
     created: "2026-12-08"
-    updated: "2026-12-08"
+    updated: "2026-12-09"

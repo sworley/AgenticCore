@@ -71,3 +71,24 @@ entries at session close. The next release notes (v1.0.0, a MAJOR release) will 
   plane vs adopter `<PROJECT> ADR-NNNN` in the project plane `mddocs/projects/`).
   **Adopter impact (Required for upgrade):** use `adopter-upgrade.md`; version
   numbers are identifiers only - ancestry decides.
+
+## 2026-12-09
+
+- [feature] Re-adopt the adoption toolchain as adopter-facing, superseding the
+  over-rigid ADR-0032 rejection (ADR-0043, `Supersedes: ADR-0032`). Adds a
+  machine-checked `runtime_context` (`framework|adopter`) boundary control in
+  `reconcile-metadata-registry.py` (blocking), a development-scope invariant
+  (framework/harness is dev-surface only; test/staging/prod owned by the adopting
+  repo/CI), and a guardrail-never-removes-a-legitimate-artifact rule. Restores
+  `mddocs/management/tooling/` (scripts, tests, git-hooks guardrail,
+  `python/requirements/` locks + `verified-target.json`, `requirements-test.txt`).
+- [feature] Two-track CVE scanning (ADR-0043): **track 1** harness-only gate
+  (`check-cve.sh`, SH-0056, scans framework `requirements.txt` via `pip-audit`,
+  CI `--check`, does not ship) and **track 2** adopter-facing tool
+  (`check-cve-adopter.sh`, SH-0057, audits the adopting project's installed
+  `.venv`, `runtime_context: adopter`, ships, runs in the adopting repo's CI).
+- [routine] ADR-0029 stale "retained subset per ADR-0032" immediate-action
+  corrected via supersession in ADR-0043 + supersession-ledger outcome; released
+  ADR-0029 text left frozen (ADR-0035 D2) (AC-0026).
+- [patch] CI: install pinned `uv==0.13.13` before the harness CVE step and add a
+  missing-`uv` guard to `check-cve.sh`/`check-cve-adopter.sh` (runner lacked `uv`).

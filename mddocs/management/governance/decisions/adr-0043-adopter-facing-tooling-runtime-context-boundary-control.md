@@ -141,7 +141,9 @@ in-repo execution gate.
 - ADR-0032's ID-contract substance is carried forward (D1), superseded not
   dropped. ADR-0015 (distribution/adoption), ADR-0006/0042 (plane / trust
   boundary), ADR-0016 (secrets), and ADR-0029 (taxonomy) remain authoritative for
-  their own scope.
+  their own scope - but ADR-0029's "Immediate actions" note that references the
+  ADR-0032 "retained subset" is **superseded by this ADR** (see Implementation
+  Notes).
 
 ## Implementation Notes
 
@@ -153,6 +155,13 @@ in-repo execution gate.
 - ADR-0032 is recorded superseded in the supersession ledger
   (`supersession-ledger.yaml`), status transition `accepted -> superseded`;
   its file remains in the tree (`retired: false`).
+- **Resolves a released-ADR cross-reference (ADR-0035 D4).** ADR-0029 (taxonomy
+  backbone, released on `main`) lists as an immediate action: "Update the tooling
+  home to the retained subset per ADR-0032 Amendment 2026-11-20." That instruction
+  encodes the superseded ADR-0032 rejection and is superseded by this ADR: the
+  tooling home is now governed by ADR-0043, and the "retained subset per ADR-0032"
+  instruction no longer applies. ADR-0029's text is left as the released record
+  (never edited in place, ADR-0035 D2); this ADR is the authoritative correction.
 
 ## Related
 

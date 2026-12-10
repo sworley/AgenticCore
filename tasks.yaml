@@ -864,12 +864,12 @@ tasks:
     size: L
     labels: [feature, adopter, migration, mddocs, navigation, skill]
     agent: lead-engineer
-    status: in_progress
+    status: merged
     branch: "feat/project-migration-clean-nav"
     bench: .01
     blocked_by: []
     created: "2026-12-04"
-    updated: "2026-12-04"
+    updated: "2026-12-10"
 
   - id: AC-0024
     title: "mdBook nav generator (nav.yaml + generate-summary.py + ac-nav skill)"
@@ -901,12 +901,12 @@ tasks:
     size: M
     labels: [feature, mddocs, navigation, tooling, skill, python]
     agent: lead-engineer
-    status: in_progress
+    status: merged
     branch: "feat/project-migration-clean-nav"
     bench: .01
     blocked_by: []
     created: "2026-12-04"
-    updated: "2026-12-04"
+    updated: "2026-12-10"
 
   - id: AC-0025
     title: "Taxonomy directory reorg (phase B) + legacy location consolidation"
@@ -941,12 +941,12 @@ tasks:
     size: L
     labels: [feature, mddocs, taxonomy, reorg, adopter]
     agent: lead-engineer
-    status: in_progress
+    status: merged
     branch: "feat/taxonomy-reorg"
     bench: .01
     blocked_by: [AC-0023]
     created: "2026-12-04"
-    updated: "2026-12-05"
+    updated: "2026-12-10"
 
   - id: AC-0026
     title: "Re-adopt the adoption toolchain + runtime-context boundary control (supersede ADR-0032)"

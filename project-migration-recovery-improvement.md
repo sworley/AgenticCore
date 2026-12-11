@@ -1,0 +1,113 @@
+# Improvement opportunity for additive recovery of existing project contexts
+
+**Audience** Framework maintainers and harness operators  
+**Status** Sanitized field report for review  
+**Upstream framework at adoption** AgenticCore `v1.0.0-59-g7e978e9`, upstream source commit `7e978e9d02d879a9b3c0c9b56e71311fd7188dba`. The hash is provenance recorded in the export manifest. The adopter starts an independent history with a new `git init` and shares no Git ancestry with the upstream framework. [E9]  
+**Scope** Recovery of tracked project material from older harness checkouts into an already-populated adopter release. Customer repositories were outside the requested write scope. [E1, E3]
+
+This report uses the observed version labels and file counts. Repository names, project and company names, adopter Git object IDs, local account paths, timestamps that identify the session, and file contents are omitted. Revision labels identify snapshots rather than published releases. Technical tool names and generic repository-relative locators are retained so maintainers can reproduce the behavior. See [Evidence and reproducibility](#evidence-and-reproducibility).
+
+## Summary
+
+The operator requested a consolidated release containing the actual eligible files from the older workspaces, with newer work preserved. The harness supported importing contexts during fresh adoption. Its migration script skipped content in directories that already existed at the destination. An additive recovery therefore used a separate file-level inventory and copy procedure. That procedure examined all 2,555 tracked paths from v6.01, copied 73, and recorded 1,995 as retained in the old workspace. The response called this a full recovery despite the unresolved paths. [E2, E3, E4]
+
+A later request for one missing editable presentation exposed the gap. The presentation had been held pending format or content review. Targeted inspection cleared the exact file and its source bytes were restored on a follow-up branch. The owner subsequently added missing files to v8.01 main. A read-only comparison of that later commit showed every tracked v6.01 project path present, with 131 same-path blobs differing from v6.01. Those differences were outside the scope of the final path-coverage comparison. [E5, E6]
+
+**Proposed improvement** Add an explicit recovery mode for existing project contexts. Report a disposition for each source path, distinguish a verified copy from a legacy reference, surface concrete holds to the human in the loop (HIL), and report an incomplete recovery while any required path remains unresolved. Preserve the current fresh-adoption behavior for existing callers. [E2, E3, E7]
+
+## Observed migration sequence
+
+| Stage | What happened | Evidence |
+| --- | --- | --- |
+| Initial import from v7.01 into v8.01 | The initial local Git commit imported the projects plane. A later comparison of that commit against v6.01 found 2,097 tracked v6 paths absent and 140 same-path blob differences. The first recovery record separately reports that the 140 overlaps had later v7 edits. | E1, E6 |
+| First selective recovery from v6.01 | The intake inventory counted 2,325 absent candidates, comprising 2,097 tracked paths and 228 local-only entries. It copied 29 tracked files, retained 2,068 tracked paths and all 228 local-only entries, and preserved the newer documentation as its base. The work restored selected deck, PDF, preview, and validation assets and updated links. The record contains pre-change copies, SHA-256 manifests, and a tested rollback procedure. | E1 |
+| Reconciliation of the old worktrees | The investigation checked both v6.01 and v6.00. The v6.00 tree had 2,456 tracked project paths. Every one had an identical Git tree entry in v6.01. v6.01 had 99 additional tracked paths. This supported using v6.01 as the tracked recovery source. Ignored content was outside that comparison. | E6, E8 |
+| Additive recovery and integration | The operator chose to recover from v6.01 first on a v8.01 branch, then integrate the v8.00 owner changes. The recovery reserved paths present on either current branch. It copied 73 exact source blobs, left 1,995 tracked v6 paths at source, and recorded 487 paths as already represented in v8. It then integrated the two owner commits. Of the 26 changed owner paths, 24 matched exactly. Two shared Markdown pages combined edits from both branches. Two checkout-dependent links were converted to repository-relative code references. | E3, E4 |
+| Navigation and approval | Comparison found 18 old sidebar paths with existing v8 equivalents. Nine mapped to current context indexes and nine to legacy review reference pages. The recovery added one index to `nav.yaml` and generated `SUMMARY.md`. Documentation and security reviewers approved the scoped branch with notes. The HIL approved that branch and local v8.01 main advanced to the reviewed revision. | E3, E4 |
+| Exact-file follow-up | The HIL looked for a specific editable presentation revision and found it absent from both active v8 checkouts. The retained-path row showed that the file had been held pending format or content review. A targeted agent inspection cleared the exact presentation for internal recovery. The follow-up branch preserved its source Git blob and SHA-256, linked it from the recovery page, and passed the scoped reviews and book build. A read-only comparison also showed that the prior editorial edition differed in slide text on eight of 13 shared numbered slides. | E5, E8 |
+| Owner consolidation and workbench update | The later HIL commit added 2,065 paths relative to the reviewed selective-recovery commit. All 1,995 previously absent tracked v6.01 paths were present at the new main revision. The other 70 additions fall outside that tracked missing-path set. A subsequent fast-forward updated v8.00 to the owner's new main revision and verified the exact presentation digest there. Later owner work advanced v8.00 again. The captured final comparison found all 2,555 tracked v6.01 project paths present in both sampled trees. | E6 |
+
+The counts describe different populations. The 2,325 first-pass candidates included 228 local-only entries. The 1,995 second-pass omissions were measured against tracked v6.01 data only. The final comparison established path coverage for that tracked set. It did not establish coverage of ignored or local-only material, explain the 70 additions, confirm the correct version for each of the 131 differing blobs, or verify the content or validation status of the owner's bulk addition. [E1, E3, E6]
+
+## Tools, skills, agents, and plugins
+
+| Used | Observed role |
+| --- | --- |
+| **Codex lead-engineer and the HIL** | The lead-engineer inventoried revisions, prepared the recovery, coordinated review, and integrated the approved branch. The HIL set the recovery order, protected the nested project repositories, approved the reviewed result, and later committed additional material. [E3, E6, E8] |
+| **`ac-project-context-migration` skill** | Supplied the project-context boundary, fresh-adoption flow, HIL classification step, and navigation procedure. It framed the investigation. Its linked migration script was exercised in dry-run mode. [E2, E8] |
+| **Security-engineer agents** | Inspected tracked legacy candidate content, approved specific internal-use artifact cohorts, and reviewed the exact follow-up presentation. The initial scan reported no matches to its strict patterns in 1,605 text blobs and identified 463 binary or large blobs requiring separate treatment. That scan was a scoped screen. [E3, E5, E8] |
+| **Documentation reviewer and security reviewer agents** | Independently checked changed Markdown, asset paths, and the reviewed integration boundary. They logged their verdicts and notes in the review and security ledgers. The documentation reviewer identified two checkout-dependent links and verified the repair. [E4, E5] |
+| **Explorer agents** | Independently examined the remaining project and portfolio gaps and compared the two editorial deck revisions after the HIL reported the missing presentation. [E5, E8] |
+| **Git and Python** | Git tree comparisons, ancestry checks, isolated worktrees, merge verification, and extraction by pinned Git blob. Local Python scripts generated dispositions, copied selected files, calculated SHA-256, and rendered the recovery index. `rg` and shell tools found references and inspected results. The file-level recovery used these separate scripts. [E1, E3, E6] |
+| **mdBook, navigation and validation scripts, and `typos`** | Built the book, generated and checked `SUMMARY.md` from `nav.yaml`, checked links and metadata, and validated the changed Markdown. A SHA-256 comparison also confirmed the exact presentation in the rendered book. [E1, E4, E5] |
+| **Review-ledger MCP integrations** | The documentation and security reviews produced entries in the corresponding local ledgers. No external content or storage connector is documented as participating in the file copy. [E4, E5, E8] |
+
+## Errors, decisions, and their effects
+
+| Observed condition | Effect on recovery |
+| --- | --- |
+| Initial script invocation failed with `ModuleNotFoundError: No module named 'yaml'`. | The harness virtual environment supplied PyYAML for the next dry run. This was an interpreter/dependency issue. The additive copy used separate local Python scripts. [E2, E8] |
+| The dry run in the harness virtual environment found three indexed contexts and reported an unresolved relative link to a source presentation template. | The tool discovers directories with `index.md`. The tracked inventory covered 12 project directories by path. Its narrower discovery and the link error made the dry run insufficient as a portfolio recovery check. The report did not establish why the source template was unavailable. [E2, E3, E8] |
+| The migration script printed that existing contexts were already present and skipped their copy step. | Its directory-level skip left it without a way to add missing files inside a populated context. This is a reproducible tooling gap for a second migration. It explains why the default script was unsuitable and does not explain the later selection of only 73 files. [E2, E3] |
+| The second pass used group-based triage for legacy files. | The working inventory counted every tracked path, but broad holds suppressed individual eligibility decisions. Several current pages referenced assets still held at source. The intake and review results covered the selected changes. [E3, E4, E5] |
+| A staging attempt hit trailing whitespace in a restored license. The later owner integration also exposed existing whitespace and line endings in owner artifacts. | The license and owner artifacts were preserved byte for byte. The first whitespace check interrupted a staging-and-commit command. It did not explain the remaining exclusions. [E4, E8] |
+| Two new plan links pointed outside the standalone harness checkout. The broad validators also reported existing findings. | The two links were repaired and scoped link and spelling checks passed. The book built without warnings. The broad link check still flagged the same 16 broken links as the earlier run, and metadata checking reported the same 14 findings as baseline. The later punctuation check counted 385 em dashes versus 383 on the original baseline. These findings were recorded separately from the accepted scoped review. [E4] |
+| Initial approval covered the reviewed selective-recovery branch. When a missing file was recovered separately, the agent requested a new LGTM to advance that follow-up to main. | This was a merge-acceptance control for a new change. The exact file was already copied and available on the isolated branch. The owner later brought the source file into main through a separate commit. [E5, E6, E8] |
+
+## Reasons cited for leaving material behind
+
+| Recorded disposition after the second pass | Paths | What the label established |
+| --- | ---: | --- |
+| Operational evidence, duplicate snapshot, or customer work product | 1,181 | A grouped triage result. The row-level label does not establish which of these reasons applies to each file or demonstrate prohibited content. |
+| Raw log, archive, or workstation metadata | 501 | A format or category decision. A project skill's downloadable ZIP was held under this category. |
+| Generated presentation preview | 145 | A decision to leave generated derivatives at source. |
+| Script, configuration, or customer source outside the reviewed offline tooling cohort | 120 | The candidate was outside the approved cohort. Some retained utilities were named in current instructions. |
+| Artifact pending format or content review | 35 | An open inspection status. The missing editable presentation came from this group and passed targeted review. |
+| Hidden metadata or scratch | 13 | A decision to leave workspace support material at source. |
+| **Total** | **1,995** | Tracked v6.01 paths absent from the approved selective-recovery commit. |
+
+Counts are derived by grouping the second-pass disposition manifest. The first pass used similar categories, plus local-only, unreviewed, and unreferenced material. A later audit measured 337 distinct retained source paths reached through registry anchors in current pages. That is an availability signal. The anchors could resolve to provenance notes while the underlying files remained absent. [E1, E3, E5]
+
+### Policy actually cited
+
+- **ADR-0042 D1 and ADR-0028** place customer source in its own repository and support project documentation, notes, and artifacts in the adopter harness. The HIL expressly kept nested project repositories outside the write scope of this recovery. The migration skill assigns ambiguous ownership decisions to the HIL. [E2, E7, E8]
+- **ADR-0042 D2 and D6, AGENT.md, and the reference to ADR-0016** were cited for content intake and prohibited content. D6 names secrets, credentials, tokens, CUI, encrypted or restricted content, and classified or classification-marked material. Customer-specific development context is not itself one of the listed categories. The recovery record provides no finding that the 1,995 paths collectively contained prohibited material. [E1, E3, E7]
+- **ADR-0042 D5 and D7** distinguish the private adopter surface from distribution and call for reviewers to name a concrete defect. The rules allow certain identifiers for internal provenance. Reviewers also scope their verdicts to the inspected change. [E4, E7]
+- **The migration skill and adoption runbook** use broad phrases such as “bulky/sensitive outputs” and “customer work product,” and the runbook distinguishes reference material from files being moved. The rule for pointing to an external canonical authority was applied too broadly to legacy project assets the HIL wanted physically recovered. This is an interpretation of the observed workflow. The evidence shows specific uses of registry links, not a rule declaring that every linked artifact must remain behind. [E2, E3, E5, E8]
+
+No record examined for this report shows a policy verdict forbidding a second recovery of all eligible project files. The observed result was a mixture of tool limitations, concrete exclusions, conservative review choices, and unresolved intake. The agent initially cited the content and repository boundary when explaining the omissions. It later acknowledged that holding entire categories and calling the selective pass complete were its decisions. [E2, E3, E5, E7, E8]
+
+## Root-cause assessment
+
+1. **Confirmed implementation gap.** The fresh-adoption command skips content within existing project directories. It has no per-file additive recovery mode or completion contract for a consolidated release. [E2]
+2. **Observed process failure.** The alternate recovery generated a per-path inventory, but most held rows carried broad category labels. Pending inspection, an ownership decision, and a confirmed rule conflict were presented as one retained state. The status then described a complete inventory as a full recovery. An individual review subsequently cleared a withheld artifact. [E3, E5, E8]
+3. **Likely documentation ambiguity.** The workflow describes HIL classification but gives limited instructions for reporting open items once a recovery is in flight. It also defines fresh-adoption eligibility, references, and broad excluded categories without a separate contract for an exact-file recovery into an existing adopter tree. A reviewer could read an internal artifact as a category to exclude rather than identify its owner, purpose, approved destination, and specific restriction. This is a hypothesis for framework review. [E2, E7]
+4. **Contributing validation gap.** Navigation, rendered links, and reviewer approval validated the files in the candidate. They did not answer whether every requested file was copied. A link to a source registry can pass link validation without providing a downloadable file. [E3, E4, E5]
+
+## Suggested framework acceptance criteria
+
+- Keep the fresh-adoption flow and add a separately named additive recovery flow. Pin the source and target revisions, inventory the approved scope, and report files already present, missing, or changed at the same path before writing.
+- For multiple source versions, capture the selected origin per path. Use content identity to confirm duplicates. Preserve newer target content and expose differing same-path revisions for an explicit decision.
+- Record distinct dispositions such as **verified copy**, **already present**, **explicitly excluded**, **pending inspection**, and **HIL decision required**. Give each held item the source path and revision, concrete reason, applicable rule if any, decision owner, and available way forward. Group items only when the same evidence supports the same decision.
+- When an approved request encounters a hard boundary, report the item and proposed resolution to the HIL promptly. Continue work on independent approved items. When a policy term is ambiguous or conflicts with recurring project-support needs, record the ambiguity and route a clarification or change through the framework's governance process.
+- Copy eligible artifacts as files, verify the source and destination hashes, and keep the current destination authoritative for newer work. Check representative downloads and runnable-tool references as well as sidebar entries and Markdown links.
+- Reserve **complete recovery** for a result where all required paths have verified copies, verified existing equivalents, or explicit accepted dispositions. Report tracked and local-only scope separately. Keep policy intake, scope approval, content coverage, and merge approval distinguishable in the outcome.
+- Regression coverage should include an existing project with a missing binary, two differently edited editions of a deck, newer same-path destination text, a legacy registry link that resolves while its target asset is absent, a held item that later passes targeted review, and an excluded nested repository.
+
+## Evidence and reproducibility
+
+Evidence labels below refer to the locally retained records. The report intentionally omits full hashes, sensitive paths, live remotes, and file contents. A maintainer can use representative repositories to reproduce the implementation behavior.
+
+| ID | Evidence and locator |
+| --- | --- |
+| E1 | `mddocs/projects/migration-source.md`, “v6 recovery into v8”, and first recovery record `decision.tsv`, `overlaps.tsv`, `source.sha256`, `relinked.tsv`, and validation logs. Historical Git snapshots are **v7 import commit** and **first v6 recovery commit**, collected on Day 1. |
+| E2 | `mddocs/scripts/migrate-projects.py` around lines 175–216, especially the directory existence check and `copytree` call. `mddocs/scripts/migrate-projects.md`, “What it does (per context)”. `ac-project-context-migration/SKILL.md`, “Boundary classification”. `adopt-project-context.md`, “Step 0” and “Step 4”. Day 2 dry-run tool outputs. |
+| E3 | `mddocs/projects/v6-project-recovery.md`, “Project dispositions” and “Recovered files”. Second recovery records `baseline.txt`, `dispositions.tsv`, `recover.py`, `render.py`, and the approved recovery revision. Collected on Day 2. |
+| E4 | Second recovery records `final-verification.txt`, `navigation.log`, `mdbook.log`, `final-links-after-repair.log`, `baseline-metadata.log`, and `metadata.log`. Documentation and security reviewer logs, first review entries. Reviewed merge revision and local main verification on Day 2. |
+| E5 | Exact-deck branch and recovery note, “Follow-up”. Documentation and security reviewer logs, follow-up review entries. Day 2 gap audit `gap-audit-*.txt` and `gap-audit-*.tsv`. Agent intake and explorer outputs on the historical deck revisions and missing portfolio assets. |
+| E6 | Read-only Git path and blob comparison of **v6.01 source**, **v6.00 source**, **v7 import commit**, **first v6 recovery commit**, **reviewed selective-recovery commit**, **later HIL v8.01 main**, and **subsequent v8.00 owner tip**. The first recovery comparison was recorded on Day 1. Scope and worktree checks occurred on Day 2. The final verification for this report compared the later main and owner trees on Day 2. |
+| E7 | `AGENT.md`, “Standing Rules”. ADR-0042 D1, D2, D5, D6, and D7 at lines 43, 62, 87, 111, and 119. ADR-0028, “Decision”, around lines 21–37. ADR-0016, “Decisions”. |
+| E8 | Day 2 operator conversation, tool outputs, and agent reports. Relevant points are the recovery order and nested-repository constraint, dry-run errors, scoped review notes, the missing presentation, the correction of “full recovery,” and the HIL request to sync the workbench. |
+| E9 | `framework-version.txt:1–3` in v8.01 records the exported framework release and full source commit. The initial adopter commit records the manifest as copied content. `mddocs/management/reference/adoption/bootstrap-new-project.md:27–36` describes independent Git identity and greenfield `git init`. Local `git log --max-parents=0` confirms a parentless adopter root for this workspace. |
+
+To reproduce the directory-skip behavior, create a source and destination with the same project directory and a valid `index.md`. Put one extra file in the source context. Run the migration script's dry run from the destination with the harness Python environment. The current behavior reports the context as existing and leaves the source-only file outside its copy plan. Use `git ls-tree -r` on pinned snapshots and compare repository-relative paths and blob IDs to measure recovery independently of the navigation or validation output. [E2, E6]

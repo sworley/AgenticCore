@@ -42,6 +42,15 @@ stop and assign to a worker bench.
 
 Bench registry: `bench-registry.yaml`
 
+**Trust boundary (plane vs. surface).** A **plane** is where content lives
+(management `.01` vs. project `.00`). A **trust boundary** is where content may go. The
+framework **distribution surface** - anything that ships, is contributed upstream, or is
+pushed to a remote other than the sanctioned private remote - must be free of adopter
+identifiers (UPNs, subscription names, tenant IDs, object GUIDs). The **adopter-internal
+surface** may hold those identifiers for provenance/attribution. Secrets, credentials,
+tokens, CUI, and classified data are prohibited in **every** plane (ADR-0016). A push to the
+sanctioned private remote is internal; a push to any other remote crosses a trust boundary.
+
 ---
 
 ## Agent Roster
@@ -63,6 +72,7 @@ Bench registry: `bench-registry.yaml`
 | `hil-assistant` | HIL-proximate collaborator in `.00`; personal management plane | primary |
 | `code-reviewer` | Semantic code review - evaluates before commits; never modifies files | subagent |
 | `azure-cloud-engineer` | Cloud architecture specialist - IaC, Well-Architected, region/compliance | subagent |
+| `aws-architect` | AWS cloud architecture SME - GovCloud (US), Well-Architected, DoD impact-level boundaries, Zero Trust, least privilege, SRE, DevSecOps | subagent |
 | `infra-engineer` | Infrastructure engineer - IaC, networking, deployment lifecycle | subagent |
 
 ### Two-Role Documentation Model

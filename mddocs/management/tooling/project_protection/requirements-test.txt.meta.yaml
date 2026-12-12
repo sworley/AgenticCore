@@ -1,0 +1,12 @@
+id: REF-0006
+title: Project-protection test-requirements compatibility pointer
+document_type: reference
+status: active
+lifecycle: active
+domain: Management
+category: Security
+process: dependency-management
+owner: security-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "resolves against the project's verified test lockfile in an adopting project"

@@ -163,5 +163,5 @@ git commit -m "chore: gitignore synced namespace my-new-subgroup"
 
 ## Related
 
-- [Provision Worker Bench](../../../reference.architecture/provision-worker-bench.md)
+- [Provision Worker Bench](../../architecture/system/provision-worker-bench.md)
 - [Rotate Git PAT](rotate-git-pat.md)

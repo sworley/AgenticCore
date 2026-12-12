@@ -288,7 +288,7 @@ cat ~/.agentic/projects/<hashed-project-path>/memory/MEMORY.md
 ### Step 4 - Identify the manual commands
 
 For each outstanding task, find the relevant procedure in `mddocs/management/agentic/procedures/`
-or `mddocs/reference.architecture/`.
+or another home under `mddocs/management/`.
 
 ### Step 5 - Execute manually and update the log
 

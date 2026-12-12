@@ -104,7 +104,7 @@
 # See also:
 #   mddocs/scripts/export-framework.sh                       (does the export)
 #   mddocs/scripts/check-env.sh                               (Step 6)
-# #   mddocs/reference.architecture/bootstrap-new-project.md     (full procedure)
+# #   mddocs/management/reference/adoption/bootstrap-new-project.md     (full procedure)
 #   mddocs/adr/adr-0015-framework-distribution-adoption-model.md (D-7)
 
 set -euo pipefail
@@ -460,10 +460,18 @@ case "$TOOL" in
   *) err "--tool must be one of: none opencode codex"; exit 1 ;;
 esac
 
-# --profile selects the declarative model profile (profiles.yaml). This is a
-# NEW optional knob; unknown values are tolerated (downstream resolvers fall
-# back to profiles.yaml default_profile / openai-medium) so a newer profile name
-# never hard-fails an older harness. Documented in the 4-layer ADR.
+# --profile selects the declarative model profile (profiles.yaml). The value is
+# passed through to tool-adapter.sh / model-distribution.sh, so it must be a safe
+# token: reject anything that could inject into or break a generated script.
+# An unknown-but-safe name is still tolerated (resolvers fall back to
+# profiles.yaml default_profile / openai-medium) so a newer profile name never
+# hard-fails an older harness.
+case "$PROFILE" in
+  ''|*[!A-Za-z0-9_-]*)
+    err "--profile '$PROFILE' is invalid - allowed characters: A-Z a-z 0-9 _ -"
+    exit 1
+    ;;
+esac
 case "$PROFILE" in
   openai-fast|openai-medium|openai-reasoning|bedrock-claude) ;;
   *) warn "--profile '$PROFILE' is not a known built-in profile - the resolver will fall back to profiles.yaml default_profile." ;;
@@ -744,7 +752,7 @@ if [ "$TOOL" = "none" ]; then
   log ""
   log "The harness is tool-agnostic. To generate a runtime adapter:"
   log "  ./mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>"
-  log "See mddocs/reference.architecture/tooling-contract.md."
+  log "See mddocs/management/tooling/tooling-contract.md."
 elif [ "$TOOL" = "opencode" ]; then
   log "Next step:"
   log "  cd $TARGET"

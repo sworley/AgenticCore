@@ -10,7 +10,7 @@ purpose: Agent capability maturity rubric (ADR-0037)
 
 # Agent Capability Maturity Rubric
 
-> Decision basis: [ADR-0037](../governance/decisions/ADR-0037-agentic-operations-framework.md).
+> Decision basis: [ADR-0037](../governance/decisions/adr-0037-agentic-operations-framework.md).
 > Encoded machine-checked in each Prompt IR (`.agents/ir/<role>.yaml`) via
 > `maturity_level` and `scope`, enforced fail-closed by `tests/test_maturity_rubric.py`.
 
@@ -51,6 +51,7 @@ same L3 technique; it only changes scope, not the level.
 | `ai-engineer` | L2 | worker |
 | `infra-engineer` | L2 | worker |
 | `azure-cloud-engineer` | L2 | worker |
+| `aws-architect` | L2 | worker |
 | `security-engineer` | L2 | worker |
 | `release-engineer` | L2 | worker |
 | `attendant` | L2 | worker |

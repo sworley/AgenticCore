@@ -18,7 +18,7 @@ generated files.
 Model IDs are placeholders (`provider/model-*`); set your real models per
 [ADR-0020](../../../adr/adr-0020-default-model-selection.md) and
 [ADR-0021](../../../adr/adr-0021-per-agent-model-tiering.md) (see
-[Set Your Models](../../../onboarding/getting-started.md#set-your-models)).
+[Set Your Models](../../reference/adoption/getting-started.md#set-your-models)).
 
 ---
 
@@ -51,6 +51,7 @@ specialty. Authorities are bounded: implementers write, evaluators verdict-only.
 | `security-reviewer` | opus | bash: `deny` · edit: `deny` | Adversarial security review (verdict only) |
 | `infra-engineer` | opus | bash: `ask` · edit: `allow` | Infrastructure, IaC, networking |
 | `azure-cloud-engineer` | opus | bash: `ask` · edit: `allow` | Cloud architecture, Well-Architected, compliance |
+| `aws-architect` | opus | bash: `ask` · edit: `allow` | AWS architecture, GovCloud (US), DoD impact-level boundaries, Zero Trust, least privilege, SRE, DevSecOps |
 | `ux-engineer` | sonnet | *(defaults)* | UI/UX, information architecture, accessibility, DX |
 
 > `docs-reviewer`/`code-reviewer`/`security-reviewer` are evaluative only - they never fix;
@@ -65,7 +66,8 @@ specialty. Authorities are bounded: implementers write, evaluators verdict-only.
 - **Subagents** - the lead-engineer delegates: documentation → `docs-engineer`, quality
   gates → `docs-reviewer` / `code-reviewer` / `security-reviewer`, scripts → `ops-engineer`,
   releases → `release-engineer`, security → `security-engineer` / `security-reviewer`,
-  cloud/infra → `azure-cloud-engineer` / `infra-engineer`, complex routing → `orchestrator`.
+  cloud/infra → `azure-cloud-engineer` / `infra-engineer`, AWS → `aws-architect`,
+  complex routing → `orchestrator`.
 
 ## How to Change
 
@@ -81,6 +83,6 @@ See [Agent Authoring Workflow](../../agentic/procedures/agent-authoring-workflow
 
 ## Related
 
-- [Visual Overview](../../../onboarding/visual-overview.md)
+- [Visual Overview](../../reference/adoption/visual-overview.md)
 - [Agentic Workflow Overview](../../architecture/workflow/agentic-workflow-overview.md)
 - [Shared Agent Context](../context/shared-context.md)

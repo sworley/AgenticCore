@@ -100,6 +100,6 @@ Future servers are added by appending an entry to `opencode.json` and `.mcp.json
 ## See Also
 
 - [ADR-0002](adr-0002-mcp-rag-docs.md) - rag-docs server design decisions
-- [Configure MCP Servers](../reference.architecture/configure-mcp.md) - setup runbook
+- [Configure MCP Servers](../management/tooling/mcp/configure-mcp.md) - setup runbook
 - `.mcp.json.template` - AI toolchain template
 - `opencode.json` - OpenCode MCP config

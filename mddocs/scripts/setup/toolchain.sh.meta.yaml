@@ -11,4 +11,4 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - toolchain.md
-    - ../../reference.architecture/bootstrap-new-project.md
+    - ../../management/reference/adoption/bootstrap-new-project.md

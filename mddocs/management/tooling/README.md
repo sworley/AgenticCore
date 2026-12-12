@@ -20,11 +20,19 @@ classified per the
 
 ## Contents
 
-- `scripts/` - mdBook validation and build helpers (`validate_book.py`,
+- `scripts/` - team-workspace provisioning + adoption toolchain
+  (`template-deploy.sh`, `team-adopt.sh`, `adoption_state.py`,
+  `receipt_check.py`, `create_venv.py`, `install_dependencies.py` and their
+  tests) and the mdBook validation/build helpers (`validate_book.py`,
   `build.sh`).
+- `git-hooks/` - the git commit guardrail (`pre-commit` + tests + index):
+  scans staged blobs for secrets/credentials and blocks unsafe path roots.
+- `python/requirements/` - verified dependency locks and the dependency-target
+  pin (`verified-target.json`) for the adopting project's runtime/test set.
 - `mddoc-assets/` - mdBook navigation rendering assets (collapsible sidebar and
   external-link behavior).
-- `project_protection/` - project protection profile schema and its checks.
+- `project_protection/` - project protection profile schema and its checks
+  (including the `requirements-test.txt` compatibility pointer).
 - `mcp/` - MCP server documentation, one section per server
   ([`mcp-rag-docs`](mcp/mcp-rag-docs/README.md),
   [`review-ledger`](mcp/review-ledger/README.md)). Native runtime code stays at
@@ -36,15 +44,18 @@ by ADR-0015 D-9: what ships to an adopter workspace is the
 `allowed_in_adopter_repos: true` set, so this tooling is part of the supported
 surface.
 
-**Rejected scope (ADR-0032).** The team-workspace provisioning toolchain
+**Adopter-facing tooling (ADR-0043).** The team-workspace provisioning toolchain
 (`template-deploy.sh`, `team-adopt.sh`, `adoption_state.py`, `receipt_check.py`,
 `create_venv.py`, `install_dependencies.py` and their tests), the git commit
 guardrail (`git-hooks/`), the harness dependency locks
 (`python/requirements/`), and the project-protection test-requirements pointer
-were formally rejected and are not part of this home: they depend on harness
-assets (a project `pyproject.toml` and generated lock files) that are not
-present in this framework. Only the self-contained, functional artefacts above
-were adopted.
+are **adopted as adopter-facing tooling** (`runtime_context: adopter`). They run
+and are validated in an **adopting project**'s development context, which has the
+consuming project's `pyproject.toml` and its generated lock files that are not
+present in this packaging-free framework repo. Per ADR-0043, being unverifiable
+in the framework repo does not make an adopter-facing artifact rejectable; a
+guardrail may never be the basis for removing it. Each such artifact declares a
+non-empty `adopter_verify` contract in its `.meta.yaml`.
 
 Build and validation sources, commands, and prerequisites are in the
 [mdBook build runbook](../agentic/procedures/build-publish-mddocs.md).

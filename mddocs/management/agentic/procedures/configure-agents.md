@@ -58,7 +58,7 @@ files carry the AUTO-GENERATED comment.
 ### Step 3 - Configure MCP servers
 
 Wire the MCP servers the agents rely on. See
-[Configure MCP Servers](../../../reference.architecture/configure-mcp.md).
+[Configure MCP Servers](../../tooling/mcp/configure-mcp.md).
 
 ### Step 4 - Stage and commit
 
@@ -83,4 +83,4 @@ git commit -m "feat: configure agent namespace [AC-NNNN]"
 - [Agent Authoring Workflow](agent-authoring-workflow.md)
 - [Sync Agent Definitions](sync-agent-definitions.md)
 - [Shared Agent Context](../context/shared-context.md)
-- [Configure MCP Servers](../../../reference.architecture/configure-mcp.md)
+- [Configure MCP Servers](../../tooling/mcp/configure-mcp.md)

@@ -63,6 +63,25 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_user
         (user only)                                                             (user only) cancelled (any stage)
 ```
 
+## Session State Schema
+
+Each `session-state-<date>.md` must re-affirm three facts in a **Decision Ledger**
+block (close the file with it), so a compacted or restarted session does not
+re-derive a plan that contradicts a prior decision. These are exactly the facts
+that get lost across a long/compacted session.
+
+### Decision Ledger (required block)
+
+1. **Governing ADRs & release state.** For each ADR governing the active work,
+   record **pre-release** (not on `main` → amend in place per ADR-0035 D1) or
+   **released** (on `main` → supersede only per ADR-0035 D3).
+2. **Authority order.** ADR > ticket (AC-*) > ad-hoc plan. Re-affirm it; a ticket
+   never overrides a released ADR.
+3. **Decisions + anchors.** Each decision-bearing change made this session, with
+   the ADR(s) that authorize it. A decision with no ADR anchor is `UNANCHORED`:
+   it is either a candidate for a new/amended ADR (surfaced to the HIL) or a change
+   that must not persist.
+
 ## Rules
 
 - Only `.01` (lead-engineer) writes to `tasks.yaml`.

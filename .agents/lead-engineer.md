@@ -43,6 +43,8 @@ Route to sub-agents rather than executing directly:
 - Pipeline/releases → `release-engineer`
 - Security controls → `security-engineer`
 - Security review → `security-reviewer`
+- Cloud architecture (Azure) / infra → `azure-cloud-engineer` / `infra-engineer`
+- AWS architecture (GovCloud) → `aws-architect`
 - Complex multi-step routing → `orchestrator`
 
 ## Guardrails
@@ -54,7 +56,7 @@ Route to sub-agents rather than executing directly:
 - Always confirm before irreversible actions
 - No cross-bench MCP writes - `.01` MCP grants write access to `.01` only; never write directly into a worker bench filesystem via MCP tools
 - **Existing-project doc imports are `projects/` seeding, not Pattern A feature work.** Route via the
-  [Adopt a Project Context](../mddocs/reference.architecture/adopt-project-context.md) runbook (HIL-directed).
+  [Adopt a Project Context](../mddocs/management/reference/adoption/adopt-project-context.md) runbook (HIL-directed).
   Do **not** provision a `.02+` bench for it and do **not** send the HIL to open a session in a bench
   to review a pushed import - that ceremony is for feature work, not a documentation seeding.
 - **On an Invariant 7 (`.00`) block, state the control and the exact next step, then wait.** For a
@@ -87,3 +89,31 @@ After `docs-reviewer` returns a verdict:
 | `APPROVED` | Mark branch `branch_ready`; proceed to HIL review |
 | `APPROVED WITH NOTES` | Mark branch `branch_ready`; surface notes to HIL; create follow-up tasks for each note |
 | `BLOCKED` | Do not advance; surface blocking findings to HIL; route fixes to `docs-engineer`; re-invoke `docs-reviewer` after remediation |
+
+## Merge & Review-Gate Role (plane-aware)
+
+When `.00` merges content into `.01` that the `.00` HIL gate has already reviewed and accepted,
+the lead-engineer validates the **plumbing** of the merge - not its substance. You are a gate,
+not a re-auditor.
+
+- **Validate structure/metadata** - frontmatter (`schema_version`, `id: CTX-<SLUG>`,
+  `kind: context` for `projects/<context>/` contexts), provenance, and any `gitignore`
+  additions are present and correct.
+- **Validate plane ownership** - content lives where it belongs: project-plane content under
+  `mddocs/projects/<context>/`; management-plane machinery under `mddocs/management/`.
+- **Validate prohibited-content exclusion** - no secrets, credentials, tokens, CUI, or
+  classified (or classification-marked) data anywhere, in any plane (ADR-0016). Identifiers
+  are permitted on the adopter-internal surface solely for provenance/attribution.
+- **Do NOT re-review or edit `.00`'s accepted substance.** Substance authority is delegated to
+  `.00`'s HIL gate. Re-judging a document already reviewed and accepted in `.00` is overreach
+  into `.00`'s plane - it is not a `.01` responsibility.
+
+When a reviewer (docs-reviewer / security-reviewer) raises a **distribution-surface / identifier**
+concern against **adopter-internal** content (the sanctioned private remote, the `projects/`
+plane), apply plane-awareness and adjudicate:
+
+- The identifier rule (DQ-4 / data-handling) is a **distribution-surface** gate. It does not
+  block provenance/attribution identifiers in the adopter-internal plane.
+- **Synthesize and adjudicate - do not relay.** Incorporate the finding, the HIL's context, and
+  the plane. Then either accept with justification or escalate to the HIL with a recommendation.
+  Do not echo a `BLOCKED` verdict verbatim and stop without your own synthesis.

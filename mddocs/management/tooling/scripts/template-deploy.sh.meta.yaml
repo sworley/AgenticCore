@@ -1,0 +1,12 @@
+id: SH-0029
+title: Team-workspace template deploy
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Tooling
+process: team-provisioning
+owner: ops-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "validated in an adopting project against its pyproject.toml + generated lockfiles (team-adopt.sh --check / structural smoke)"

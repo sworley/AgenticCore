@@ -79,7 +79,7 @@ first, before moving anything:
 | Harness internals (framework, governance, runbooks, ADRs) | `management/` | The harness's own knowledge |
 
 > **Bringing in existing project data?** Use the
-> [Adopt a Project Context](../reference.architecture/adopt-project-context.md)
+> [Adopt a Project Context](../management/reference/adoption/adopt-project-context.md)
 > runbook. It is a HIL-directed, low-ceremony seeding operation - **not** a
 > Pattern A feature task. If the source docs live in `.00`, an agent must state
 > Invariant 7 and wait for HIL per-action direction rather than blocking or

@@ -71,7 +71,7 @@ generation. If the bench worktree is rebuilt, regenerate AGENT.md from
 Pattern H additionally overlays `opencode.json` in the `.00` worktree - the canonical file piped
 through `jq '.default_agent = "hil-assistant"'`, written to disk with skip-worktree applied, never
 committed. No other pattern touches `opencode.json`. See
-[Provision Worker Bench - Pattern H](../../../reference.architecture/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree)
+[Provision Worker Bench - Pattern H](../system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree)
 for the in-place refresh and adopter-repair procedures.
 
 ## Rules
@@ -106,7 +106,7 @@ not require `main`/`dev`.
 
 ## Provisioning a Worker Bench
 
-See the runbook: [Provision Worker Bench](../../../reference.architecture/provision-worker-bench.md)
+See the runbook: [Provision Worker Bench](../system/provision-worker-bench.md)
 
 Quick reference:
 ```sh
@@ -120,7 +120,7 @@ Quick reference:
 ```
 
 Pattern H (`.00`) uses a separate, argument-light invocation - see
-[Pattern H - provisioning the .00 HIL worktree](../../../reference.architecture/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree):
+[Pattern H - provisioning the .00 HIL worktree](../system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree):
 ```sh
 ./mddocs/scripts/provision-bench.sh --pattern h
 ```

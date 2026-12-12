@@ -16,8 +16,7 @@ purpose: Home for agentic procedures executed by the harness
 **agentic procedures** - deterministic, script/gate-backed harness machinery
 executed by agents. Each procedure is `primary: true` and authoritative at this
 path. The historical `operations/runbooks/` and `reference.architecture/`
-locations are retained as `primary: false` redirect stubs so existing links
-continue to resolve.
+locations have been folded into their taxonomy homes and retired.
 
 **Artifact class.** These are **agentic procedures**, not operational runbooks. No
 operational runbook lives in the management plane; operational (human-facing,

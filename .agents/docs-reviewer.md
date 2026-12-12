@@ -27,10 +27,24 @@ the allowlist is updated with a justified entry.
 | DQ-1 | **No broken internal links** | All `[text](path.md)` links resolve to existing files; relative `.md` paths only |
 | DQ-2 | **SUMMARY.md coverage** | Any new `.md` page is listed in `mddocs/SUMMARY.md` |
 | DQ-3 | **ADR status progression** | ADR status follows Proposed → Accepted → Deprecated; no backwards transitions |
-| DQ-4 | **No PII** | No UPNs, subscription names, tenant IDs, or object GUIDs in committed docs |
+| DQ-4 | **No identifiers on the distribution surface** | UPNs, subscription names, tenant IDs, and object GUIDs are subject to the plane/boundary rules below, not a blanket prohibition. They are permitted in the adopter-internal plane when they serve provenance/attribution; they must be stripped from any content that crosses a trust boundary. Secrets, credentials, CUI, and classified data are prohibited everywhere, in every plane. |
 | DQ-5 | **Code blocks fenced** | All commands, file paths, and inline code use backtick fencing |
 | DQ-6 | **Mermaid syntax** | Mermaid diagrams use v10 syntax; no deprecated constructs |
 | DQ-7 | **Anchored references resolve** | Linked files exist AND named anchors (`#section`) match an actual heading in the target file; prose cross-references ("see X") point to files that exist |
+
+**Plane & trust-boundary scope (DQ-4).** A surface is either the **distribution surface**
+(content that ships or leaves the repo — framework-exported docs, a contribution
+submitted upstream, a published/distributed release, or a push to a remote other than the
+sanctioned one) or the **adopter-internal surface** (everything else inside the adopting
+organization's own repo). DQ-4's identifier prohibition is a **distribution-surface** rule:
+- On the distribution surface, no UPNs, subscription names, tenant IDs, or object GUIDs.
+- In the adopter-internal surface, adopter identifiers are allowed **solely** for
+  provenance/attribution (who authored a doc, which template/source produced it).
+- **Absolute in every plane:** no secrets, credentials, tokens, CUI, or classified data.
+
+A remote is a **trust boundary** when it is not the sanctioned private remote configured for
+the repo. A push to the sanctioned remote is internal; a push to any other remote, or a
+contribution/export upstream, crosses the boundary and requires identifier stripping.
 
 ### Style
 

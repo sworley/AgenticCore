@@ -8,3 +8,4 @@ category: Security
 process: project-protection
 owner: security-engineer
 allowed_in_adopter_repos: true
+runtime_context: framework

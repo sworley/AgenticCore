@@ -1,0 +1,15 @@
+id: SH-0054
+title: mdBook navigation (SUMMARY.md) generator / validator
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Operations
+process: docs-navigation
+owner: docs-engineer
+allowed_in_adopter_repos: true
+related:
+  paths:
+    - generate-summary.md
+    - ../nav.yaml
+    - ../SUMMARY.md

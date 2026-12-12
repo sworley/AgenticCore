@@ -112,24 +112,60 @@ else
   check "python deps (mcp, yaml, fastmcp)" ".venv/bin/python not found - run ./mddocs/scripts/setup/python-env.sh"
 fi
 
-# --- MCP server presence checks ---
+# --- MCP server checks (manifest-driven + per-runtime wiring) ---
 echo ""
 echo "-- mcp servers --"
 
-if [ -f "mcp/review-ledger/server.py" ]; then
-  check "mcp/review-ledger/server.py" "ok"
+# 1. Single source of truth (mcp/manifest.json)
+if [ -f "mcp/manifest.json" ]; then
+  check "mcp/manifest.json (MCP registry, single source of truth)" "ok"
 else
-  check "mcp/review-ledger/server.py" "not found - TC-026 MCP server missing; ensure mcp/review-ledger/ is present"
+  check "mcp/manifest.json (MCP registry, single source of truth)" "not found - MCP single source of truth missing"
 fi
 
-if command -v jq >/dev/null 2>&1 && [ -f "opencode.json" ]; then
-  if jq -e '.mcp["review-ledger-security"] and .mcp["review-ledger-reviews"]' opencode.json >/dev/null 2>&1; then
-    check "opencode.json mcp wiring (review-ledger-security, review-ledger-reviews)" "ok"
+# 2. Every server entry point exists (from the manifest)
+if command -v jq >/dev/null 2>&1 && [ -f "mcp/manifest.json" ]; then
+  missing_scripts=""
+  while IFS= read -r p; do
+    [ -z "$p" ] && continue
+    if [ ! -f "$p" ]; then
+      missing_scripts="$missing_scripts $p"
+    fi
+  done <<EOF
+$(jq -r '.servers[]?.entrypoint? // empty' mcp/manifest.json 2>/dev/null | sort -u)
+EOF
+  if [ -z "$missing_scripts" ]; then
+    check "MCP server entry points (mcp/manifest.json)" "ok"
   else
-    check "opencode.json mcp wiring (review-ledger-security, review-ledger-reviews)" "not wired - TC-031 opencode.json mcp block missing review-ledger-security and/or review-ledger-reviews entries"
+    check "MCP server entry points (mcp/manifest.json)" "missing:$missing_scripts - ensure server files are present"
+  fi
+fi
+
+# 3. OpenCode wiring (opencode.json) matches the manifest - no drift
+if command -v python3 >/dev/null 2>&1 && [ -f "mcp/manifest.json" ] && [ -f "mcp/mcp-config.py" ]; then
+  if python3 mcp/mcp-config.py --check-opencode opencode.json >/dev/null 2>&1; then
+    check "opencode.json mcp wiring (matches mcp/manifest.json)" "ok"
+  else
+    check "opencode.json mcp wiring (matches mcp/manifest.json)" "drift - run mcp/mcp-config.py --check-opencode and fix opencode.json"
   fi
 else
-  check "opencode.json mcp wiring (review-ledger-security, review-ledger-reviews)" "skipped - jq or opencode.json not found"
+  check "opencode.json mcp wiring (matches mcp/manifest.json)" "skipped - python3, mcp/manifest.json, or mcp/mcp-config.py missing"
+fi
+
+# 4. Codex wiring (.codex/config.toml), if present - must match the manifest
+#    and use workspace-relative paths (catches the v1.0.0 absolute-path failure)
+if [ -f ".codex/config.toml" ]; then
+  if command -v python3 >/dev/null 2>&1 && [ -f "mcp/mcp-config.py" ]; then
+    if python3 mcp/mcp-config.py --check-codex .codex/config.toml >/dev/null 2>&1; then
+      check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "ok"
+    else
+      check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "drift/absolute-path - regenerate with tool-adapter.sh --tool codex (workspace-relative)"
+    fi
+  else
+    check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "skipped - python3 or mcp/mcp-config.py missing"
+  fi
+else
+  printf "  [note] .codex/config.toml not present - Codex MCP not wired (run tool-adapter.sh --tool codex if you use Codex)\n"
 fi
 
 # --- Summary ---

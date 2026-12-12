@@ -11,4 +11,4 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - index.md
-    - ../../reference.architecture/tooling-contract.md
+    - ../../management/tooling/tooling-contract.md

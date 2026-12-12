@@ -57,7 +57,7 @@ workspace. `.02`+ are ephemeral per-ticket worker benches.
 
 ### See also
 
-`mddocs/onboarding/repository-structure.md`
+`mddocs/management/reference/adoption/repository-structure.md`
 
 ---
 
@@ -101,7 +101,7 @@ appropriate credential path automatically.
 
 ### See also
 
-`.envrc.template`, `mddocs/onboarding/getting-started.md`
+`.envrc.template`, `mddocs/management/reference/adoption/getting-started.md`
 
 ---
 

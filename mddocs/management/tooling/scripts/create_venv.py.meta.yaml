@@ -1,0 +1,12 @@
+id: SH-0033
+title: Create-only local Python venv setup
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Tooling
+process: team-provisioning
+owner: ops-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "covered by test_create_venv.py; creates the project venv in an adopting project (no pip/install/activate)"

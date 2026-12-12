@@ -1,0 +1,12 @@
+id: SH-0038
+title: Test for template-deploy.sh
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Tooling
+process: team-provisioning
+owner: ops-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "runs with the team-provisioning test set in an adopting project"

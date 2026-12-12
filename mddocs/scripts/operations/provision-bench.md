@@ -12,13 +12,13 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - ../provision-bench.sh
-    - ../../reference.architecture/provision-worker-bench.md
+    - ../../management/architecture/system/provision-worker-bench.md
     - ../test-provision-bench-substitution.sh
 ---
 
 # provision-bench.sh
 
-<a href="../provision-bench.sh" download>Download provision-bench.sh</a> · sh · [Runbook](../../reference.architecture/provision-worker-bench.md)
+<a href="../provision-bench.sh" download>Download provision-bench.sh</a> · sh · [Runbook](../../management/architecture/system/provision-worker-bench.md)
 
 ```sh
 {{#include ../provision-bench.sh}}

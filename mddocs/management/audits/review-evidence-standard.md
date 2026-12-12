@@ -13,7 +13,7 @@ related:
     - evidence/README.md
     - ../assurance/reviews/ledger-runbook/review-ledger-runbook.md
     - ../../adr/adr-0019-role-hierarchy-persona-convention-security-audit-contract.md
-    - ../governance/decisions/ADR-0029-documentation-taxonomy-adoption.md
+    - ../governance/decisions/adr-0029-documentation-taxonomy-adoption.md
     - ../../scripts/metadata-standard.md
     - ../../scripts/validate-evidence-bundle.py.meta.yaml
 ---
@@ -189,7 +189,7 @@ validates bundles against *their* repo-local commits.
 
 - **ADR-0019** - `mddocs/adr/adr-0019-role-hierarchy-persona-convention-security-audit-contract.md`
   (ledger as framework primitive; sign-off package; D-1..D-7).
-- **ADR-0029** - `mddocs/management/governance/decisions/ADR-0029-documentation-taxonomy-adoption.md`
+- **ADR-0029** - `mddocs/management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md`
   (metadata plane; `category: Audits`).
 - **ADR-0015** - `mddocs/adr/adr-0015-framework-distribution-adoption-model.md`
   (D-1 / D-7.5 severing - why commit/ref is repo-local).

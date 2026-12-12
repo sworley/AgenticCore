@@ -31,7 +31,7 @@
 # See also:
 #   requirements.txt                       (harness Python dependency snapshot)
 #   .envrc.template                        (sources .venv via `layout python`)
-#   mddocs/reference.architecture/bootstrap-new-project.md
+#   mddocs/management/reference/adoption/bootstrap-new-project.md
 
 set -euo pipefail
 

@@ -11,5 +11,5 @@ allowed_in_adopter_repos: true
 related:
   paths:
     - ../management/architecture/agent-maturity-rubric.md
-    - ../management/governance/decisions/ADR-0037-agentic-operations-framework.md
+    - ../management/governance/decisions/adr-0037-agentic-operations-framework.md
     - check-agent-ops.sh

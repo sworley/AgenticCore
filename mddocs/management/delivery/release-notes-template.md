@@ -11,7 +11,7 @@ purpose: Template for writing release notes
 # Release Notes Template
 
 **Copy this template when preparing release notes.**
-Store completed notes as `mddocs/release-notes/vX.Y.Z.md`.
+Store completed notes as `mddocs/management/delivery/releases/vX.Y.Z.md`.
 
 Release notes are **frozen at merge**. Never edit a released notes file.
 For tag-only releases (no `release/*` branch), omit the Branch field.

@@ -60,4 +60,4 @@ was implicit; it needs to be a written rule to be reproducible.
 
 - [ADR-0006: External Content Gate Scope](adr-0006-external-content-gate-scope.md)
 - [Bench Model](../management/architecture/bench/bench-model.md)
-- [Visual Overview](../onboarding/visual-overview.md)
+- [Visual Overview](../management/reference/adoption/visual-overview.md)

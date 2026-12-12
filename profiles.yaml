@@ -30,6 +30,7 @@ role_tiers:
   ai-engineer: reasoning
   security-engineer: reasoning
   azure-cloud-engineer: reasoning
+  aws-architect: reasoning
   infra-engineer: reasoning
   baseline-steward: reasoning
   docs-engineer: general

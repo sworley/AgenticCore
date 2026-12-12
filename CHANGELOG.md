@@ -3,8 +3,24 @@
 All notable changes to AgenticCore are documented here.
 Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
 [`mddocs/reference.architecture/release-process.md`](mddocs/reference.architecture/release-process.md)).
-Release history starts with the open-source baseline; see `mddocs/release-notes/` for
+Release history starts with the open-source baseline; see `mddocs/management/delivery/releases/` for
 published notes.
+
+## [v1.0.0] - 2026-11-30
+
+Provider-agnostic model architecture and the Agentic Operations Framework (first MAJOR release; full-reconciliation boundary per ADR-0039).
+
+- Provider-agnostic, 4-layer model architecture (ADR-0038): thin `runtime/` wire
+  adapters, structured Prompt IR, declarative `profiles.yaml`, and a single resolution
+  precedence. Tier tokens renamed `strong`/`mid`/`cheap` -> `reasoning`/`general`/
+  `mechanical`; adds `openai-fast`/`openai-medium`/`openai-reasoning` (Responses API)
+  and `bedrock-claude`; `default_profile: openai-medium`. The legacy
+  `.agents/model-profile.yaml` shim is still honored (`apply_legacy_tier_tokens`).
+- Agentic Operations Framework (ADR-0037): L0-L4 capability maturity rubric + Agent-Ops
+  evaluation surface over the Canonical Event Log; `maturity_level` + `scope` now
+  required in every Prompt IR (fail-closed).
+- ADR-0039 release versioning policy (semantic-version triggers + ADR numbering rule).
+- See `mddocs/management/delivery/releases/v1.0.0.md` for the full release notes.
 
 ## [v0.9.0] - 2026-11-29
 
@@ -33,7 +49,7 @@ Taxonomy/metadata adoption and the metadata-driven shipping contract.
 - Management tooling adoption (AC-0015); ADR forward-only supersede convention
   (AC-0016, ADR-0035); GitHub branch-protection rulesets (AC-0017, ADR-0036).
 - Release hygiene: deployer-neutral placeholders, `.tmp` scratch convention.
-- See `mddocs/release-notes/v0.8.0.md` for the full release notes.
+- See `mddocs/management/delivery/releases/v0.8.0.md` for the full release notes.
 
 ## [v0.7.0] - 2026-11-09
 
@@ -43,7 +59,7 @@ Maintenance/consistency release.
   ADRs (framework consistency).
 - Dependency refresh: `mcp` 1.30.0, `fastmcp` 3.4.10, `fastmcp-slim` 3.4.10.
 - Release-process hardening (repository-specific mechanics + operational notes).
-- See `mddocs/release-notes/v0.7.0.md` for the full release notes.
+- See `mddocs/management/delivery/releases/v0.7.0.md` for the full release notes.
 
 ## [v0.6.0] - 2026-11-08
 
@@ -54,7 +70,7 @@ First release under the formalized release/baseline process.
 - Formalized release process: baseline-steward owner/gate ↔ release-engineer executor
   split; release runbook re-attributed; release scaffolding on the v0.5.0 baseline.
 - Docs/governance: `CONTRIBUTING.md` two-ways-to-contribute; onboarding/visual clarity.
-- See `mddocs/release-notes/v0.6.0.md` for the full release notes.
+- See `mddocs/management/delivery/releases/v0.6.0.md` for the full release notes.
 
 ## [v0.5.0] - 2026-11-01
 

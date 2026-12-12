@@ -69,7 +69,7 @@ while [[ $# -gt 0 ]]; do
             print "Usage: git-sync.sh [--profile `<name>`] [--group `<path>`] [--mode sync|update] [--dry-run]"
             print ""
             print "Profiles file: ${PROFILES_FILE}"
-            print "See mddocs/reference.architecture/git-sync-runbook.md for full documentation."
+            print "See mddocs/management/agentic/procedures/git-sync-runbook.md for full documentation."
             exit 0
             ;;
         *)

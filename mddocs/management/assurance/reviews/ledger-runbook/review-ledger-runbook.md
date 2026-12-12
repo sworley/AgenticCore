@@ -89,7 +89,7 @@ are relative to the repository root:
 > (via the `.gitkeep` placeholders and the `opencode.json` MCP entries above). The
 > framework's own authoring does **not** utilize the review-ledger, and its runtime
 > `findings.yaml` data is gitignored (machine-local). See
-> [`.gitignore` Inheritance & the Review-Ledger](../../../../reference.architecture/bootstrap-new-project.md#gitignore-inheritance--the-review-ledger).
+> [`.gitignore` Inheritance & the Review-Ledger](../../../reference/adoption/bootstrap-new-project.md#gitignore-inheritance--the-review-ledger).
 
 ---
 

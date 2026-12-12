@@ -1,5 +1,5 @@
 # Bench registry - __SLUG__
-# Schema: see mddocs/reference.architecture/bench-registry.md
+# Schema: see mddocs/management/architecture/system/bench-registry.md
 # Tracks the state of all open and historical worktree benches for this
 # project. Update this file whenever a bench is provisioned or torn down.
 #

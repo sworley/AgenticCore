@@ -10,7 +10,7 @@ purpose: How to run and read the Agent-Ops observability surface (ADR-0037)
 
 # Runbook: The Agent-Ops Surface
 
-> Decision basis: [ADR-0037](../governance/decisions/ADR-0037-agentic-operations-framework.md).
+> Decision basis: [ADR-0037](../governance/decisions/adr-0037-agentic-operations-framework.md).
 > Rubric: [Agent Capability Maturity Rubric](agent-maturity-rubric.md).
 
 This runbook covers how to **run** the Agent-Ops observability surface and how
@@ -198,7 +198,7 @@ the adopter's raw events. The safe pattern:
    `warn`/`alert`). The easiest transport is **open-source-style**: commit the
    proposed `slis.yaml` on a branch off `dev` in the AgenticCore repo and let the
    framework side review/merge - see the
-   [adopter runbook](../../reference.architecture/agent-ops-adopter.md). Or set
+   [adopter runbook](../reference/adoption/agent-ops-adopter.md). Or set
    `slis.yaml` overrides locally and re-run `--slis` to see the effect.
 
 Because the metrics derive from the **backend-agnostic canonical event log** and

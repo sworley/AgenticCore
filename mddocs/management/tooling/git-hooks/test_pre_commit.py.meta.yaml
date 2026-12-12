@@ -1,0 +1,12 @@
+id: SH-0044
+title: Test for git commit guardrail
+document_type: script
+status: active
+lifecycle: active
+domain: Management
+category: Security
+process: secret-scan
+owner: security-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "runs with the guardrail test set in an adopting project"

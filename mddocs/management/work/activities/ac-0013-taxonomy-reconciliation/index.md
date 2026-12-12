@@ -52,7 +52,7 @@ The reconciliation is scoped strictly to the Documentation Knowledge Taxonomy pr
 | FAQ entries | 6 | `mddocs/faq/` |
 | Example walkthroughs | 5 | `mddocs/examples/` |
 | MCP service artefacts | 3 | `mddocs/mcp/mcp-rag-docs/` |
-| Release notes | 3 | `mddocs/release-notes/` |
+| Release notes | 3 | `mddocs/management/delivery/releases/` |
 | Root-level navigation / config | ~8 | `mddocs/` root |
 
 **Total tracked artefacts (excluding build output): ~150 files**

@@ -40,6 +40,7 @@ role_tiers:
   ai-engineer: strong
   security-engineer: strong
   azure-cloud-engineer: strong
+  aws-architect: strong
   infra-engineer: strong
   docs-engineer: mid
   ops-engineer: mid

@@ -1,0 +1,12 @@
+id: REF-0009
+title: Verified dependency target pin (pyproject SHA-256 + lock hashes)
+document_type: reference
+status: active
+lifecycle: active
+domain: Management
+category: Security
+process: dependency-management
+owner: security-engineer
+allowed_in_adopter_repos: true
+runtime_context: adopter
+adopter_verify: "validated by install_dependencies.py against the adopting project's pyproject.toml SHA-256"

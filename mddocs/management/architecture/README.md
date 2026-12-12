@@ -16,7 +16,8 @@ purpose: Home for management-plane architectural and structural content
 architecture: the harness-wide structural models (bench/worktree isolation,
 agentic workflow orchestration) and the harness specification anchor. This is
 management-plane structural content, distinct from project-plane (`.00`)
-architecture, which lives in the adopter-facing `reference.architecture/` tree.
+architecture, distinct from the adopter-facing content in the
+`management/reference/adoption/` tree.
 
 ## Contents
 

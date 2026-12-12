@@ -1,8 +1,9 @@
 # ADR-0006: External Content Gate Scope and Plane Separation Model
 
 **Date:** 2026-05-17
-**Status:** accepted
+**Status:** superseded
 **Supersedes:** -
+**Superseded by:** ADR-0042
 
 ## Prior Art
 

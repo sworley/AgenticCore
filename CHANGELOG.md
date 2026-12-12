@@ -6,6 +6,22 @@ Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
 Release history starts with the open-source baseline; see `mddocs/management/delivery/releases/` for
 published notes.
 
+## [v1.0.0] - 2026-11-30
+
+Provider-agnostic model architecture and the Agentic Operations Framework (first MAJOR release; full-reconciliation boundary per ADR-0039).
+
+- Provider-agnostic, 4-layer model architecture (ADR-0038): thin `runtime/` wire
+  adapters, structured Prompt IR, declarative `profiles.yaml`, and a single resolution
+  precedence. Tier tokens renamed `strong`/`mid`/`cheap` -> `reasoning`/`general`/
+  `mechanical`; adds `openai-fast`/`openai-medium`/`openai-reasoning` (Responses API)
+  and `bedrock-claude`; `default_profile: openai-medium`. The legacy
+  `.agents/model-profile.yaml` shim is still honored (`apply_legacy_tier_tokens`).
+- Agentic Operations Framework (ADR-0037): L0-L4 capability maturity rubric + Agent-Ops
+  evaluation surface over the Canonical Event Log; `maturity_level` + `scope` now
+  required in every Prompt IR (fail-closed).
+- ADR-0039 release versioning policy (semantic-version triggers + ADR numbering rule).
+- See `mddocs/management/delivery/releases/v1.0.0.md` for the full release notes.
+
 ## [v0.9.0] - 2026-11-29
 
 Adoption-surface and framework hygiene hardening; review-evidence standard.

@@ -989,3 +989,32 @@ tasks:
     blocked_by: []
     created: "2026-12-08"
     updated: "2026-12-09"
+
+  - id: AC-0027
+    title: "Release v1.1.0"
+    description: |
+      Cut the v1.1.0 release from dev to main under the formalized release process:
+      curate release/v1.1.0-prep (all-selected from dev), gate via security/docs
+      review + HIL, tag v1.1.0, cut release/v1.1.0, update README as-built, and
+      merge main back to dev. Scope: AC-0019..AC-0026 (aws-architect, adopter
+      upgrade decision gate, plane-scoped privacy, codex agent surface, adoption
+      migration + clean nav + taxonomy reorg, re-adopt adoption toolchain +
+      two-track CVE). MINOR per ADR-0039 (no removed public interface, no
+      full-reconciliation boundary).
+    acceptance_criteria:
+      - "mddocs/management/delivery/releases/v1.1.0.md published"
+      - "v1.1.0 tag pushed"
+      - "release/v1.1.0 branch pushed"
+      - "README as-built updated"
+      - "main -> dev merge-back complete; tickets released"
+    adr: [ADR-0039]
+    priority: P1
+    size: S
+    labels: [release]
+    agent: baseline-steward
+    status: in_progress
+    branch: "release/v1.1.0-prep"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-11"
+    updated: "2026-12-11"

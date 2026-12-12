@@ -49,6 +49,7 @@
       - [Procedure: Session Reasoning Log](management/agentic/procedures/session-reasoning-log.md)
   - [Delivery](management/delivery/README.md)
     - [Unreleased](management/delivery/releases/UNRELEASED.md)
+    - [v1.1.0](management/delivery/releases/v1.1.0.md)
     - [v1.0.0](management/delivery/releases/v1.0.0.md)
     - [v0.9.0](management/delivery/releases/v0.9.0.md)
     - [v0.8.0](management/delivery/releases/v0.8.0.md)

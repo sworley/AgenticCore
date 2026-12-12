@@ -6,6 +6,16 @@ Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
 Release history starts with the open-source baseline; see `mddocs/management/delivery/releases/` for
 published notes.
 
+## [v1.1.0] - 2026-12-12
+
+Adoption-surface and governance hardening (MINOR per ADR-0039); v1.0.0 architecture untouched.
+
+- `aws-architect` subagent (ADR-0041, AC-0019); adopter upgrade decision gate (`upgrade-check.sh`, AC-0020); Codex project-scoped agent surface (AC-0022); MCP server manifest + runtime wiring (ADR-0040); reusable `.agents/skills/` surface.
+- Plane-scoped content privacy (ADR-0042, AC-0021); re-adopt the adoption toolchain + `runtime_context` boundary control (ADR-0043, AC-0026); two-track CVE scanning (SH-0056/SH-0057).
+- Adoption-time project migration (`migrate-projects.py`) + declarative mdBook nav (`nav.yaml`/`generate-summary.py`) (AC-0023/AC-0024); taxonomy directory reorg (AC-0025).
+- Fixes: CI pinned `uv==0.13.13`; setup `--profile` hardening.
+- No breaking change; no full-reconciliation boundary. See `mddocs/management/delivery/releases/v1.1.0.md`.
+
 ## [v1.0.0] - 2026-11-30
 
 Provider-agnostic model architecture and the Agentic Operations Framework (first MAJOR release; full-reconciliation boundary per ADR-0039).

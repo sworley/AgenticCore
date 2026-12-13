@@ -1027,4 +1027,50 @@ tasks:
     bench: .01
     blocked_by: []
     created: "2026-12-11"
-    updated: "2026-12-11"
+    updated: "2026-12-12"
+
+  - id: AC-0028
+    title: "Add additive per-file project-context recovery + disposition contract (migrate-projects.py)"
+    description: |
+      Framework improvement drawn from a working adopter recovery (see the sanitized
+      field report on `fix/friction-on-project-upgrades`, "Improvement opportunity for
+      additive recovery of existing project contexts"). The fresh-adoption migration
+      script `migrate-projects.py` (SH-0055) skips content inside a project context
+      directory that already exists at the destination, so a second migration into an
+      already-populated adopter release cannot add missing files per-file. The ad-hoc
+      recovery that was used instead collapsed distinct states into broad category
+      labels and called a complete inventory a full recovery - which produced the
+      "can't do a full restore" friction and category-level (rather than item-level)
+      refusal rationales.
+
+      Purpose: remove that friction by (1) making additive per-file recovery a
+      first-class mode of the migration tool, and (2) turning the boundary/decision
+      behavior into a machine-checked disposition contract so genuine policy boundaries
+      escalate to the HIL instead of being guessed and refused at a category level.
+
+      Governance posture: consistent with ADR-0043 D5 - a guardrail/constraint may never
+      be the basis for removing a legitimate artifact; when a check cannot be satisfied it
+      escalates to the HIL rather than rejecting. Keep the existing fresh-adoption behavior
+      for existing callers.
+    acceptance_criteria:
+      - "migrate-projects.py gains an explicit 'additive recovery' mode (separate from fresh adoption) that copies missing files inside an already-existing project context; fresh-adoption behavior unchanged"
+      - "Mode pins source + target revisions and inventories the approved scope before writing, reporting files already present, missing, or changed at the same path"
+      - "Per-source-path disposition recorded as one of: verified copy | already present | explicitly excluded | pending inspection | HIL decision required; each held item carries source path+revision, concrete reason, applicable rule if any, decision owner, and a way forward"
+      - "Distinct items are grouped only when the same evidence supports the same decision; no bundle of unrelated items under one broad category label"
+      - "A path cannot be held without a distinct HIL decision or an explicit accepted disposition; on a hard boundary the item + proposed resolution is reported to the HIL and independent approved items proceed"
+      - "'Complete recovery' is reserved for a result where every required path has a verified copy, verified existing equivalent, or explicit accepted disposition; tracked and local-only scope reported separately"
+      - "Source/destination hashes verified for copied artifacts; representative downloads and runnable-tool references checked, not just sidebar/Markdown links"
+      - "Policy intake, scope approval, content coverage, and merge approval kept distinguishable in the outcome"
+      - "Regression tests cover: an existing project with a missing binary; two differently-edited editions of a deck; newer same-path destination text; a legacy registry link that resolves while its target asset is absent; a held item that later passes targeted review; an excluded nested repository"
+      - "update the ac-project-context-migration skill + adopt-project-context.md to document additive recovery, dispositions, and the escalate-to-HIL rule; reconcile-metadata-registry --check CLEAN; validate-docs ALL GATES PASS"
+    adr: [ADR-0043]
+    priority: P2
+    size: L
+    labels: [feature, adopter, migration, tooling, governance]
+    agent: lead-engineer
+    status: backlog
+    branch: ""
+    bench: .01
+    blocked_by: []
+    created: "2026-12-13"
+    updated: "2026-12-13"

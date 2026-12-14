@@ -35,5 +35,6 @@ category: Governance
 | [ADR-0041](adr-0041-aws-architect-role.md) | AWS-Architect Role in the Agentic Operations Framework | proposed | 2026-12-02 |
 | [ADR-0042](adr-0042-plane-separation-trust-boundary-content-privacy.md) | Plane Separation and Trust-Boundary Content Privacy | accepted | 2026-12-03 |
 | [ADR-0043](adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md) | Adopter-Facing Tooling and the Runtime-Context Boundary Control | accepted | 2026-12-08 |
+| [ADR-0044](adr-0044-project-context-assurance-certification.md) | Project-Context Assurance / Certification Contract (Verify-Before-Trust) | accepted | 2026-12-14 |
 
 → [Historical ADR index](../../../adr/)

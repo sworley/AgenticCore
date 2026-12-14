@@ -55,6 +55,9 @@ Usage:
       [--source-rev <rev>] [--target-rev <rev>] \
       [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
       [--report <path>] [--yes]
+  python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+      --certify-bundle [--assurance-verification <v>] [--certified-by <who>] \
+      [--security-scan <s>] [--review-ref <ref>] [--provenance-ticket <AC-XXXX>] --yes
 
   --source <dir>   Prior harness root or its `projects/` directory.
   --mode <m>       adopt (default) | recover.
@@ -68,8 +71,19 @@ Usage:
   --approve <p>    Accept a held / differing path so its source is copied (may repeat).
   --accept-dest <p> Accept a differing destination as authoritative (may repeat).
   --report <path>  Write a recovery report (markdown) to a file.
+  --certify-bundle Hybrid backfill (ADR-0044 D4): write the per-path assurance
+                   manifest + stamp the assurance block on the destination bundle.
+  --assurance-verification / --certified-by / --security-scan / --review-ref /
+  --provenance-ticket  The assurance values used by --certify-bundle.
 
 Exit codes: 0 ok; 1 error / unresolved.
+
+Assurance (ADR-0044): a source path is a **trusted bundle** (moved as-is, no
+re-adjudication) only when its context index.md carries an `assurance` block with
+`verification: verified|reviewed` and a `reviewed_by` of `docs-reviewer` /
+`security-reviewer` / `HIL`, AND the path's sha256 matches the context's
+`assurance.manifest.yaml`. Otherwise it is verify-before-trust (surfaced to the
+HIL). A content change invalidates the certification.
 """
 
 import argparse
@@ -108,6 +122,11 @@ ASSET_EXT = (".pdf", ".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx",
              ".svg", ".bmp", ".bin", ".exe", ".dmg", ".so", ".dylib", ".dll",
              ".mp4", ".mov", ".avi", ".wav", ".mp3", ".iso", ".ttf", ".otf",
              ".sh", ".py", ".ps1", ".bat", ".jar", ".r", ".ipynb")
+
+# Assurance / certification contract (ADR-0044).
+ASSURANCE_MANIFEST = "assurance.manifest.yaml"
+TRUSTED_VERIFICATION = {"verified", "reviewed"}
+TRUSTED_REVIEWERS = {"docs-reviewer", "security-reviewer", "hil"}
 
 
 def die(msg):
@@ -359,6 +378,35 @@ def discover_contexts(src_projects):
     return contexts
 
 
+def load_assurance(index_path):
+    """Return the `assurance` dict from a context index.md frontmatter, or {}."""
+    if not os.path.isfile(index_path):
+        return {}
+    with open(index_path, encoding="utf-8") as f:
+        fm, _ = parse_frontmatter(f.read())
+    ass = fm.get("assurance")
+    return ass if isinstance(ass, dict) else {}
+
+
+def load_manifest(manifest_path):
+    """Return the per-path sha256 map from an assurance manifest, or {}."""
+    if not os.path.isfile(manifest_path):
+        return {}
+    try:
+        with open(manifest_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f.read()) or {}
+    except yaml.YAMLError:
+        return {}
+    digests = data.get("sha256")
+    return digests if isinstance(digests, dict) else {}
+
+
+def is_framework_trusted(assurance):
+    """True only when a framework trust anchor issued the verdict (ADR-0044 D5)."""
+    return (str(assurance.get("verification", "")).lower() in TRUSTED_VERIFICATION
+            and str(assurance.get("reviewed_by", "")).lower() in TRUSTED_REVIEWERS)
+
+
 def _classify_file(entry, args, src_rev):
     """Assign the disposition (and per-hold evidence) to a source-path entry.
 
@@ -376,6 +424,19 @@ def _classify_file(entry, args, src_rev):
         entry["rule"] = None
         entry["owner"] = "operator"
         entry["way_forward"] = "exclude retained; not copied"
+        return
+
+    # Certified + unchanged (ADR-0044 D3): trusted bundle, no re-adjudication.
+    # An explicit --exclude still wins (scope beats trust).
+    if entry.get("certified"):
+        dest = entry["dest_abs"]
+        entry["hash"] = entry.get("src_hash")
+        if os.path.isfile(dest) and sha256_file(dest) == entry.get("src_hash"):
+            entry["disposition"] = "already present"
+            entry["reason"] = "certified + unchanged; trusted bundle (control inherited)"
+        else:
+            entry["disposition"] = "verified copy"
+            entry["reason"] = "certified + unchanged; trusted bundle (control inherited)"
         return
 
     if rel in args.approve:
@@ -424,6 +485,9 @@ def inventory_scope(src_projects, contexts, args, src_rev):
     entries = []
     for ctx in contexts:
         base = ctx["dir"]
+        assurance = load_assurance(os.path.join(base, "index.md"))
+        trust = is_framework_trusted(assurance)
+        manifest = load_manifest(os.path.join(base, ASSURANCE_MANIFEST))
         for root_dir, dirs, files in os.walk(base):
             kept = []
             for d in sorted(dirs):
@@ -442,6 +506,7 @@ def inventory_scope(src_projects, contexts, args, src_rev):
                         "owner": "HIL",
                         "way_forward": "recover the nested repo in its own repository",
                         "source_rev": src_rev, "hash": None, "tracked": None,
+                        "rel_ctx": None, "src_hash": None, "certified": False,
                     })
                     continue
                 kept.append(d)
@@ -450,17 +515,20 @@ def inventory_scope(src_projects, contexts, args, src_rev):
                 if fn in IGNORE_NAMES:
                     continue
                 abs_path = os.path.join(root_dir, fn)
-                rel_ctx = os.path.relpath(abs_path, base)
+                rel_ctx = os.path.relpath(abs_path, base).replace(os.sep, "/")
                 rel_proj = os.path.normpath(os.path.join(ctx["name"], rel_ctx))
                 is_tracked = None
                 if tracked is not None:
                     is_tracked = rel_proj.replace(os.sep, "/") in tracked
+                src_hash = sha256_file(abs_path)
                 entry = {
                     "ctx": ctx["name"], "rel": rel_proj, "is_dir": False,
                     "src_abs": abs_path, "dest_abs": os.path.join(PROJECTS, rel_proj),
                     "disposition": None, "reason": None, "rule": None,
                     "owner": None, "way_forward": None, "source_rev": src_rev,
                     "hash": None, "tracked": is_tracked,
+                    "rel_ctx": rel_ctx, "src_hash": src_hash,
+                    "certified": trust and manifest.get(rel_ctx) == src_hash,
                 }
                 _classify_file(entry, args, src_rev)
                 entries.append(entry)
@@ -486,6 +554,62 @@ def apply_recovery(entries):
         e["hash"] = dest_hash
         copied += 1
     return copied
+
+
+def stamp_assurance(index_path, args):
+    """Write the `assurance` block into a context index.md frontmatter (ADR-0044 D1)."""
+    if not os.path.isfile(index_path):
+        die(f"context index missing: {index_path}")
+    with open(index_path, encoding="utf-8") as f:
+        raw = f.read()
+    fm, body = parse_frontmatter(raw)
+    fm["assurance"] = {
+        "verification": args.assurance_verification,
+        "reviewed_by": args.certified_by,
+        "review_ref": args.review_ref,
+        "security_scan": args.security_scan,
+    }
+    if args.provenance_ticket:
+        fm["assurance"]["provenance_ticket"] = args.provenance_ticket
+    new = "---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True).strip() + "\n---\n\n" + body.lstrip("\n")
+    with open(index_path, "w", encoding="utf-8") as f:
+        f.write(new)
+
+
+def certify_bundle(contexts, args):
+    """Hybrid backfill (ADR-0044 D4): write the per-path manifest and stamp the
+    assurance block onto the destination bundle, marking it as a trusted bundle."""
+    certified = []
+    for ctx in contexts:
+        ctx_dest = os.path.join(PROJECTS, ctx["name"])
+        if not os.path.isdir(ctx_dest):
+            continue
+        # Stamp the assurance block first so the manifest records the digest of
+        # the final index.md (which now carries the certification).
+        stamp_assurance(os.path.join(ctx_dest, "index.md"), args)
+        digests = {}
+        for root, dirs, files in os.walk(ctx_dest):
+            dirs[:] = [d for d in dirs if d not in IGNORE_NAMES]
+            for fn in files:
+                if fn in IGNORE_NAMES or fn == ASSURANCE_MANIFEST:
+                    continue
+                p = os.path.join(root, fn)
+                rel = os.path.relpath(p, ctx_dest).replace(os.sep, "/")
+                digests[rel] = sha256_file(p)
+        manifest = {
+            "context": ctx["id"],
+            "generated": "",
+            "verification": args.assurance_verification,
+            "reviewed_by": args.certified_by,
+            "review_ref": args.review_ref,
+            "security_scan": args.security_scan,
+            "sha256": digests,
+        }
+        manifest_path = os.path.join(ctx_dest, ASSURANCE_MANIFEST)
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(manifest, f, sort_keys=False)
+        certified.append(ctx["name"])
+    return certified
 
 
 def check_referenced_assets(entries, src_projects):
@@ -670,6 +794,17 @@ def run_recover(args):
     src_rev = args.source_rev or git_rev(src_projects)
     target_rev = args.target_rev or git_rev(REPO_ROOT)
 
+    # Hybrid backfill (ADR-0044 D4): certify a known-good destination bundle.
+    if args.certify_bundle:
+        if not apply:
+            print("migrate-projects: certify-bundle (DRY-RUN - pass --yes to certify)")
+            print("[certify] no bundle written")
+            return {"certified": [], "dry_run": True}
+        certified = certify_bundle(contexts, args)
+        print(f"migrate-projects: certify-bundle")
+        print(f"[certify] certified {len(certified)} bundle(s): " + ", ".join(sorted(certified)))
+        return {"certified": certified, "dry_run": False}
+
     # Pin source + target revisions and inventory the approved scope before writing.
     entries = inventory_scope(src_projects, contexts, args, src_rev)
 
@@ -750,6 +885,12 @@ def main():
     ap.add_argument("--approve", action="append", default=[], help="accept a held/differing source path (recover mode)")
     ap.add_argument("--accept-dest", action="append", default=[], help="accept a differing destination (recover mode)")
     ap.add_argument("--report", default=None, help="write the recovery report to a file (recover mode)")
+    ap.add_argument("--certify-bundle", action="store_true", help="certify the destination bundle(s) (ADR-0044 D4; recover mode)")
+    ap.add_argument("--assurance-verification", default="verified", help="certification verification value (default verified)")
+    ap.add_argument("--certified-by", default="HIL", help="certifier (docs-reviewer|security-reviewer|HIL; default HIL)")
+    ap.add_argument("--security-scan", default="clean", help="security_scan value (clean|scoped|not-scanned; default clean)")
+    ap.add_argument("--review-ref", default="manual-certify", help="review_ref for the certification (default manual-certify)")
+    ap.add_argument("--provenance-ticket", default="", help="provenance_ticket (AC-XXXX) for the certification")
     args = ap.parse_args()
 
     if args.mode == "recover":

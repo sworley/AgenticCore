@@ -42,6 +42,11 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
     [--source-rev <rev>] [--target-rev <rev>] \
     [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
     [--report <path>] [--yes]
+
+# Hybrid backfill: certify a known-good destination bundle (ADR-0044)
+python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+    --certify-bundle [--assurance-verification <v>] [--certified-by <who>] \
+    [--security-scan <s>] [--review-ref <ref>] [--provenance-ticket <AC-XXXX>] --yes
 ```
 
 - `--source <dir>` - prior harness root (`<dir>/projects/`) or directly a
@@ -62,6 +67,14 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
   (`recover` mode, repeatable).
 - `--report <path>` - write a recovery report (markdown) to a file
   (`recover` mode).
+- `--certify-bundle` - hybrid backfill: write the per-path assurance manifest
+  and stamp the `assurance` block onto the destination bundle (ADR-0044 D4),
+  marking a known-good set as a trusted bundle.
+- `--assurance-verification` / `--certified-by` / `--security-scan` /
+  `--review-ref` / `--provenance-ticket` - the assurance values used by
+  `--certify-bundle` (defaults: `verified` / `HIL` / `clean` / `manual-certify`
+  / none). Only `docs-reviewer` / `security-reviewer` / `HIL` verdicts are a
+  framework trust anchor (ADR-0044 D5).
 
 ## What it does (per context)
 
@@ -145,6 +158,30 @@ destination).
 > documentation about a context only. Customer work product and nested
 > repositories stay in their own repo (ADR-0006 / ADR-0042); a nested Git
 > repository is reported as `explicitly excluded`, not copied.
+
+## Assurance / certification (verify-before-trust)
+
+Per ADR-0044, a certified, content-unchanged project context is treated as a
+**trusted bundle** and moves as-is, without re-adjudicating every item, while
+anything uncertified or changed is surfaced to the HIL (verify-before-trust).
+
+- **Trusted bundle.** A source path is trusted when the context `index.md`
+  carries an `assurance` block with `verification: verified|reviewed` and a
+  `reviewed_by` of `docs-reviewer` / `security-reviewer` / `HIL`, **and** the
+  path's sha256 matches the context's `assurance.manifest.yaml`. Such a path is
+  reported/kept as `verified copy` / `already present` without a decision.
+- **Verify-before-trust.** A path with no `assurance`, `verification:
+  not-verified`, `security_scan: not-scanned`, or a hash that does not match the
+  manifest is **not trusted** - it follows the disposition contract and is
+  surfaced to the HIL.
+- **Control inheritance does not carry over a change.** If the content hash no
+  longer matches the manifest, the certification is invalidated and the item is
+  re-verified.
+
+The `assurance` field contract and vocabulary are in
+[`metadata-standard.md`](metadata-standard.md) section 11. The customer's
+canonical source repo stays out of scope (ADR-0042 D1); this contract governs the
+curated reference / artifact content about a context.
 
 ## Test / validate in a scratch adoption
 

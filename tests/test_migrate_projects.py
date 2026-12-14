@@ -26,6 +26,8 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
+import yaml
+
 from _path import REPO_ROOT  # noqa: F401  (ensures repo root importable)
 
 
@@ -106,14 +108,56 @@ def _make_dest(base, ctx="acme", index=True, files=None):
     return dest
 
 
+def _index_with_assurance(verification="verified", reviewed_by="HIL"):
+    fm = {"schema_version": "1.0", "id": "CTX-ACME", "kind": "context",
+          "title": "Acme Project", "purpose": "customer-engineering",
+          "status": "active",
+          "assurance": {"verification": verification, "reviewed_by": reviewed_by,
+                        "review_ref": "review-ledger/x", "security_scan": "clean"}}
+    return ("---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True).strip()
+            + "\n---\n\n# Acme Project\n")
+
+
+def _certified_source(base, ctx="acme", files=None, verification="verified", reviewed_by="HIL"):
+    """Create a source harness root whose context carries an assurance block and a
+    per-path manifest. `files` maps context-relative path -> str/bytes content."""
+    src = os.path.join(base, "src")
+    cdir = os.path.join(src, "projects", ctx)
+    os.makedirs(cdir, exist_ok=True)
+    content = {"index.md": _index_with_assurance(verification, reviewed_by)}
+    for rel, data in (files or {}).items():
+        _write(os.path.join(cdir, rel), data)
+        content[rel] = data
+    _write(os.path.join(cdir, "index.md"), content["index.md"])
+    digests = {}
+    for rel, data in content.items():
+        raw = data.encode() if isinstance(data, str) else data
+        digests[rel] = hashlib.sha256(raw).hexdigest()
+    manifest = {"context": "CTX-ACME", "verification": verification,
+                "reviewed_by": reviewed_by, "review_ref": "review-ledger/x",
+                "security_scan": "clean", "sha256": digests}
+    _write(os.path.join(cdir, "assurance.manifest.yaml"), yaml.safe_dump(manifest, sort_keys=False))
+    _init_git(src)
+    _git(src, "add", "-A")
+    _git(src, "commit", "-q", "-m", "init")
+    return src
+
+
 def _args(source, yes=False, exclude=None, hold=None, approve=None,
-          accept_dest=None, report=None, source_rev=None, target_rev=None):
+          accept_dest=None, report=None, source_rev=None, target_rev=None,
+          certify_bundle=False, assurance_verification="verified",
+          certified_by="HIL", security_scan="clean", review_ref="manual-certify",
+          provenance_ticket=""):
     return SimpleNamespace(
         source=source, yes=yes, mode="recover",
         source_rev=source_rev, target_rev=target_rev,
         exclude=exclude or [], hold=hold or [],
         approve=approve or [], accept_dest=accept_dest or [],
         report=report,
+        certify_bundle=certify_bundle,
+        assurance_verification=assurance_verification,
+        certified_by=certified_by, security_scan=security_scan,
+        review_ref=review_ref, provenance_ticket=provenance_ticket,
     )
 
 
@@ -268,6 +312,54 @@ class RecoverTests(unittest.TestCase):
         self.assertTrue(entry["rule"])
         self.assertTrue(entry["owner"])
         self.assertTrue(entry["way_forward"])
+
+    # --- Assurance / certification trust path (ADR-0044) ---------------------
+
+    def test_certified_unchanged_bundle_trusted(self):
+        src = _certified_source(self.base, files={"assets/tool.bin": b"BIN-CERTIFIED"})
+        dest = _make_dest(self.base)
+        res = _run(src, dest, yes=True)
+        entry = next(e for e in res["entries"] if e["rel"].endswith("tool.bin"))
+        self.assertTrue(entry["certified"])
+        self.assertEqual(entry["disposition"], "verified copy")
+        self.assertIn("trusted bundle", entry["reason"])
+        self.assertEqual(_sha(os.path.join(dest, "acme", "assets", "tool.bin")),
+                         _sha(os.path.join(src, "projects", "acme", "assets", "tool.bin")))
+
+    def test_uncertified_not_trusted(self):
+        src = _make_source(self.base, files={"docs/guide.md": "# source text\n"})
+        dest = _make_dest(self.base, files={"docs/guide.md": "# destination text\n"})
+        res = _run(src, dest, yes=False)
+        entry = next(e for e in res["entries"] if e["rel"].endswith("docs/guide.md"))
+        self.assertFalse(entry["certified"])
+        # Verify-before-trust: no assurance record -> not a trusted bundle.
+        self.assertEqual(entry["disposition"], "HIL decision required")
+
+    def test_certified_content_changed_forces_reverify(self):
+        src = _certified_source(self.base, files={"docs/guide.md": "# source v1\n"})
+        # Content changes after certification; on-disk hash no longer matches the manifest.
+        _write(os.path.join(src, "projects", "acme", "docs", "guide.md"), "# source v2 changed after cert\n")
+        dest = _make_dest(self.base, files={"docs/guide.md": "# destination\n"})
+        res = _run(src, dest, yes=False)
+        entry = next(e for e in res["entries"] if e["rel"].endswith("docs/guide.md"))
+        self.assertFalse(entry["certified"])
+        # Certification does not inherit over a change -> re-verify.
+        self.assertEqual(entry["disposition"], "HIL decision required")
+
+    def test_certify_bundle_writes_manifest_and_assurance(self):
+        src = _make_source(self.base, files={"assets/tool.bin": b"BIN"})
+        dest = _make_dest(self.base, files={"assets/tool.bin": b"BIN"})
+        res = _run(src, dest, yes=True, certify_bundle=True)
+        self.assertIn("acme", res["certified"])
+        manifest_path = os.path.join(dest, "acme", "assurance.manifest.yaml")
+        self.assertTrue(os.path.exists(manifest_path))
+        with open(manifest_path) as f:
+            manifest = yaml.safe_load(f.read())
+        self.assertEqual(manifest["sha256"]["assets/tool.bin"], _sha(os.path.join(dest, "acme", "assets", "tool.bin")))
+        with open(os.path.join(dest, "acme", "index.md")) as f:
+            index = f.read()
+        self.assertIn("verification: verified", index)
+        self.assertIn("reviewed_by: HIL", index)
 
 
 if __name__ == "__main__":

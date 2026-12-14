@@ -42,7 +42,10 @@ docs-engineer (executes), docs-reviewer (gate).
 > resolution, and independent approved items proceed. Group items only when the
 > same evidence supports the same decision, and reserve **complete recovery** for
 > a result in which every required path is resolved. Keep policy intake, scope
-> approval, content coverage, and merge approval distinguishable.
+> approval, content coverage, and merge approval distinguishable. Per ADR-0044, a
+> **certified + content-unchanged** context moves as a **trusted bundle** without
+> re-adjudicating every item, while uncertified or changed content is
+> verify-before-trust (surfaced to the HIL).
 
 ---
 

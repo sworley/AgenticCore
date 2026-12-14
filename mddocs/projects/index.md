@@ -61,6 +61,11 @@ status: active
 ---
 ```
 
+A context may optionally carry an `assurance` block (ADR-0044) recording that the
+content was reviewed / verified / security-scanned, so it can be migrated or
+re-adopted as a **trusted bundle** (verify-before-trust). See
+[`metadata-standard.md`](../scripts/metadata-standard.md) section 11.
+
 ## Repository boundary - what belongs in the harness Git repo
 
 The harness repository is the **management layer**: it versions the framework's

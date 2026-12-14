@@ -430,3 +430,49 @@ framework remote, history, or shared objects. Commit-keyed ledger records theref
 > populate it with their own commits. The framework's own provenance data (and its evidence
 > bundles) remain framework-side. The **contract** for that populated evidence is defined in
 > **STD-0002**, validated by `validate-evidence-bundle.py` (SH-0048).
+
+---
+
+## 11. `assurance` (certification) contract for project-context content
+
+The project-context plane (`projects/<context>/`, ADR-0031) may carry an
+`assurance` block in the context `index.md` frontmatter, recording that the
+content was reviewed / verified / security-scanned and is provenance-tracked, so
+it can be migrated or re-adopted as a **trusted bundle** (ADR-0044 D1-D3).
+
+```yaml
+assurance:
+  verification: verified | reviewed | not-verified
+  reviewed_by: docs-reviewer | security-reviewer | HIL
+  review_ref: review-ledger/<id>       # the evidence backing the verdict
+  security_scan: clean | scoped | not-scanned
+  provenance_ticket: AC-XXXX           # the ticket that admitted the content
+```
+
+Field contract:
+
+| Field | Required | Controlled vocabulary / notes |
+|---|---|---|
+| `verification` | yes | `verified` \| `reviewed` \| `not-verified`. `verified`/`reviewed` are trusted. |
+| `reviewed_by` | yes (if trusted) | `docs-reviewer` \| `security-reviewer` \| `HIL`. Verdicts from these are a framework trust anchor (ADR-0044 D5); adopter self-certification is not. |
+| `review_ref` | yes (if trusted) | The evidence record (a review-ledger id / audit ref) backing the verdict. Must point at an audit-able record. |
+| `security_scan` | yes | `clean` \| `scoped` \| `not-scanned`. |
+| `provenance_ticket` | optional | The `AC-XXXX` ticket that admitted the content. |
+
+### 11.1 Content-integrity anchor
+
+Content integrity is anchored by a context-level **per-path manifest** (e.g.
+`assurance.manifest.yaml`) mapping each path to its sha256 (ADR-0044 D2). A
+certification is only inheritable while the source content matches the manifest.
+`migrate-projects.py` (SH-0055) hash-compares before trusting a certified
+bundle; a mismatch forces re-verification (control inheritance does not carry
+over a change).
+
+### 11.2 Relationship
+
+- `assurance` is a **field addition** to the project-context contract; it is not
+  a new classification ID class (ADR-0043 D1).
+- The assurance record never relaxes the absolute prohibited-content rule
+  (ADR-0042 D6 / ADR-0016).
+- The customer's canonical source repo stays out of scope (ADR-0042 D1); this
+  contract governs the curated reference / artifact content about a context.

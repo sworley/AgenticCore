@@ -133,6 +133,30 @@ Key rules for the judgment half:
   content coverage, and merge approval are separate outcomes; the tool writes a
   report (with `--report`) that keeps them apart, and it never merges.
 
+## Assurance / certification (verify-before-trust)
+
+Per ADR-0044, a certified, content-unchanged context is a **trusted bundle** that
+moves as-is, while anything uncertified or changed is surfaced to the HIL:
+
+- **Trusted bundle.** A source path is trusted when the context `index.md` has an
+  `assurance` block with `verification: verified|reviewed` and a `reviewed_by` of
+  `docs-reviewer` / `security-reviewer` / `HIL`, **and** the path's sha256 matches
+  the context `assurance.manifest.yaml`. Such a path is brought over without a
+  decision.
+- **Verify before trust.** A path with no `assurance`, `verification:
+  not-verified`, `security_scan: not-scanned`, or a hash mismatch against the
+  manifest is **not trusted** - surface it to the HIL with a concrete reason,
+  rule, owner, and way forward.
+- **Control inheritance does not carry over a change.** A content change
+  invalidates the certification (hash mismatch) and forces re-verification.
+- **Hybrid backfill.** Existing contexts can be certified once via the tool's
+  `--certify-bundle` pass (HIL-signed), which writes the per-path manifest and
+  stamps the `assurance` block, so future migrations inherit the bundle.
+
+The `assurance` contract is defined in `mddocs/scripts/metadata-standard.md`
+section 11. The customer's canonical source repo stays out of scope (ADR-0042
+D1); this governs the curated reference / artifact content about a context.
+
 ## Gotchas
 
 - **Never** copy customer source/secrets/bulky/sensitive outputs.

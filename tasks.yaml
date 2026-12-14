@@ -1068,9 +1068,43 @@ tasks:
     size: L
     labels: [feature, adopter, migration, tooling, governance]
     agent: lead-engineer
-    status: branch_ready
+    status: merged
     branch: "feat/AC-0028-additive-recovery"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-13"
+    updated: "2026-12-14"
+
+  - id: AC-0029
+    title: "Add project-context assurance/certification contract (verify-before-trust; ADR-0044)"
+    description: |
+      Formalize the assurance/certification model drawn from the adopter experience
+      behind AC-0028. A certified, content-unchanged project context is a trusted
+      bundle that migrates as-is (no re-adjudication); anything uncertified or
+      changed is verify-before-trust (surfaced to the HIL). Extends the plane /
+      trust-boundary model (ADR-0042 D5, ADR-0043 D5) without editing the released
+      ADR-0042 in place (a new ADR, per ADR-0035 D2). Adds the `assurance` field
+      contract + per-path manifest, the migrate-projects.py trust path and
+      `--certify-bundle` hybrid backfill, and the sanctioned-remote single trust
+      anchor. Customer's canonical source repo stays out of scope; secrets/CUI never.
+    acceptance_criteria:
+      - "ADR-0044 published (new ADR; ADR-0042 released, not edited in place)"
+      - "assurance contract + per-path manifest documented in metadata-standard section 11; reconcile --check CLEAN"
+      - "migrate-projects.py trusts a certified+unchanged bundle; uncertified/changed is verify-before-trust; --certify-bundle hybrid backfill; customer repo referenced not copied"
+      - "certifier scope: only docs-reviewer / security-reviewer / HIL are a framework trust anchor"
+      - "regression tests cover certified+unchanged trusted, uncertified not trusted, changed-since-cert re-verify, and certify-bundle"
+      - "ac-project-context-migration skill + adopt-project-context.md + migrate-projects.md document assurance, verify-before-trust, and escalate-to-HIL"
+      - "validate-docs ALL GATES PASS"
+    adr: [ADR-0044]
+    priority: P2
+    size: M
+    labels: [feature, governance, migration, metadata, security]
+    agent: lead-engineer
+    status: merged
+    branch: "feat/AC-0028-additive-recovery"
+    merged_to: dev
+    bench: .01
+    blocked_by: [AC-0028]
+    created: "2026-12-14"
     updated: "2026-12-14"

@@ -28,4 +28,15 @@ entries at session close. The next release notes (v1.2.0, a MINOR release) will 
 
 ## Candidate entries (v1.2.0)
 
-_No candidate material gathered yet. Append entries at session close._
+- `[feat]` Additive per-file project-context recovery + disposition contract
+  (`migrate-projects.py --mode recover`, AC-0028) - copies missing files inside an
+  already-existing project context, records a per-path disposition
+  (`verified copy` | `already present` | `explicitly excluded` | `pending
+  inspection` | `HIL decision required`), and escalates genuine policy boundaries
+  to the HIL (ADR-0043 D5) instead of refusing at a category level.
+- `[feat]` Project-context assurance/certification contract - verify-before-trust
+  (ADR-0044, AC-0029) - a certified, content-unchanged context migrates as a
+  trusted bundle; uncertified or changed content is surfaced to the HIL. Adds the
+  `assurance` field contract + per-path manifest (metadata-standard §11), the
+  `--certify-bundle` hybrid backfill, and the sanctioned-remote single trust
+  anchor for `main` (`agenticcore.allowedPushRemotes`).

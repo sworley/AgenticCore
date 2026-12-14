@@ -1068,9 +1068,9 @@ tasks:
     size: L
     labels: [feature, adopter, migration, tooling, governance]
     agent: lead-engineer
-    status: backlog
-    branch: ""
+    status: branch_ready
+    branch: "feat/AC-0028-additive-recovery"
     bench: .01
     blocked_by: []
     created: "2026-12-13"
-    updated: "2026-12-13"
+    updated: "2026-12-14"

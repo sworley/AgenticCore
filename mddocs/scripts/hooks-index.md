@@ -16,7 +16,7 @@ Standalone scripts used as hooks or session utilities.
 | [update-summary-on-adr-write.py](update-summary-on-adr-write.md) | python3 | PostToolUse hook - auto-insert new ADR rows into the active ADR index (`mddocs/management/governance/decisions/index.md`) on Write |
 | [reconcile-metadata-registry.py](reconcile-metadata-registry.md) | python3 | Reconcile the metadata-standard §8 registry against `.meta.yaml` metadata; `--check` exits 1 on drift |
 | [generate-summary.py](generate-summary.md) | python3 | Render the mdBook nav (`SUMMARY.md`) from `nav.yaml`; `--check` exits 1 on out-of-sync or missing path |
-| [migrate-projects.py](migrate-projects.md) | python3 | Carry a prior harness's `projects/<context>/` into this harness's projects plane and rewire the nav |
+| [migrate-projects.py](migrate-projects.md) | python3 | Carry a prior harness's `projects/<context>/` into this harness's projects plane and rewire the nav; `--mode recover` adds missing files per file into an already-populated context with a disposition contract |
 
 **statusline-command.sh** - deploy to `~/.opencode/statusline-command.sh` (or configure
 in `opencode.json`). Reads JSON from stdin and outputs a formatted status line showing
@@ -54,5 +54,10 @@ into this harness's `projects/` plane (ADR-0029 Q5) and rewires the nav. It repa
 context `index.md` front-matter (ADR-0031), registers the context in `projects/index.md`
 -> "Current contexts", wires it into the Projects Plane node of `nav.yaml`, and
 regenerates `SUMMARY.md`. Dry-run by default; `--yes` to apply. It moves harness-owned
-documentation about a context only - never customer work product. Run from the
-repository root: `python3 mddocs/scripts/migrate-projects.py --source <dir> --yes`.
+documentation about a context only - never customer work product. `--mode recover` is the
+additive recovery flow for an already-populated adopter release: it copies missing files
+per file into an existing context and records a per-path disposition contract (`verified
+copy` | `already present` | `explicitly excluded` | `pending inspection` | `HIL decision
+required`), escalating genuine policy boundaries to the HIL (ADR-0043 D5). Run from the
+repository root: `python3 mddocs/scripts/migrate-projects.py --source <dir> --yes`, or
+`python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover --yes`.

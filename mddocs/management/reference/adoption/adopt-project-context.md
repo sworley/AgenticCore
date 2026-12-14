@@ -31,6 +31,19 @@ docs-engineer (executes), docs-reviewer (gate).
 > skill, which do the deterministic copy + frontmatter repair + registry + nav
 > wiring for you (still HIL-gated on the boundary classification in Step 0).
 
+> **Additive recovery into an already-populated release.** A second migration
+> cannot add **missing files** inside an existing context with the fresh-adoption
+> flow (it leaves an existing directory intact). Use the `recover` mode of
+> `migrate-projects.py` for that. It copies missing files per file, pins
+> source/target revisions, and records a per-path **disposition** (`verified copy`
+> | `already present` | `explicitly excluded` | `pending inspection` | `HIL
+> decision required`). Per ADR-0043 D5, a guardrail is never the basis for
+> removing a legitimate artifact: held items escalate to the HIL with a proposed
+> resolution, and independent approved items proceed. Group items only when the
+> same evidence supports the same decision, and reserve **complete recovery** for
+> a result in which every required path is resolved. Keep policy intake, scope
+> approval, content coverage, and merge approval distinguishable.
+
 ---
 
 ## When to use this

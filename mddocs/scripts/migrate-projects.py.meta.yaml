@@ -1,5 +1,5 @@
 id: SH-0055
-title: Project context migration tool (prior harness -> projects plane)
+title: Project context migration tool (prior harness -> projects plane; adopt + additive recover)
 document_type: script
 status: active
 lifecycle: active

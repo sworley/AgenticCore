@@ -91,6 +91,48 @@ of `nav.yaml`, and regenerates `SUMMARY.md`. Dry-run first, then `--yes`.
   generated build output, no duplicated authorities).
 - Commit (`[AC-NNNN]` or `[CTX-<SLUG>]`), push, advance the PR.
 
+## Additive recovery (already-populated adopter release)
+
+Fresh adoption only carries whole contexts. A **second** migration into an
+already-populated adopter release cannot add **missing files** inside an existing
+context - the `adopt` flow leaves an existing directory intact. Use the `recover`
+mode for that. It copies missing files per file, pins source/target revisions,
+and records a per-path **disposition contract** so genuine policy boundaries
+escalate to the HIL rather than being guessed and refused at a category level.
+
+```
+python3 mddocs/scripts/migrate-projects.py --source <prior-root> --mode recover \
+    [--source-rev <rev>] [--target-rev <rev>] \
+    [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
+    [--report <path>] [--yes]
+```
+
+Key rules for the judgment half:
+
+- **Dispositions.** Each source path resolves to `verified copy` | `already
+  present` | `explicitly excluded` | `pending inspection` | `HIL decision
+  required`. A held item carries its source path + revision, a concrete reason,
+  the applicable rule (if any), a decision owner, and a way forward.
+- **Escalate, do not guess (ADR-0043 D5).** A guardrail or constraint is never
+  the basis for removing a legitimate artifact. Hold an item only for a distinct
+  HIL decision or an explicit accepted disposition. On a hard boundary, report
+  the item plus its proposed resolution to the HIL, and let independent approved
+  items proceed.
+- **Group only on identical evidence.** Distinct items are grouped only when the
+  same evidence supports the same decision; never bundle unrelated items under a
+  broad category label.
+- **"Complete recovery" is a reserved term.** It applies only to a result in
+  which every required path has a verified copy, a verified existing equivalent,
+  or an explicit accepted disposition. Tracked and local-only scope are reported
+  separately.
+- **Verify, don't just link-check.** Confirm source/destination hashes for copied
+  artifacts, and check representative downloads and runnable-tool references
+  (not only sidebar / Markdown links) - a registry link can resolve while its
+  target asset is absent.
+- **Keep the four decisions distinguishable.** Policy intake, scope approval,
+  content coverage, and merge approval are separate outcomes; the tool writes a
+  report (with `--report`) that keeps them apart, and it never merges.
+
 ## Gotchas
 
 - **Never** copy customer source/secrets/bulky/sensitive outputs.

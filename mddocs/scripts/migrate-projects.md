@@ -34,13 +34,34 @@ runbook - a documentation-plane operation, not a feature-task flow.
 ## Usage
 
 ```
+# Fresh adoption (default)
 python3 mddocs/scripts/migrate-projects.py --source <dir> [--yes]
+
+# Additive recovery into an already-populated adopter release
+python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+    [--source-rev <rev>] [--target-rev <rev>] \
+    [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
+    [--report <path>] [--yes]
 ```
 
 - `--source <dir>` - prior harness root (`<dir>/projects/`) or directly a
   `projects/` directory.
+- `--mode <m>` - `adopt` (default, fresh adoption) or `recover` (additive
+  recovery). See [Additive recovery mode](#additive-recovery-mode).
 - `--yes` - apply the changes. Without it, the tool is a **dry run** (shows what
   would change, writes nothing).
+- `--source-rev` / `--target-rev` - pin the source and target revisions
+  (`recover` mode; default is git `HEAD` of each side, else `unversioned`).
+- `--exclude <glob>` - exclude a source path from the approved scope
+  (`recover` mode, repeatable).
+- `--hold <glob>` - hold a source path for pending inspection (`recover` mode,
+  repeatable).
+- `--approve <path>` - accept a held / differing source path so its source is
+  copied (`recover` mode, repeatable).
+- `--accept-dest <path>` - accept a differing destination as authoritative
+  (`recover` mode, repeatable).
+- `--report <path>` - write a recovery report (markdown) to a file
+  (`recover` mode).
 
 ## What it does (per context)
 
@@ -56,6 +77,74 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> [--yes]
 
 Exit codes: `0` ok, `1` error / unresolved. Run the docs gates after applying
 (`validate-docs.sh`).
+
+## Additive recovery mode
+
+The `adopt` flow only carries whole contexts into a **fresh** harness. A second
+migration into an already-populated adopter release cannot add **missing files**
+inside an existing context (the `adopt` flow leaves an existing directory intact)
+- see the sanitized field report work on `fix/friction-on-project-upgrades`,
+"Improvement opportunity for additive recovery of existing project contexts".
+
+`--mode recover` is that additive recovery: it copies missing files **inside** an
+already-existing project context, per file, and records a machine-checked
+**disposition contract** for every source path so genuine policy boundaries
+escalate to the HIL (ADR-0043 D5) instead of being guessed and refused at a
+category level.
+
+What it does:
+
+1. **Pins source and target revisions** (`--source-rev` / `--target-rev`,
+   default git `HEAD`).
+2. **Inventories the approved scope before writing**, reporting each source path
+   as already present, missing, or changed at the same destination path.
+3. **Copies missing in-scope files** (`verified copy`), verifying the source and
+   destination hashes, and keeps the current destination authoritative for newer
+   same-path work.
+4. **Records a disposition per source path** - one of `verified copy` |
+   `already present` | `explicitly excluded` | `pending inspection` |
+   `HIL decision required`. A held item carries its source path + revision, a
+   concrete reason, the applicable rule (if any), a decision owner, and a way
+   forward.
+5. **Checks representative downloads and runnable-tool references** (asset links
+   that resolve to a target file, not just sidebar / Markdown links) and reports
+   any referenced asset absent at the destination.
+6. **Reports policy intake, scope approval, content coverage, and merge approval
+   as distinguishable outcomes**, and reserves **complete recovery** for a result
+   in which every required path has a verified copy, a verified existing
+   equivalent, or an explicit accepted disposition. Tracked and local-only scope
+   are reported separately.
+
+**Disposition contract.**
+
+| Disposition | Meaning | Held? |
+|---|---|---|
+| `verified copy` | Source file copied to the destination; hashes verified. | no |
+| `already present` | Identical content (or an `--accept-dest` destination) already at the destination. | no |
+| `explicitly excluded` | Excluded from the approved scope (`--exclude`, or a nested/repository boundary). | no |
+| `pending inspection` | Held pending format/content inspection (`--hold`); needs targeted review. | yes |
+| `HIL decision required` | Held for a distinct HIL decision (e.g. a same-path destination differs); proposed resolution is reported. | yes |
+
+**Escalate-to-HIL rule.** Per ADR-0043 D5, a guardrail or constraint is never the
+basis for removing a legitimate artifact. Items are held only for a distinct HIL
+decision or an explicit accepted disposition, and on a hard boundary the item
+plus its proposed resolution is reported to the HIL. **Independent approved items
+proceed** even while other items are held - a held item does not block the
+recovery of the rest.
+
+**Grouping.** Distinct items are grouped only when the same evidence supports the
+same decision; unrelated items are never bundled under one broad category label.
+
+**Completeness.** "Complete recovery" is reserved for a result in which no
+required path is left without a verified copy, a verified existing equivalent, or
+an explicit accepted disposition. Holds keep the recovery incomplete until
+resolved (via `--approve` to take the source, or `--accept-dest` to keep the
+destination).
+
+> **Boundary.** As with `adopt`, the recover flow moves harness-owned
+> documentation about a context only. Customer work product and nested
+> repositories stay in their own repo (ADR-0006 / ADR-0042); a nested Git
+> repository is reported as `explicitly excluded`, not copied.
 
 ## Test / validate in a scratch adoption
 

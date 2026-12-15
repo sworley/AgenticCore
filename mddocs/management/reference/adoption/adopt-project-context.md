@@ -133,7 +133,7 @@ Route to `docs-engineer` for the actual file moves:
    canonical home; don't duplicate the body).
 3. **Activity records** → carry `source_ticket: AC-XXXX` (activities tie to `AC`
    tickets; the `ACT-` namespace is retired). Project-activity scripts carry
-   `source_ticket` too (ADR-0032).
+   `source_ticket` too (ADR-0043).
 4. **Never** copy customer source, secrets, or bulky/sensitive outputs.
 
 ## Step 5 - Review (docs-reviewer + HIL LGTM - no bench session)

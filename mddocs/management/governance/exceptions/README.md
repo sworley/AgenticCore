@@ -14,7 +14,7 @@ purpose: Home for governed exceptions and the waiver log
 
 **Purpose.** Canonical home for governed exceptions and waivers. Waivers
 (`WAV-XXXX`) and the waiver log are recorded here per the
-[waiver-log contract](waiver-log-contract.md) (ADR-0032 contract, ADR-0035
+[waiver-log contract](waiver-log-contract.md) (ADR-0043 contract, ADR-0035
 forward-only rule).
 
 ## Contents

@@ -1,36 +1,39 @@
-# Harness bug — Scratch cleanup can delete the tracked guide and linked worktrees
+# Harness bug — Ambiguous workspace boundaries and unsafe scratch cleanup
 
-**Status** — Open for review. **Suggested severity** — High because the documented cleanup can remove uncommitted work. See the reproduction and impact below.
+**Open for review.** Suggested severity is high because blanket cleanup could erase uncommitted work. Actual data loss is unverified.
 
 ## Expected behavior
 
-The workspace root provides a shared scratch directory for all benches. A repository can also have its own scratch directory. Only the repository copy of `.tmp/README.md` is tracked. Use local scratch space for disposable drafts, scripts, downloads, logs and test output. Keep durable work elsewhere and exclude credentials, personal information and customer data. Sources — `.tmp/README.md` lines 8–47, 49–75 and 96–98, and `.gitignore` lines 22–29.
+The workspace root is the Codex launch directory. Resolve scratch space as `<workspace-root>/.tmp/`. Reads outside the root are permitted subject to existing restrictions. Writes outside the root require escalation. Sources — session permissions under “Filesystem sandboxing” and owner clarification on external reads.
 
-At session close, remove obsolete scratch files and retain anything needed for the next session. Worktree removal requires owner authorization and a lock check. Sources — `.tmp/README.md` lines 86–98 and `AGENT.md` line 143.
+Use scratch space for disposable drafts, scripts, downloads, logs and test output. Keep durable work elsewhere. Exclude credentials, personal information and customer data. Preserve the tracked guide and review obsolete files at session close. Sources — `.gitignore` lines 22–29 and `.tmp/README.md` lines 8–20, 49–75 and 86–98.
 
 ## Findings
 
-1. The guide says the cleanup pattern preserves the tracked guide. The pattern `.tmp/*` matches the guide itself and any visible worktree directory. Ordinary Bash expansion also skips hidden entries. See `.tmp/README.md` lines 79–95 and the read-only reproduction below.
-2. The guide attributes the local scratch rule to the harness instructions. The standing rules omit it, and the session-close checklist omits scratch review. Compare `.tmp/README.md` lines 41–47 and 91–92 with `AGENT.md` lines 56–63 and the Standing Rules section.
-3. The guide describes two locations but gives a relative cleanup pattern. Its target depends on the working directory. Compare `.tmp/README.md` lines 22–39 and 77–95.
+- The scratch guide describes a shared directory above the repository as a workspace location. Following that interpretation can place a deliverable outside the launch directory. Source — `.tmp/README.md` lines 22–39 and the owner’s placement correction.
+- The guide attributes a scratch rule to the standing instructions, which omit it. The close checklist also omits scratch review. Compare `.tmp/README.md` lines 41–47 and 91–92 with `AGENT.md` lines 56–63 and Standing Rules.
+- The guide says its cleanup preserves the tracked guide. The wildcard selects the guide and visible directories, potentially including linked worktrees. Recursive removal could bypass the required authorization and lock check. Sources — `.tmp/README.md` lines 77–95, `AGENT.md` line 143 and the test below.
+
+## Additional findings from the escalation review
+
+- **Recorded event.** The session used `workspace-write` with an `on-request` approval policy and `user` as the configured reviewer. The assistant requested elevated execution for a parent-directory write. Codex recorded an approval for the matching command, and the command succeeded. The identity of the person or process submitting the approval remains unverified. The records show the escalation path was used. Sources — local Codex session transcript lines 65 and 75–78, and local Codex approval log record 1602687.
+- **Assessment.** The escalation was avoidable because the requested document belonged in the writable launch directory. The earlier review labeled that assessment as a confirmed event. The observed events were the request, approval and successful write. Sources — owner clarification on the workspace boundary, session permission profile, and the execution and approval records above.
+- **Existing guidance.** The sandbox already requires escalation for writes beyond the writable boundary. The Lead-Engineer instructions establish owner authority and require confirmation for nontrivial irreversible actions. Whether the broader harness already contains a rule against requesting escalation for an inferred external destination remains unverified. If an applicable rule exists, determine why it was missed or failed to apply before adding another. Sources — session permissions under “Filesystem sandboxing,” and `AGENT.md`, “Identity and Working Style” and “Guardrails.”
+- **Reasoning effort.** The owner raised a concern about Low reasoning effort. Its contribution to this incident remains unverified. Source — owner feedback during the incident review.
 
 ## Read-only reproduction
 
-In a disposable fixture with a visible guide, a simulated worktree directory and a hidden file under `.tmp`, preview the selection in Bash with default glob settings.
+In a disposable Bash fixture containing the three entries below, preview the cleanup selection with default glob settings.
 
 ```bash
 printf '%s\n' .tmp/*
 ```
 
-The preview selects `.tmp/README.md` and `.tmp/example-worktree` while omitting `.tmp/.hidden`. This tests selection only. No deletion is needed.
-
-## Potential impact
-
-Applying recursive deletion to the selected paths could erase uncommitted files and bypass the worktree approval process. Shared scratch cleanup could also disrupt another bench. These are inferred risks from the selection above and the ownership rules in `AGENT.md`, Guardrails. Actual data loss is unverified.
+Observed in the session fixture — the preview selected `.tmp/README.md` and `.tmp/example-worktree` and omitted `.tmp/.hidden`. The directory simulated a worktree. The test verified selection only.
 
 ## Recommended fixes and acceptance criteria
 
-- Align the guide, standing rules and session-close checklist. Identify the intended scratch root explicitly before cleanup.
-- Keep linked worktrees outside disposable directories. Stop cleanup if a registered worktree is at or below the target, including nested worktrees.
-- Replace blanket deletion with a preview of individually identified, expired scratch items. Preserve the guide, unknown files, other benches’ files and anything needed next session.
-- Test both scratch locations using disposable fixtures. Verify that cleanup preserves protected entries, handles hidden files explicitly and refuses an ambiguous target. Verify that a second run makes no further changes.
+- Define workspace root in durable startup instructions. Align the guide and ignore-file comments. Verify that changing directories never changes the resolved root.
+- Resolve output paths before requesting escalation. Keep workspace deliverables inside the root. Require explicit owner approval for intentional external writes, including through symbolic links. Test that permitted external reads remain available and a workspace-root request never triggers escalation.
+- Keep worktrees outside scratch space. Stop cleanup if a registered worktree is at or below the target.
+- Add a session-close preview. Remove only identified obsolete scratch items. Preserve the guide, unknown files and work needed next session. Test hidden entries and verify a second cleanup makes no changes.

@@ -1,8 +1,9 @@
 # ADR-0001: Bootstrap Architecture
 
 **Date:** 2026-06-22
-**Status:** accepted
+**Status:** superseded
 **Scope:** v0.0.1 initial release - all foundational structural decisions
+**Superseded by:** ADR-0045 (fully subsumed forward by ADR-0045; the branch-flow note below is superseded by ADR-0026)
 **Partially superseded by:** ADR-0026 (the branch-flow model below - `feat/* → dev → main → tag → release/*` and the branch-tier purpose table - is replaced by the curated release-branch model; the rest of this ADR remains authoritative)
 
 ---

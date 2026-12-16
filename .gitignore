@@ -20,11 +20,11 @@
 # --- UNIVERSAL -----------------------------------------------------------
 
 # Ephemeral / scratch working directory (project-local). Durable rule: do
-# throwaway work in ./.tmp at the project root, not /tmp. All scratch content
+# throwaway work in ./.tmp at the workspace root, not /tmp. All scratch content
 # is ignored; the ONE durable reference (`README.md`, which documents how .tmp
-# is used and scrubbed) IS committed. (A workspace-root .tmp outside this repo
-# is the shared scratch area for all workbenches; this rule also guards any
-# .tmp created in-repo. Only .tmp/README.md is ever tracked or shipped.)
+# is used and scrubbed) IS committed. There is no .tmp outside the workspace
+# root (ADR-0045); this rule guards the in-repo .tmp. Only .tmp/README.md is
+# ever tracked or shipped.
 .tmp/*
 !.tmp/README.md
 

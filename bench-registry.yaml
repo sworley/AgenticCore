@@ -10,19 +10,19 @@
 #   - Check the `locked` field before `git worktree remove`.
 
 benches:
-  - path: .00
+  - id: ".00"
     role: owner
     agent: hil-assistant
     status: active
     locked: true
 
-  - path: .01
+  - id: ".01"
     role: lead-engineer
     agent: lead-engineer
     status: active
     locked: true
 
-  - path: .02
+  - id: ".02"
     role: worker
     agent: <assigned-agent>
     task: <task-id>

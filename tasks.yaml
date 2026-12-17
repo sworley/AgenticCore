@@ -1147,7 +1147,7 @@ tasks:
       - "workspace root (.01 / <project>.01) defined durably in startup instructions + AGENT.md; collection-root / launch-dir terminology aligned; start-codex / start-opencode target the same root"
       - ".tmp/README.md + .gitignore comments + AGENT.md standing rule reconciled: no 'shared .tmp outside the repo' references; .tmp = <workspace-root>/.tmp resolved deterministically"
       - "session-close-checklist adds a .tmp scrub step + verification, with a FIRST-RUN empty-baseline check before trusting new content is ephemeral"
-      - "worktree-teardown `locked` guardrail made machine-enforceable (hook/check on git worktree remove + recursive scrub); blanket removal cannot bypass bench authorization; provision process confirmed to place benches as peer <project>.<NN>, not .tmp"
+      - "worktree-teardown `locked` guardrail made machine-enforceable for `git worktree remove` (hook resolves the target path and blocks locked benches); recursive scrub / prune governed by the durable-vs-scratch rule + targeted session-close scrub; provision process confirmed to place benches as peer <project>.<NN>, not .tmp"
       - "durable-vs-scratch distinction documented/validated (metadata field or targeted scrub rules); rm -rf patterns never target durable content; unknown dirs preserved"
       - "cleanup + prevention policy for accumulated .tmp clutter (codex backups, durable docs, worktree copies): migrate durable content to tracked homes, prevent re-accumulation"
       - "new ADR authored + accepted (workspace-root/scratch-space boundary + worktree-teardown enforcement, superseding the standing-rule-only scratch basis); supersession ledger + decision index + knowledge-map updated per ADR-0035"

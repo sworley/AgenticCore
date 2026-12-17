@@ -126,8 +126,10 @@ location and is subject to session-close cleanup.
 A **durable** artifact is one that must persist; it lives in a **tracked/committed
 path** or a sanctioned home (`mddocs/`, `.agents/`, `.core/`, `docs/`), or a
 `<project>.<NN>` workbench. **Scratch** is disposable. A durable-vs-scratch
-distinction is maintained so cleanup and `rm -rf` **never** target durable
-content; unknown / unregistered paths are preserved rather than removed.
+distinction is maintained so the session-close scrub and any `rm -rf` **never**
+target durable content; unknown / unregistered paths are preserved rather than
+removed. (Enforced by the targeted session-close scrub at D13 and the
+durable-vs-scratch rule, not by a blanket-machine `rm -rf` guard.)
 
 ### D11 - Ephemeral rule intent  *(new)*
 
@@ -138,10 +140,12 @@ content is scrubbed at session close and is never a home for durable material.
 ### D12 - Workbench teardown enforcement  *(new)*
 
 Benches are **peer `<project>.<NN>` worktrees**, never `.tmp` (carried from D4).
-The `locked` guardrail is **machine-enforced**: a check blocks `git worktree
-remove` (and any recursive scratch scrub) against a locked bench, so a blanket
-removal cannot bypass the authorization + `locked` gate. A `locked` worktree is
-never a target of scratch cleanup.
+The `locked` guardrail is **machine-enforced for `git worktree remove`**: a
+PreToolUse check resolves the target worktree path and blocks removal of a locked
+bench, so a direct teardown cannot bypass the authorization + `locked` gate.
+Recursive `rm -rf` / scrub of scratch space and `git worktree prune` are governed
+by the durable-vs-scratch rule (D10) and the targeted session-close scrub (D13),
+not by this hook. A `locked` worktree is never a target of scratch cleanup.
 
 ### D13 - Session-close scratch scrub  *(new)*
 
@@ -155,7 +159,8 @@ needed next session.
 **Positive:**
 - One authoritative bootstrap + workspace-boundary record; no ambiguity between
   launch dir and collection root.
-- `rm -rf` / scrub can no longer reach durable content or workbenches.
+- `git worktree remove` on a locked bench is machine-blocked; scratch cleanup is
+  a targeted session-close scrub that preserves durable / unknown content.
 - Machine-enforced `locked` teardown prevents accidental workbench loss.
 - `.tmp` clutter (backups, durable docs, workbenches) is prevented, not re-accumulated.
 - Full subsumption keeps the history clean (supersede, not amend - ADR-0035).

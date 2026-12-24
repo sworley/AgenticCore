@@ -15,7 +15,7 @@ decisions get a new ADR that references the one it replaces.
 
 | ID | Title | Status | Date |
 |---|---|---|---|
-| [ADR-0001](adr-0001-bootstrap-architecture.md) | Bootstrap Architecture | accepted | 2026-06-22 |
+| [ADR-0001](adr-0001-bootstrap-architecture.md) | Bootstrap Architecture | superseded (by ADR-0045) | 2026-06-22 |
 | [ADR-0002](adr-0002-mcp-rag-docs.md) | mcp-rag-docs - Local BM25 Search MCP Server | accepted | 2026-06-22 |
 | [ADR-0003](adr-0003-mcp-stdio-architecture.md) | Local stdio MCP Architecture | accepted | 2026-06-22 |
 | [ADR-0004](adr-0004-main-branch-protection.md) | `main` Branch Protection and Immutability | superseded | 2026-06-25 |

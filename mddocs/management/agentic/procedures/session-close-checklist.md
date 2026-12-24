@@ -121,6 +121,27 @@ Requires HIL explicit approval before running.
 rm -rf mddocs/book/
 ```
 
+### Step 9 - Clean scratch space (.tmp)
+
+Scratch space is transient and is scrubbed at session close (ADR-0045 D13).
+`.tmp` is `<workspace-root>/.tmp/`; there is no `.tmp` outside the workspace root.
+
+**First run only (baseline):** after adopting ADR-0045, verify `.tmp` is empty or
+audit its contents before trusting it. Any durable / backup / worktree material
+found in `.tmp` must be migrated to a tracked home or a workbench before it is
+treated as disposable. Do **not** `rm -rf` unknown or durable content.
+
+**Each close:** list the contents of `.tmp`, then remove only identified obsolete
+scratch items, preserving `.tmp/README.md` (the tracked guide), unknown /
+unregistered paths, and work needed next session.
+
+```sh
+ls -A ./.tmp/    # preview; remove only identified obsolete scratch items
+```
+
+Never blanket `rm -rf .tmp/*` - it can remove durable / unknown content or a
+linked worktree (ADR-0045 D10/D12).
+
 ---
 
 ## Verification
@@ -133,6 +154,7 @@ Session close is complete when:
 - [ ] Session memory note committed
 - [ ] All merged work pushed to `origin/dev`
 - [ ] `mddocs/book/` removed
+- [ ] `.tmp/` scratch space cleaned (obsolete items removed; durable / unknown preserved)
 
 ---
 

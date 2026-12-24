@@ -57,3 +57,12 @@ supersessions:
     outcome: "superseded by ADR-0043 - re-adopts the team-workspace provisioning + adoption toolchain as adopter-facing tooling (reverses ADR-0032 Amendment 2026-11-20); embodies the classification-metadata/ID contract; adds the runtime_context boundary control (framework|adopter) so an adopter-facing artifact is never rejected for being unverifiable in the packaging-free framework repo, and the guardrail-never-removes-a-legitimate-artifact rule; also repoints ADR-0029's 'retained subset per ADR-0032' tooling-home note to ADR-0043 (released-ADR cross-reference, ADR-0035 D4)"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0001
+    superseding: ADR-0045
+    status: superseded
+    date: 2026-12-16
+    ticket: AC-0030
+    disposition: superseded
+    outcome: "superseded by ADR-0045 - bootstrap architecture fully subsumed forward into the current decisions home; adds the workspace-root boundary (.01/<project>.01), the scratch-space .tmp boundary (no shared out-of-repo .tmp), a durable-vs-scratch distinction, the ephemeral-rule boundary intent, machine-enforced worktree-teardown (locked) enforcement, and a session-close scratch scrub with first-run baseline"
+    retired: false
+    retired_git_ref: null

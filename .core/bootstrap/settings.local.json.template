@@ -17,6 +17,10 @@
       "block-web-tools": {
         "script": ".core/hooks/block-web-tools.py",
         "blocking": true
+      },
+      "guard-worktree-teardown": {
+        "script": ".core/hooks/guard-worktree-teardown.py",
+        "blocking": true
       }
     },
     "post-tool-use": {

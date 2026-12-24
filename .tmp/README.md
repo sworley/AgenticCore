@@ -19,20 +19,23 @@ push, or ship:
 Doing this in a project-local `.tmp` (instead of `/tmp`) keeps scratch work
 associated with the project and lets the project clean it up on its own terms.
 
-## Scope: workspace root, available to all workbenches
+## Scope: workspace root (`.01` management-plane), available to all workbenches
 
 `.tmp` is the **workspace-root transient directory**. It sits at the root of the
-workspace so it is available to every workbench in the project (the `.00` owner
-workspace, the `.01` lead-engineer management plane, and the `.02`+ worker
-benches), giving them all a common place for scratch/throwaway work that never
+`.01` management-plane workspace (`<some-project>.01`, the git collection root /
+startup directory) so it is available to every workbench in the project (the
+`.00` owner workspace, the `.01` lead-engineer management plane, and the `.02`+
+worker benches), giving them a common place for scratch/throwaway work that never
 touches the tracked tree or git history.
 
-There are two manifestations, and they share this one rule:
+**There is no `.tmp` outside the repository or workspace root.** The workspace
+root is the `.01` management-plane directory; `.tmp` resolves to
+`<workspace-root>/.tmp/`, and a change of working directory never changes the
+resolved root (ADR-0045 D8/D9).
 
 | Location | What it is |
 |----------|-----------|
-| `<workspace>/<repo>/.tmp/` (in-repo) | The tracked convention. `README.md` is committed; all other `.tmp` content is gitignored. |
-| `<workspace>/.tmp/` (outside the repo) | The shared scratch directory at the workspace root, available to all workbenches. Not tracked by git. |
+| `<workspace-root>/.tmp/` | The tracked convention. `README.md` is committed; all other `.tmp` content is gitignored. |
 
 **Only `.tmp/README.md` is tracked.** Nothing else under `.tmp/` is ever added to
 `.git`, and nothing under `.tmp/` except this README is carried through the

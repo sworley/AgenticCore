@@ -13,6 +13,8 @@ Governance:
   - documentation/metadata taxonomy (metadata-first; physical conformance layer)
 - `mddocs/management/governance/decisions/adr-0035-adr-evolution-forward-only-supersede.md`
   - ADR evolution (pre-release correction / released supersede)
+- `mddocs/management/governance/decisions/adr-0046-session-state-working-files-contract.md`
+  - session-state and working-files contract (this directory; D1-D5)
 - `mddocs/adr/adr-0014-project-slug-adr-ticket-governance.md`
   - AC-NNNN task slug and ADR ticket governance
 

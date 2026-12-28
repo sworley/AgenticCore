@@ -1293,10 +1293,51 @@ tasks:
     size: S
     labels: [docs, governance, taxonomy, process]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/gap3-stale-refs-taxonomy-cleanup"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T22:14:27"
+    completed_at: "2026-12-28T22:28:40"
+
+  - id: AC-0034
+    title: "Enforce and backfill session-state Decision Ledger blocks (Gap 4)"
+    description: |
+      Gap 4 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md`
+      ("Session State Schema", added 2026-12-07 in commit 072c60fd - governance
+      hardening) requires every `session-state-<date>.md` to close with a Decision
+      Ledger block re-affirming: (1) governing ADRs & release state (pre-release vs
+      released), (2) authority order (ADR > ticket AC-* > ad-hoc plan), (3) decisions +
+      anchors (ADR per decision-bearing change; UNANCHORED flagged). The rule was
+      documented only in `.core/work/README.md` - AGENT.md, `.core/Core.md`, and the
+      session-close checklist never mentioned it, so post-requirement notes
+      2026-12-12, 12-14, 12-24 and 12-28 lacked the block (pre-requirement notes
+      11-24, 11-29, 12-04 predate the rule and remain untouched; 12-07, 12-09, 12-11
+      were compliant).
+
+      HIL decision (2026-12-28): Option A - strengthen (never weaken): wire the
+      requirement into AGENT.md Session-Close step 8, `.core/Core.md` close step 4, and
+      session-close checklist Step 6 + verification (with a grep check); backfill
+      Decision Ledger blocks into the four post-requirement notes (gitignored,
+      local-only). No ADR text changed.
+    acceptance_criteria:
+      - "AGENT.md Session-Close step 8, .core/Core.md close step 4, and session-close-checklist Step 6 template + instruction require a closing `## Decision Ledger` block (three facts per .core/work/README.md)"
+      - "session-close-checklist Step 6 includes the grep verification (`grep -q '^## Decision Ledger' .core/work/session-state-$(date +%Y-%m-%d).md`) and the verification item requires the block"
+      - "session-state-2026-12-12.md, -12-14.md, -12-24.md, -12-28.md backfilled with Decision Ledger blocks (governing ADRs & release state, authority order, decisions + anchors; UNANCHORED items flagged); pre-requirement notes 11-24/11-29/12-04 untouched"
+      - "no tracked doc other than .core/work/README.md + AGENT.md/Core.md/session-close-checklist describes the block; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0033 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0035, ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, agents]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/decision-ledger-enforcement"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T22:34:46"

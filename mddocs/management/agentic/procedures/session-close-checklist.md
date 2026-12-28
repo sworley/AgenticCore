@@ -102,6 +102,22 @@ Create `.core/work/session-state-$(date +%Y-%m-%d).md` if it doesn't exist:
 **Work done this session:** ...
 **Blockers:** ...
 **Next step:** ...
+
+## Decision Ledger
+
+1. **Governing ADRs & release state:** ...
+2. **Authority order:** ADR > ticket (AC-*) > ad-hoc plan.
+3. **Decisions + anchors:** ...
+```
+
+The note must close with the **Decision Ledger** block
+(`.core/work/README.md` Session State Schema): governing ADRs & release state
+(pre-release vs released per ADR-0035), authority order, and decisions + anchors
+with the ADR authorizing each decision-bearing change. Verify the block exists:
+
+```sh
+grep -q '^## Decision Ledger' .core/work/session-state-$(date +%Y-%m-%d).md \
+  || echo 'MISSING Decision Ledger'
 ```
 
 The session-state note is **machine-local and gitignored** (`.core/work/session-state-*.md`
@@ -152,7 +168,7 @@ Session close is complete when:
 - [ ] `mddocs/management/delivery/releases/UNRELEASED.md` updated with notable changes this session
 - [ ] `tasks.yaml` reflects end-of-session state
 - [ ] Open out-of-scope reviewer notes swept into tickets or consciously accepted
-- [ ] Session memory note written (machine-local, gitignored - not committed)
+- [ ] Session memory note written (machine-local, gitignored - not committed) and closes with a `## Decision Ledger` block (grep check in Step 6)
 - [ ] All merged work pushed to `origin/dev`
 - [ ] `mddocs/book/` removed
 - [ ] `.tmp/` scratch space cleaned (obsolete items removed; durable / unknown preserved)

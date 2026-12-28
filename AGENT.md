@@ -63,7 +63,9 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
    consciously accept - do not let out-of-scope reviewer observations leak
 7. Update `tasks.yaml` to reflect end-of-session state
 8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md` (machine-local,
-   gitignored - never commit)
+   gitignored - never commit), closing it with the required `## Decision Ledger` block
+   (governing ADRs & release state, authority order, decisions + anchors; see
+   `.core/work/README.md` Session State Schema)
 9. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm)
 
 Full procedure: `mddocs/management/agentic/procedures/session-close-checklist.md`

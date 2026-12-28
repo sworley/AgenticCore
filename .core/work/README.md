@@ -27,9 +27,11 @@ Procedure: `mddocs/management/agentic/procedures/task-queue-operations.md`
 | `README.md` | This file - schema reference for agents |
 | `session-state-<date>.md` | Per-session resume notes - machine-local, gitignored (never commit) |
 
-`.core/worktrees/` (sibling, gitignored) holds per-task git worktrees while work
-is in progress. They are created and removed by `lead-engineer` as part of the
-sprint cycle.
+Benches are **peer `<project>.<NN>` git worktrees** outside the repo (`.00` HIL,
+`.01` lead-engineer, `.02+` ephemeral worker benches) - never under `.core/work/`
+or `.tmp`. Provisioning and teardown follow ADR-0045 D4/D12,
+`mddocs/management/architecture/system/provision-worker-bench.md`, and
+`bench-registry.yaml`.
 
 ## Task Schema
 

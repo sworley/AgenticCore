@@ -1197,10 +1197,59 @@ tasks:
     size: S
     labels: [docs, governance, process, metadata]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/session-state-local-only"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T19:50:05"
+    completed_at: "2026-12-28T19:54:54"
+
+  - id: AC-0032
+    title: "Drop phantom next-release-notes scratch; UNRELEASED.md is the single running release-notes draft"
+    description: |
+      Gap 2 of the 2026-12-28 `.core` / working-files audit. Several tracked docs named
+      `.core/work/next-release-notes.md` as a per-session scratch that is "gitignored"
+      (AGENT.md step 5 / standing rule; `.core/Core.md` close step 5;
+      `.agents/baseline-steward.md` + generated `.opencode`/`.codex` outputs;
+      session-close-checklist Step 3 + verification), but `.gitignore` has no rule for it,
+      the file has never existed (`git log --all -- .core/work/next-release-notes.md` is
+      empty), and actual sessions appended candidate entries directly to
+      `mddocs/management/delivery/releases/UNRELEASED.md` (commits aacd4f1, 2e3470b,
+      912ffd2). Following Step 3 literally created a non-ignored untracked file,
+      conflicting with the clean-worktree close rule.
+
+      Historical intent (HIL, 2026-12-28): the original idea was a running "state" of the
+      dev branch (as-built style) that could be wrapped up at release. Creating that file
+      caused contention from the start because it had to pose as a next-release version,
+      which cannot be known - an emergency PATCH, a MAJOR, or a MINOR may be chosen, and
+      the release itself should determine the number (ADR-0039). HIL decision: Option B -
+      drop the phantom scratch; `UNRELEASED.md` is the single committed running draft, not
+      tied to a fixed version at session close (the release cut sets the version).
+
+      Expanded per HIL (2026-12-28): make `UNRELEASED.md` itself version-agnostic (remove
+      the `v1.2.0` / "expected MINOR" guesses; keep only the factual `Last release`) and
+      clean the docs that reference the file or the baseline-steward role/tasks (the
+      `ac-release` skill).
+    acceptance_criteria:
+      - "AGENT.md Session-Close step 5 and the 'Running release notes draft' standing rule point to `mddocs/management/delivery/releases/UNRELEASED.md` as the single committed running draft (no `.core/work/next-release-notes.md` scratch)"
+      - ".core/Core.md close step 5 and session-close-checklist Step 3 + verification point to UNRELEASED.md; version-agnostic running-draft note cites ADR-0039"
+      - ".agents/baseline-steward.md scratch sentence removed; generated .opencode/agents/baseline-steward.md and .codex/agents/baseline-steward.toml regenerated via sync-agents.sh"
+      - "`UNRELEASED.md` is version-agnostic: unversioned `## Candidate entries` heading; no `v1.2.0` / expected-MINOR guess in the draft; next version set at release cut (Step 1 / G-1) per ADR-0039"
+      - "`ac-release` skill (baseline-steward role/tasks) updated: names the version-agnostic running draft; release close reseeds UNRELEASED.md (Last release + clear released entries; no pre-assigned next version)"
+      - "no tracked references to `.core/work/next-release-notes.md` remain; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0031 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0045, ADR-0039]
+    priority: P2
+    size: XS
+    labels: [docs, governance, process, release]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/unreleased-single-running-draft"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T20:14:59"

@@ -23,7 +23,7 @@ No preamble. No filler. Present options with tradeoffs; let the HIL choose.
 2. Commit orphaned artifacts to the branch that produced them
 3. Update `tasks.yaml` to reflect end-of-session state
 4. Write `.core/work/session-state-<date>.md` for extended work
-5. Append notable changes to `.core/work/next-release-notes.md`
+5. Append notable changes to `mddocs/management/delivery/releases/UNRELEASED.md`
 6. `cd mddocs && mdbook clean && mdbook build` if docs were touched
 
 ## Loading Requirement

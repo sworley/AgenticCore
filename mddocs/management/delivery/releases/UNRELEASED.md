@@ -18,15 +18,12 @@ source of truth for what will ship. Formal release notes are written to
 **Last release:** `v1.1.0` (2026-12-12).
 
 Candidate material is gathered here across sessions - append `[type] short description`
-entries at session close. The next release notes (v1.2.0, a MINOR release) will be seeded at release time.
+entries at session close. This running draft is **version-agnostic**: the next version
+number is not set here - the release itself determines it at cut time (Step 1 / G-1)
+per [ADR-0039](../../governance/decisions/adr-0039-release-versioning-policy.md).
+Formal release notes are seeded at release time.
 
-> **Release classification:** the next release is expected to be a **MINOR** (`v1.2.0`)
-> per [ADR-0039](../../governance/decisions/adr-0039-release-versioning-policy.md) unless
-> a MAJOR trigger emerges (a removed public interface, a breaking change without a
-> migration path, or a full-reconciliation architecture boundary). The exact version
-> number is confirmed by baseline-steward at release Step 1 (G-1).
-
-## Candidate entries (v1.2.0)
+## Candidate entries
 
 - `[feat]` Additive per-file project-context recovery + disposition contract
   (`migrate-projects.py --mode recover`, AC-0028) - copies missing files inside an

@@ -40,3 +40,9 @@ entries at session close. The next release notes (v1.2.0, a MINOR release) will 
   `assurance` field contract + per-path manifest (metadata-standard §11), the
   `--certify-bundle` hybrid backfill, and the sanctioned-remote single trust
   anchor for `main` (`agenticcore.allowedPushRemotes`).
+- `[feat]` Workspace scratch-space boundary + worktree-teardown enforcement
+  (ADR-0045, AC-0030) - defines the workspace root as the `.01` management-plane
+  directory, reconciles the `.tmp` scratch convention (no shared `.tmp` outside
+  the repo), adds a session-close `.tmp` scrub, and adds a PreToolUse guard that
+  blocks `git worktree remove` on `locked` benches. ADR-0045 supersedes
+  ADR-0001 (forward-only, ADR-0035).

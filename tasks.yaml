@@ -1157,9 +1157,11 @@ tasks:
     size: L
     labels: [harness, scratch, guardrail, governance, process]
     agent: baseline-steward
-    status: backlog
-    branch: null
+    status: merged
+    branch: "feat/AC-0030-workspace-scratch-boundary"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-15"
-    updated: "2026-12-15"
+    updated: "2026-12-24"
+    completed_at: "2026-12-24T21:52:41"

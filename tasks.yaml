@@ -1334,10 +1334,49 @@ tasks:
     size: S
     labels: [docs, governance, process, agents]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/decision-ledger-enforcement"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T22:34:46"
+    completed_at: "2026-12-28T22:51:03"
+
+  - id: AC-0035
+    title: "Correct worktree location guidance in .core/work/README.md (peer benches; Gap 5)"
+    description: |
+      Gap 5 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md:30-32`
+      claimed a sibling gitignored `.core/worktrees/` holds per-task git worktrees managed
+      by lead-engineer (text from baseline c377a2c, 2026-11-02). `.core/worktrees/` does
+      not exist and `.gitignore` has no rule for it; ADR-0045 D4/D12 define benches as
+      peer `<project>.<NN>` git worktrees outside the repo (`.00` HIL, `.01`
+      lead-engineer, `.02+` worker benches), never `.tmp`;
+      `mddocs/scripts/provision-bench.sh:185-197` computes
+      `BENCH_DIR="${PARENT_DIR}/${PROJECT_NAME}.${BENCH_SUFFIX}"` accordingly.
+      `.gitignore:75-77` keeps legacy defensive ignores `.worktrees/` / `worktrees/`
+      (from ADR-0012) whose comment called them "Git worktree directories (ephemeral
+      benches)".
+
+      HIL decision (2026-12-28): Option A - correct the README paragraph to the
+      ADR-0045 D4/D12 peer-worktree model + provisioning/bench-registry pointers;
+      clarify the `.gitignore` comment as defensive-only (keep both ignore rules -
+      never weaken). Editorial alignment; no ADR change.
+    acceptance_criteria:
+      - ".core/work/README.md replaces the `.core/worktrees/` paragraph with the peer `<project>.<NN>` bench model (ADR-0045 D4/D12), pointer to provision-worker-bench.md and bench-registry.yaml, and explicit never under `.core/work/` or `.tmp`"
+      - ".gitignore worktree ignore rules kept and comment clarified as defensive-only (benches are peer `<project>.<NN>` worktrees outside the repo; never place a worktree inside the repo)"
+      - "no tracked reference to `.core/worktrees/` remains; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0034 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0045]
+    priority: P2
+    size: XS
+    labels: [docs, governance, process, harness]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/gap5-worktree-guidance"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T23:04:54"

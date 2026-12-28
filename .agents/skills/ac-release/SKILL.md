@@ -14,7 +14,8 @@ authoritative step-by-step runbook is
 [`../../../mddocs/management/delivery/release-process.md`](../../../mddocs/management/delivery/release-process.md).
 Release notes live in
 [`../../../mddocs/management/delivery/releases/`](../../../mddocs/management/delivery/releases/);
-`UNRELEASED.md` there is the running draft.
+`UNRELEASED.md` there is the version-agnostic running draft (candidate entries only -
+the release itself determines the next version number at cut time).
 
 ## Roles
 
@@ -36,7 +37,8 @@ Release notes live in
    HEAD (a tag that trails main's HEAD detaches the prep and stalls CI).
 7. Curate scope from `dev` (all-selected), write
    `mddocs/management/delivery/releases/<ver>.md`, update CHANGELOG + README, and
-   reset `UNRELEASED.md` to `Last release: v<ver>`. Wire the new note into the
+   reseed `UNRELEASED.md` for the next cycle (set `Last release: v<ver>`, clear the
+   released candidate entries; do not pre-assign a next version). Wire the new note into the
    sidebar: add `<ver>.md` to `mddocs/nav.yaml` under Delivery (newest-first,
    after `Unreleased`), then run
    `python3 mddocs/scripts/generate-summary.py` to regenerate `SUMMARY.md`.

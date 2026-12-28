@@ -73,8 +73,7 @@ When in doubt, treat it as Significant.
   `mddocs/management/delivery/releases/UNRELEASED.md`. Use plain bullet entries: `[type] short
   description`. This committed file accumulates across sessions and is the source material
   when release notes are drafted at release time. Keep it in place; do not delete it until
-  the release is tagged and its release notes are published. Ephemeral per-session scratch
-  (`.core/work/next-release-notes.md`, gitignored) is consolidated here at session close.
+  the release is tagged and its release notes are published.
 - Consolidate all ADRs, merged tickets, and commit history since the last baseline
   release into structured release notes: `mddocs/management/delivery/releases/vX.Y.Z.md`
 - Release notes must capture:

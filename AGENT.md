@@ -56,8 +56,9 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 4. Push to `origin/dev` if any commits landed this session - no HIL-confirmed work may
    remain unpushed at session close (ADR-0026 durability backstop)
 5. Append notable changes to `mddocs/management/delivery/releases/UNRELEASED.md` - the committed
-   running draft for the next release (per-session `.core/work/next-release-notes.md`
-   scratch consolidates here; create if absent)
+   running draft for the next release (single source of truth for what will ship; create if
+   absent). The running draft is not tied to a fixed version at session close - the release
+   itself determines the version number at cut time (ADR-0039)
 6. Sweep open out-of-scope reviewer notes (note-severity findings) into backlog tickets or
    consciously accept - do not let out-of-scope reviewer observations leak
 7. Update `tasks.yaml` to reflect end-of-session state
@@ -118,7 +119,7 @@ These rules apply every session without exception:
 - **No attribution statements** - never include "Co-Authored-By", "authored by", or similar attribution in commit messages, documentation, source code, tickets, or any other project artifact; docs-engineer must review and remove any found
 - **mdbook build gate** - any branch touching `mddocs/` or `SUMMARY.md` must run `mdbook build` (exit 0) with zero warnings before being marked `branch_ready`; confirm this before accepting any relay-pending signal
 - **mdbook link gate** - any branch touching `mddocs/` or `SUMMARY.md` must have all internal links verified functional before HIL review; manually confirm all links in changed pages resolve correctly (`mdbook-linkcheck` is incompatible with mdbook 0.5.x - automated enforcement tracked in TC-017)
-- **Running release notes draft** - at every session close, baseline-steward appends notable changes (significant and routine, per commit discipline tiers) to `.core/work/next-release-notes.md`; this file is the source material when docs-engineer drafts the formal release notes at release time
+- **Running release notes draft** - at every session close, baseline-steward appends notable changes (significant and routine, per commit discipline tiers) to `mddocs/management/delivery/releases/UNRELEASED.md` (the committed running draft - single source of truth for what will ship); it is the source material when docs-engineer drafts the formal release notes at release time
 
 ## Agent Team
 

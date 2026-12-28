@@ -59,15 +59,15 @@ not a bench artifact to land; only tracked artifacts move to `dev`.
 
 ### Step 3 - Update running release notes draft
 
-Append notable changes this session to `.core/work/next-release-notes.md` (create if absent).
-Use plain bullet entries grouped by tier:
+Append notable changes this session to `mddocs/management/delivery/releases/UNRELEASED.md`
+(the committed running draft; create if absent). The running draft is not tied to a fixed
+version at session close - the release itself determines the version number at cut time
+(ADR-0039). Use plain bullet entries grouped by tier:
 
 ```markdown
-## YYYY-MM-DD
-
-- [significant] short description (ADR-NNNN / AC-NNNN)
-- [routine] short description (AC-NNNN)
-- [patch] short description
+- [feat] short description (AC-NNNN / ADR-NNNN)
+- [docs] short description (AC-NNNN)
+- [fix] short description (AC-NNNN)
 ```
 
 Significant = new agent, new invariant, changed guardrail, new ADR.
@@ -149,7 +149,7 @@ linked worktree (ADR-0045 D10/D12).
 
 Session close is complete when:
 - [ ] All bench `git status` outputs are clean
-- [ ] `.core/work/next-release-notes.md` updated with notable changes this session
+- [ ] `mddocs/management/delivery/releases/UNRELEASED.md` updated with notable changes this session
 - [ ] `tasks.yaml` reflects end-of-session state
 - [ ] Open out-of-scope reviewer notes swept into tickets or consciously accepted
 - [ ] Session memory note written (machine-local, gitignored - not committed)

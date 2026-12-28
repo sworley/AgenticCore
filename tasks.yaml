@@ -1033,7 +1033,8 @@ tasks:
     title: "Add additive per-file project-context recovery + disposition contract (migrate-projects.py)"
     description: |
       Framework improvement drawn from a working adopter recovery (see the sanitized
-      field report on `fix/friction-on-project-upgrades`, "Improvement opportunity for
+      field report archived at tag `archive/fix-friction-on-project-upgrades`
+      (`ab7b380`), "Improvement opportunity for
       additive recovery of existing project contexts"). The fresh-adoption migration
       script `migrate-projects.py` (SH-0055) skips content inside a project context
       directory that already exists at the destination, so a second migration into an
@@ -1113,7 +1114,8 @@ tasks:
     title: "Harness scratch-space boundary + safe .tmp cleanup + worktree-teardown enforcement"
     description: |
       Hardening of the harness scratch/workspace-boundary handling, from the
-      `harness.cleanup.bug` finding (harness-scratch-cleanup-bug.md) plus
+      archived `harness.cleanup.bug` finding (`archive/harness.cleanup.bug` tag,
+      `563bfb2`; harness-scratch-cleanup-bug.md) plus
       HIL-confirmed observations. Scope:
 
       - Define the workspace root as the `.01` management-plane directory

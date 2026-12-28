@@ -1,7 +1,8 @@
 """Regression tests for migrate-projects.py additive recovery (AC-0028).
 
 Covers the disposition contract and the scenario set called out in the field
-report (project-migration-recovery-improvement.md) and in ticket AC-0028:
+report (project-migration-recovery-improvement.md, archived at tag
+archive/fix-friction-on-project-upgrades) and in ticket AC-0028:
 
   1. an existing project context with a missing binary - recovered + hash-verified;
   2. two differently-edited editions of a deck - held, never clobbered;

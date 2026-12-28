@@ -44,15 +44,18 @@ there, not on `main`. `main` is touched only at a curated release cutover.
 For each bench being decommissioned this session:
 
 ```sh
-# a. Checkout session-state and mddocs files to dev
+# a. Checkout tracked artifacts to dev (session-state notes are machine-local/gitignored)
 git checkout dev
-git checkout <bench-branch> -- .core/work/session-state-$(date +%Y-%m-%d).md
-git checkout <bench-branch> -- mddocs/   # if any doc updates
+git checkout <bench-branch> -- mddocs/   # if any doc updates (plus tasks.yaml etc.)
 
 # b. Commit
 git add -A
-git commit -m "docs: land session artifacts from <branch> [AC-NNNN]"
+git commit -m "docs: land tracked artifacts from <branch> [AC-NNNN]"
 ```
+
+Session-state notes (`.core/work/session-state-*.md`) are **machine-local and
+gitignored** - never commit them (they may contain local absolute paths). They are
+not a bench artifact to land; only tracked artifacts move to `dev`.
 
 ### Step 3 - Update running release notes draft
 
@@ -101,11 +104,9 @@ Create `.core/work/session-state-$(date +%Y-%m-%d).md` if it doesn't exist:
 **Next step:** ...
 ```
 
-Stage and commit:
-```sh
-git add .core/work/session-state-$(date +%Y-%m-%d).md tasks.yaml
-git commit -m "chore: session close state [YYYY-MM-DD]"
-```
+The session-state note is **machine-local and gitignored** (`.core/work/session-state-*.md`
+in `.gitignore` - never commit it). Do **not** `git add` it. Commit only tracked
+close-out changes (e.g. `tasks.yaml`) through the normal branch/PR flow.
 
 ### Step 7 - Push to remote
 
@@ -151,7 +152,7 @@ Session close is complete when:
 - [ ] `.core/work/next-release-notes.md` updated with notable changes this session
 - [ ] `tasks.yaml` reflects end-of-session state
 - [ ] Open out-of-scope reviewer notes swept into tickets or consciously accepted
-- [ ] Session memory note committed
+- [ ] Session memory note written (machine-local, gitignored - not committed)
 - [ ] All merged work pushed to `origin/dev`
 - [ ] `mddocs/book/` removed
 - [ ] `.tmp/` scratch space cleaned (obsolete items removed; durable / unknown preserved)

@@ -16,7 +16,7 @@ Governance: `mddocs/adr/adr-0001-bootstrap-architecture.md`,
 | `../tasks.yaml` | The authoritative task queue - all agent-workable items with their current state |
 | `tasks.yaml` | (archived copies, if any) - retained per-session snapshots |
 | `README.md` | This file - schema reference for agents |
-| `session-state-<date>.md` | Per-session resume notes |
+| `session-state-<date>.md` | Per-session resume notes - machine-local, gitignored (never commit) |
 
 `.core/worktrees/` (sibling, gitignored) holds per-task git worktrees while work
 is in progress. They are created and removed by `lead-engineer` as part of the
@@ -85,6 +85,8 @@ that get lost across a long/compacted session.
 ## Rules
 
 - Only `.01` (lead-engineer) writes to `tasks.yaml`.
+- `session-state-*.md` notes are machine-local (`.gitignore`) - never commit them;
+  the durable decision record is the ADRs, tickets, and git history.
 - Agent task work never happens directly in `.01`.
 - A task moves from `in_progress` to `branch_ready` only when the artifact is
   committed and pushed.

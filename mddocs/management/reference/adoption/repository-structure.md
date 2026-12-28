@@ -40,10 +40,10 @@ AgenticCore/
 │   └── plugins/
 │       └── session-close-reminder.ts
 │
-├── .core/work/                           Session state and relay notes (tracked)
-│   ├── README.md                    Task queue schema reference
-│   ├── relay-pending.md             Cross-bench relay queue
-│   └── session-state-<date>.md     Session memory files
+├── .core/work/                           Working files (README tracked; local notes gitignored)
+│   ├── README.md                    Task queue / session-state schema reference (tracked)
+│   ├── relay-pending.md             Cross-bench relay queue (bench-local, gitignored)
+│   └── session-state-<date>.md     Session memory files (machine-local, gitignored - never commit)
 │
 ├── mddocs/scripts/                  Automation scripts (collocated with docs)
 │   ├── bench-status.sh              Show all worktree states
@@ -74,5 +74,5 @@ AgenticCore/
 - `mddocs/` is the single source of truth for all documentation
 - `.agents/` is the canonical source for agent definitions - never hand-edit `.opencode/agents/` directly
 - `tasks.yaml` is owned exclusively by the lead-engineer (`.01`)
-- `.core/work/` tracks session state - commit at every session close
+- `.core/work/` holds session state and working files - `session-state-*.md` notes are machine-local (gitignored, never committed); land tracked artifacts (e.g. `mddocs/`, `tasks.yaml`) to `dev` at close
 - `_oob/` captures orphaned artifacts - never silently ignore untracked files

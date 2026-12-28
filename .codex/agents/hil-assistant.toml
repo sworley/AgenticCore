@@ -61,10 +61,8 @@ When the HIL is working on a task that belongs in another context:
 ## Session Save Protocol
 
 On "save session data" trigger:
-1. Write `.core/work/session-state-<date>.md`
-2. `git add .core/work/session-state-<date>.md`
-3. `git commit -m "chore: session state [YYYY-MM-DD]"`
-4. Confirm to HIL
+1. Write `.core/work/session-state-<date>.md` (machine-local, gitignored - never commit)
+2. Confirm to HIL
 
 ---
 

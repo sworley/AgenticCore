@@ -5,6 +5,7 @@ category: Governance
 # ADR-0045: AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement
 
 **Date:** 2026-12-16
+**Revised:** 2026-12-28 (pre-release clarification of D10: session-state notes are machine-local/gitignored, not committed)
 **Status:** accepted
 **Supersedes:** ADR-0001
 **Superseded by:** -
@@ -132,6 +133,11 @@ target durable content; unknown / unregistered paths are preserved rather than
 removed. (Enforced by the targeted session-close scrub at D13 and the
 durable-vs-scratch rule, not by a blanket-machine `rm -rf` guard.)
 
+A sanctioned home is a location boundary, not a git-tracking mandate:
+`.core/work/session-state-*.md` are machine-local resume notes - gitignored and
+never committed (they may contain local absolute paths). The durable decision
+record is the ADRs, tickets, and git history, not the session note.
+
 ### D11 - Ephemeral rule intent  *(new)*
 
 *"Ephemeral work stays local"* is a **boundary rule**, not a keep-forever rule: do
@@ -182,3 +188,8 @@ needed next session.
 - Worktree-teardown `locked` check (hook/script) + a bench-structure audit.
 - Supersession ledger entry: `superseded: ADR-0001`, `superseding: ADR-0045`.
 - Decision index + knowledge-map + `SUMMARY.md` updated; ADR-0001 lifecycle → `superseded`.
+- **Revised 2026-12-28 (pre-release correction, ADR-0035 D1):** D10 clarified that
+  `.core/work/session-state-*.md` are machine-local, gitignored notes (never
+  committed); reconciled `AGENT.md`, `session-close-checklist.md`,
+  `repository-structure.md`, `.core/work/README.md`, the `hil-assistant` /
+  Pattern H session-save templates, and `provision-worker-bench.md`.

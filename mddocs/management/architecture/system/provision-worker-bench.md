@@ -74,7 +74,7 @@ Or use the script (recommended):
 - Use `--pattern w` for customer/project-scoped work benches where the attendant agent is the bench-lead
 - Pattern W selects the `.agents/bootstrap/bench-AGENT.md.pattern-w` template
 - Pattern W commits AGENT.md to the bench branch immediately after generation (no skip-worktree)
-- Pattern W bench branches do NOT merge AGENT.md back to main; teardown cherry-picks only session-state and mddocs/ artifacts
+- Pattern W bench branches do NOT merge AGENT.md back to main; teardown cherry-picks only tracked artifacts (e.g. `mddocs/`); session-state notes are machine-local and gitignored (never commit)
 - Pattern A behavior (skip-worktree, AGENT.md not committed) is unchanged
 
 The script handles Steps 3 and part of Step 4 automatically - see below.

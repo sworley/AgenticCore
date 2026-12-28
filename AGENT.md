@@ -46,9 +46,11 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 ## Session-Close Checklist
 
 1. `git status` in every open bench - no untracked files may remain
-2. Land bench artifacts to `dev` - for every bench being torn down:
-   a. checkout session-state files and mddocs files to `dev` (the integration + durability
-      surface; releases are curated onto `release/*-prep` from `main` separately, ADR-0026)
+2. Land tracked bench artifacts to `dev` - for every bench being torn down:
+   a. checkout tracked artifacts (`mddocs/`, `tasks.yaml`, etc.) to `dev` (the integration +
+      durability surface; releases are curated onto `release/*-prep` from `main` separately,
+      ADR-0026). Session-state notes (`.core/work/session-state-*.md`) are machine-local and
+      gitignored - never commit them.
    b. Commit and push before removing the worktree
 3. Commit any orphaned artifacts to the branch that produced them
 4. Push to `origin/dev` if any commits landed this session - no HIL-confirmed work may
@@ -59,7 +61,8 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 6. Sweep open out-of-scope reviewer notes (note-severity findings) into backlog tickets or
    consciously accept - do not let out-of-scope reviewer observations leak
 7. Update `tasks.yaml` to reflect end-of-session state
-8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
+8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md` (machine-local,
+   gitignored - never commit)
 9. `cd mddocs && mdbook clean` - remove stale mdBook build output (use mdbook's own clean, not rm)
 
 Full procedure: `mddocs/management/agentic/procedures/session-close-checklist.md`

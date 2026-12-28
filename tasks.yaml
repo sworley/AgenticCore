@@ -1167,3 +1167,40 @@ tasks:
     created: "2026-12-15"
     updated: "2026-12-24"
     completed_at: "2026-12-24T21:52:41"
+
+  - id: AC-0031
+    title: "Reconcile .core session-state working-files contract: machine-local notes + ADR-0045 D10 clarification"
+    description: |
+      Gap 1 of the 2026-12-28 `.core` / working-files audit. `.core/work/session-state-*.md`
+      were declared machine-local / never-commit by `.gitignore` (rule added 2026-11-23,
+      commit 5632517: "machine-local working notes ... never commit (adopter state must
+      not leak private/personal paths)"), but AGENT.md, the session-close procedure,
+      repository-structure.md, the hil-assistant / Pattern H session-save templates, and
+      provision-worker-bench.md still told agents to checkout/add/commit them (wording
+      tracing to the 2026-11-02 baseline c377a2c and 2026-11-17 d54f8ac). No session-state
+      file has ever been tracked (`git log --all -- .core/work/session-state-*.md` is empty).
+
+      HIL decision (2026-12-28): Option A - session-state notes are local-only (keep
+      `.gitignore`). Align the docs to the `.gitignore` rule and clarify ADR-0045 D10
+      (pre-release in-place revision per ADR-0035 D1): a sanctioned durable home is a
+      location boundary, not a git-tracking mandate; the durable decision record is the
+      ADRs, tickets, and git history, not the session note.
+    acceptance_criteria:
+      - "ADR-0045 revised in place (pre-release, ADR-0035 D1) with `Revised:` metadata + body note: D10 states a sanctioned home is a location boundary, not a git-tracking mandate; `.core/work/session-state-*.md` are machine-local, gitignored, never committed"
+      - "session-close-checklist.md reconciled: Step 2 lands tracked artifacts only; Step 6 drops `git add`/`git commit` of session-state; verification says note written (machine-local, not committed)"
+      - "AGENT.md Session-Close steps 2a/8, repository-structure.md tree + conventions, and .core/work/README.md Files table/Rules state session-state notes are machine-local/gitignored/never committed"
+      - "hil-assistant + Pattern H session-save templates drop git add/commit; generated .opencode/.codex agent outputs regenerated via sync-agents.sh"
+      - "provision-worker-bench.md Pattern W teardown names tracked artifacts only (session-state gitignored)"
+      - "no tracked references instruct committing session-state remain; validate-docs ALL GATES PASS; knowledge-map regenerated (no diff); mdbook clean"
+    adr: [ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, metadata]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/session-state-local-only"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T19:50:05"

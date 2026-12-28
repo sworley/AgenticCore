@@ -14,8 +14,9 @@ category: Governance
 A re-adoption or migration of existing project-context content previously copied
 files and reported
 **"everything was migrated" / "complete"** without any trust signal. A sanitized
-field report on `fix/friction-on-project-upgrades` (see the supporting evidence
-in `project-migration-recovery-improvement.md`) records the failure mode:
+field report archived at tag `archive/fix-friction-on-project-upgrades`
+(`ab7b380`; see the supporting evidence in `project-migration-recovery-improvement.md`)
+records the failure mode:
 
 - The alternate recovery inventory carried **broad category labels**; "pending
   inspection", "an ownership decision", and "a confirmed rule conflict" were

@@ -96,7 +96,8 @@ Exit codes: `0` ok, `1` error / unresolved. Run the docs gates after applying
 The `adopt` flow only carries whole contexts into a **fresh** harness. A second
 migration into an already-populated adopter release cannot add **missing files**
 inside an existing context (the `adopt` flow leaves an existing directory intact)
-- see the sanitized field report work on `fix/friction-on-project-upgrades`,
+- see the sanitized field report archived at tag
+`archive/fix-friction-on-project-upgrades` (`ab7b380`),
 "Improvement opportunity for additive recovery of existing project contexts".
 
 `--mode recover` is that additive recovery: it copies missing files **inside** an

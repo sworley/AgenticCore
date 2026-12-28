@@ -29,7 +29,8 @@ orphaned worktrees accumulate if not cleaned."* The `locked` guardrail is a
 `bench-registry.yaml` data field and an AGENT.md guardrail, **not** a
 machine-enforced decision. The scratch boundary exists only as the AGENT.md
 standing rule *"Ephemeral work stays local."* A recorded harness incident
-(`harness-scratch-cleanup-bug.md`) exposed an avoidable elevated write that placed
+(`harness-scratch-cleanup-bug.md`, archived at tag `archive/harness.cleanup.bug`,
+`563bfb2`) exposed an avoidable elevated write that placed
 a deliverable outside the writable root, and the session-cleanup wildcard that
 could select linked worktrees.
 

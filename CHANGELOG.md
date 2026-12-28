@@ -2,7 +2,7 @@
 
 All notable changes to AgenticCore are documented here.
 Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
-[`mddocs/reference.architecture/release-process.md`](mddocs/reference.architecture/release-process.md)).
+[`mddocs/management/delivery/release-process.md`](mddocs/management/delivery/release-process.md)).
 Release history starts with the open-source baseline; see `mddocs/management/delivery/releases/` for
 published notes.
 

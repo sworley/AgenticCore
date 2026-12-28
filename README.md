@@ -272,19 +272,21 @@ workflow once your environment is set up.
 
 ```
 .agents/          Canonical agent definitions (source of truth)
-.agentic/          AI toolchain config - agents auto-synced from .agents/
 .opencode/        OpenCode config - agents auto-synced from .agents/
-.core/work/            Session state and relay notes
+.codex/           Codex project-scoped agents - auto-synced from .agents/
+.core/            Governance + enforcement layer (Core.md, invariants.md, hooks/, work/)
 mddocs/           mdBook source - all documentation lives here
-  adr/            Architecture Decision Records
-  management/reference/adoption/  Adoption & onboarding guides
-  management/  Primary taxonomy home
-  examples/       Worked examples
-  release-notes/  Per-release frozen release notes
+  adr/            Historical Architecture Decision Records (ADR-0000..ADR-0028)
+  management/     Primary taxonomy home
+    governance/decisions/  Active Architecture Decision Records (ADR-0029 onward)
+    reference/adoption/    Adoption & onboarding guides
+    reference/examples/    Worked examples
+    agentic/procedures/    Framework procedures and harness machinery
+    delivery/releases/     Per-release frozen release notes + running UNRELEASED draft
   scripts/        Operational scripts
 tasks.yaml        Task queue - .01 is sole writer
 PROCESS.md        Governance, roles, lifecycle, and hard rules
-AGENT.md         Lead-engineer persona and session procedures
+AGENT.md          Baseline-steward persona and session procedures
 bench-registry.yaml  Registered worktree benches
 ```
 
@@ -313,8 +315,15 @@ bash .agents/sync-agents.sh
 
 ### Adding an ADR
 
-Copy `mddocs/adr/adr-template.md` → `mddocs/adr/adr-NNNN-title.md`.
-Update `mddocs/adr/index.md` and `mddocs/SUMMARY.md`.
+New ADRs are created under `mddocs/management/governance/decisions/` (ADR-0029
+D1/D2, ADR-0035 D5) using the flat global `ADR-NNNN` sequence; the template is
+`mddocs/adr/adr-0000-template.md`. Add the record to
+`mddocs/management/governance/decisions/index.md` and `mddocs/nav.yaml`, regenerate
+`SUMMARY.md` with `python3 mddocs/scripts/generate-summary.py` (never hand-edit
+`SUMMARY.md`), and regenerate `knowledge-map.md` with
+`python3 mddocs/scripts/generate-knowledge-map.py`. Released ADRs are never edited
+in place: a new superseding ADR carries the decision forward and is recorded in
+`mddocs/management/governance/decisions/supersession-ledger.yaml` (ADR-0035).
 
 ### Security-relevant changes
 
@@ -335,10 +344,12 @@ mdbook serve mddocs/
 Key sections:
 
 - `mddocs/management/reference/adoption/` - getting started, repository structure, visual overview
-- `mddocs/management/agentic/procedures/` - framework procedures and runbooks
-- `mddocs/faq/` - distilled Q&A from working sessions, each linked to its canonical source
-- `mddocs/adr/` - architecture decisions (ADR-0001 through ADR-0027)
-- `mddocs/examples/` - worked examples: ticket lifecycle, bench session, ADR process, release
+- `mddocs/management/agentic/procedures/` - framework procedures and harness machinery
+- `mddocs/management/reference/q-and-a/` - distilled Q&A from working sessions, each linked to its canonical source
+- `mddocs/management/governance/decisions/` - active architecture decisions (ADR-0029 onward; decision index + knowledge map)
+- `mddocs/adr/` - historical architecture decisions (ADR-0000 through ADR-0028; superseded/coexistence record, ADR-0035)
+- `mddocs/management/reference/examples/` - worked examples: ticket lifecycle, bench session, ADR process, release
+- `mddocs/management/delivery/` - release process, release records, and the running `UNRELEASED` draft
 
 ---
 

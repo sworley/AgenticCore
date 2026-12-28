@@ -1373,10 +1373,50 @@ tasks:
     size: XS
     labels: [docs, governance, process, harness]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/gap5-worktree-guidance"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T23:04:54"
+    completed_at: "2026-12-28T23:28:50"
+
+  - id: AC-0036
+    title: "Anchor the session-state/working-files contract in ADR-0046 (Gap 6)"
+    description: |
+      Gap 6 of the 2026-12-28 `.core` / working-files audit. The `.core/work/`
+      working-files contract (inventory + tracked/local-only status, task schema +
+      lifecycle/transition rules, Session State Schema + Decision Ledger requirement,
+      authority order, non-weakening principle) lived only in `.core/work/README.md`,
+      `task-queue-operations.md`, AGENT.md, checklists and `.gitignore`; ADR-0045
+      D1/D10/D4/D12, ADR-0014, ADR-0029 and ADR-0035 cover only parts. ADR-0046 is
+      the new decision record in the current decisions home (ADR-0029 D1/D2,
+      ADR-0035 D5) anchoring the contract in D1-D5 without editing or superseding
+      any existing ADR. HIL decision (2026-12-28): Option A - new ADR-0046.
+
+      Unanchored items disposition: working-files inventory -> ADR-0046 D1; task
+      schema/lifecycle/transitions -> D2; Session State Schema + Decision Ledger ->
+      D3; authority order + non-weakening principle -> D4; relationships/precedence
+      -> D5. Out-of-scope unanchored items remain surfaced: `.00` skip decision and
+      strategic research isolation (session Decision Ledger UNANCHORED), 5 historical
+      unanchored tickets (knowledge-map).
+    acceptance_criteria:
+      - "ADR-0046 Session State and Working-Files Contract published in mddocs/management/governance/decisions/ (accepted; category Governance; supersedes none) with D1-D5"
+      - "D1 inventory/tracking; D2 task schema + lifecycle/transition rules; D3 Session State Schema + Decision Ledger; D4 authority order + non-weakening principle; D5 relationships to ADR-0045/0014/0029/0035/0039"
+      - "bookkeeping: active decision index row, nav.yaml entry, SUMMARY.md regenerated via generate-summary.py, knowledge-map.md regenerated, .core/work/README.md Governance list cites ADR-0046"
+      - "no existing ADR edited or superseded; no supersession-ledger entry; validate-docs ALL GATES PASS (reconcile CLEAN, links, nav sync, mdbook); mdbook clean"
+      - "AC-0035 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0046, ADR-0029, ADR-0035]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, taxonomy]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/adr-0046-working-files-contract"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T23:44:16"

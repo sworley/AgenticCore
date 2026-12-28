@@ -165,6 +165,8 @@ nav:
         title: 'ADR-0044: Project-Context Assurance / Certification Contract (Verify-Before-Trust)'
       - path: management/governance/decisions/adr-0045-workspace-root-scratch-space-workbench-teardown.md
         title: 'ADR-0045: AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement'
+      - path: management/governance/decisions/adr-0046-session-state-working-files-contract.md
+        title: 'ADR-0046: Session State and Working-Files Contract'
       - path: management/governance/decisions/knowledge-map.md
         title: Knowledge Map (derived)
     - path: adr/index.md

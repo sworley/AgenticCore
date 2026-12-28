@@ -79,6 +79,7 @@
       - [ADR-0043: Adopter-Facing Tooling and the Runtime-Context Boundary Control](management/governance/decisions/adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md)
       - [ADR-0044: Project-Context Assurance / Certification Contract (Verify-Before-Trust)](management/governance/decisions/adr-0044-project-context-assurance-certification.md)
       - [ADR-0045: AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement](management/governance/decisions/adr-0045-workspace-root-scratch-space-workbench-teardown.md)
+      - [ADR-0046: Session State and Working-Files Contract](management/governance/decisions/adr-0046-session-state-working-files-contract.md)
       - [Knowledge Map (derived)](management/governance/decisions/knowledge-map.md)
     - [ADR Index (historical)](adr/index.md)
       - [ADR-0000: Template](adr/adr-0000-template.md)

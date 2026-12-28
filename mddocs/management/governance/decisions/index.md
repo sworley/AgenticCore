@@ -37,5 +37,6 @@ category: Governance
 | [ADR-0043](adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md) | Adopter-Facing Tooling and the Runtime-Context Boundary Control | accepted | 2026-12-08 |
 | [ADR-0044](adr-0044-project-context-assurance-certification.md) | Project-Context Assurance / Certification Contract (Verify-Before-Trust) | accepted | 2026-12-14 |
 | [ADR-0045](adr-0045-workspace-root-scratch-space-workbench-teardown.md) | AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement | accepted | 2026-12-16 |
+| [ADR-0046](adr-0046-session-state-working-files-contract.md) | Session State and Working-Files Contract | accepted | 2026-12-28 |
 
 → [Historical ADR index](../../../adr/)

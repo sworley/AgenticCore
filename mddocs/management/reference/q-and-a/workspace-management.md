@@ -69,5 +69,6 @@ runbook step and requires explicit human authorization.
 ## Provenance
 
 - **Session:** 2026-11-02 - "project workspace management" Q&A (AgenticCore v0.5.0).
-- **Related ADRs:** ADR-0001 (bootstrap architecture), ADR-0007 (bench scope
-  isolation), ADR-0015 (distribution & adoption), ADR-0026 (release-branch curation).
+- **Related ADRs:** ADR-0045 (bootstrap architecture / workspace boundary; supersedes
+  ADR-0001), ADR-0007 (bench scope isolation), ADR-0015 (distribution & adoption),
+  ADR-0026 (release-branch curation).

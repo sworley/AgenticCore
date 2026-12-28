@@ -13,7 +13,7 @@
 #
 # Adopters manage their OWN project-specific ignores on top of this file;
 # export-framework.sh never writes an adopter's .gitignore for customer paths.
-# See mddocs/reference.architecture/bootstrap-new-project.md for the adoption
+# See mddocs/management/reference/adoption/bootstrap-new-project.md for the adoption
 # inheritance note.
 # ---------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ __pycache__/
 *.pyc
 
 # Environment / credential injection - see .envrc.template
-# .envrc is never committed (ADR-0001 D-2, ADR-0021 D-4) - .envrc.template is the reference
+# .envrc is never committed (ADR-0045 D2, ADR-0021 D-4) - .envrc.template is the reference
 .envrc
 .envrc.local
 

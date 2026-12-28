@@ -1246,10 +1246,57 @@ tasks:
     size: XS
     labels: [docs, governance, process, release]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/unreleased-single-running-draft"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T20:14:59"
+    completed_at: "2026-12-28T21:24:59"
+
+  - id: AC-0033
+    title: "Clean stale ADR/taxonomy references and README taxonomy guidance (Gap 3)"
+    description: |
+      Gap 3 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md:8-10`
+      still cited superseded `mddocs/adr/adr-0001-bootstrap-architecture.md` (superseded by
+      ADR-0045; ledger `superseded: ADR-0001 / superseding: ADR-0045`, ticket AC-0030) and
+      the retired path `mddocs/reference.architecture/task-queue-operations.md` (folded by
+      the ADR-0029 taxonomy reorg; live procedure:
+      `mddocs/management/agentic/procedures/task-queue-operations.md`). ADR-0014 remains
+      accepted (not superseded) and stays cited.
+
+      Process review (ADR-0029 metadata-first taxonomy; ADR-0035 forward-only ADR
+      evolution - pre-release `Revised:` correction; released supersession by a new ADR in
+      the current decisions home that embodies the full prior decision; supersession
+      ledger; retire-and-remove gate): the fix is editorial - repoint citations to the
+      active superseding records and live taxonomy homes; no ADR text changed, nothing
+      weakened. Review also surfaced other stale/superseded non-ADR references and README
+      live guidance that contradicts ADR-0029/ADR-0035. HIL approved expanded scope
+      (items 1-8): `.core/work/README.md` governance list (ADR-0045 + ADR-0029 + ADR-0035
+      + ADR-0014 + live procedure path); `.core/invariants.md` ADR-0001 Decision 6 ->
+      ADR-0045 D6; `.gitignore` ADR-0001 D-2 -> ADR-0045 D2 and bootstrap-new-project path;
+      `.gitattributes` provision-worker-bench path; `CHANGELOG.md` broken release-process
+      link; `workspace-management.md` Related ADR-0001 -> ADR-0045; `README.md` repository
+      layout / Adding an ADR / Key sections aligned to the taxonomy. Frozen records
+      (released ADRs, historical activity/ticket text) untouched.
+    acceptance_criteria:
+      - ".core/work/README.md governance list points to active ADR-0045 (supersedes ADR-0001), ADR-0029, ADR-0035, accepted ADR-0014, and the live task-queue-operations procedure path"
+      - ".core/invariants.md cites ADR-0045 D6 (subsumes ADR-0001 Decision 6); .gitignore cites ADR-0045 D2 and the live bootstrap-new-project path; .gitattributes cites live provision-worker-bench path; CHANGELOG.md release-process link resolves"
+      - "workspace-management.md Related ADRs cite ADR-0045 (supersedes ADR-0001)"
+      - "README.md repository layout lists actual dirs (no .agentic/, examples/ or release-notes/ at mddocs root; .core/ + .codex/ shown; AGENT.md = baseline-steward); Adding an ADR gives the ADR-0029/0035-conformant flow (management/governance/decisions, active index, nav.yaml + generate-summary.py, knowledge-map, supersession-ledger); Key sections list real homes and ADR-0000..0028 historical / ADR-0029+ active"
+      - "no non-ADR tracked stale references to mddocs/reference.architecture or ADR-0001-as-active remain (excluding frozen historical records: ADRs, activity/ticket text); validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0032 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0029, ADR-0035, ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, taxonomy, process]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/gap3-stale-refs-taxonomy-cleanup"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T22:14:27"

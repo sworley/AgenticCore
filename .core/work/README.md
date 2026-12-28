@@ -5,9 +5,18 @@ to orchestrate agent work, and the session-state notes used to resume work
 across sessions.
 
 Human-readable backlog: `mddocs/backlog.md`
-Governance: `mddocs/adr/adr-0001-bootstrap-architecture.md`,
-`mddocs/adr/adr-0014-project-slug-adr-ticket-governance.md`,
-`mddocs/reference.architecture/task-queue-operations.md`
+
+Governance:
+- `mddocs/management/governance/decisions/adr-0045-workspace-root-scratch-space-workbench-teardown.md`
+  - repository structure, workspace boundary (supersedes ADR-0001)
+- `mddocs/management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md`
+  - documentation/metadata taxonomy (metadata-first; physical conformance layer)
+- `mddocs/management/governance/decisions/adr-0035-adr-evolution-forward-only-supersede.md`
+  - ADR evolution (pre-release correction / released supersede)
+- `mddocs/adr/adr-0014-project-slug-adr-ticket-governance.md`
+  - AC-NNNN task slug and ADR ticket governance
+
+Procedure: `mddocs/management/agentic/procedures/task-queue-operations.md`
 
 ## Files
 

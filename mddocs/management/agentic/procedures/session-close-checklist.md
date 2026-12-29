@@ -74,11 +74,16 @@ Significant = new agent, new invariant, changed guardrail, new ADR.
 Routine = doc fix, runbook update, checklist addition, gap closure.
 Patch = typo, broken link, formatting - include only if worth noting.
 
-### Step 4 - Update tasks.yaml
+### Step 4 - Verify tasks.yaml
 
-- Mark completed tasks as `merged` or `closed`
-- Update `updated` fields
-- Add `completed_at` for finished tasks
+- Confirm each ticket whose final PR landed this session already carries
+  `status: merged`, `merged_to: dev`, and `completed_at` - recorded in that same
+  final PR (AC-0039). Do **not** create a separate bookkeeping PR solely to flip
+  `merged`.
+- Correct any late state or add ad-hoc tickets through the normal branch/PR flow;
+  mark completed non-PR exceptions as `merged` or `closed`.
+- Update `updated` fields and add `completed_at` for any ticket finalized outside
+  its normal final PR.
 
 ### Step 5 - Sweep open out-of-scope reviewer notes
 
@@ -166,7 +171,7 @@ linked worktree (ADR-0045 D10/D12).
 Session close is complete when:
 - [ ] All bench `git status` outputs are clean
 - [ ] `mddocs/management/delivery/releases/UNRELEASED.md` updated with notable changes this session
-- [ ] `tasks.yaml` reflects end-of-session state
+- [ ] `tasks.yaml` reflects end-of-session state (merged tickets finalized in their final PR; late corrections via normal PR flow)
 - [ ] Open out-of-scope reviewer notes swept into tickets or consciously accepted
 - [ ] Session memory note written (machine-local, gitignored - not committed) and closes with a `## Decision Ledger` block (grep check in Step 6)
 - [ ] All merged work pushed to `origin/dev`

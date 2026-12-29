@@ -56,7 +56,7 @@ tasks:
     updated: YYYY-MM-DD
     bench: ".01"|".02"|etc.      # Which bench worktree executed this task
     started_at: "YYYY-MM-DDTHH:MM:SS"  # When status → in_progress
-    completed_at: "YYYY-MM-DDTHH:MM:SS" # When status → merged
+    completed_at: "YYYY-MM-DDTHH:MM:SS" # UTC when marked merged in final PR (merge commit/SHA is authoritative)
     steps:                       # Checkbox sub-steps for within-ticket provenance
       - "[ ] Uncompleted step"
       - "[x] Completed step"
@@ -104,3 +104,8 @@ that get lost across a long/compacted session.
 - A task moves from `in_progress` to `branch_ready` only when the artifact is
   committed and pushed.
 - `accepted` requires explicit HIL approval - no agent may self-approve.
+- The ticket's **final PR** records `status: merged`, `merged_to: dev`, and
+  `completed_at` in `tasks.yaml` in the same PR. `dev` is PR-only (ADR-0036),
+  so the state lands atomically on merge; a closed/unmerged PR leaves `dev`
+  unchanged. Earlier PRs for a multi-PR ticket leave it `in_progress`/
+  `branch_ready`; do not create a separate bookkeeping PR solely to flip `merged`.

@@ -21,7 +21,7 @@ No preamble. No filler. Present options with tradeoffs; let the HIL choose.
 
 1. `git status` in every open bench - no untracked files may remain
 2. Commit orphaned artifacts to the branch that produced them
-3. Update `tasks.yaml` to reflect end-of-session state
+3. Verify `tasks.yaml` reflects end-of-session state (final ticket PR records `merged`; correct late state via normal PR flow)
 4. Write `.core/work/session-state-<date>.md` for extended work, closing it with the
    required `## Decision Ledger` block (see `.core/work/README.md` Session State Schema)
 5. Append notable changes to `mddocs/management/delivery/releases/UNRELEASED.md`

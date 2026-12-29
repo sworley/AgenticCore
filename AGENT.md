@@ -61,7 +61,7 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
    itself determines the version number at cut time (ADR-0039)
 6. Sweep open out-of-scope reviewer notes (note-severity findings) into backlog tickets or
    consciously accept - do not let out-of-scope reviewer observations leak
-7. Update `tasks.yaml` to reflect end-of-session state
+7. Verify `tasks.yaml` reflects end-of-session state (each ticket's final PR records `merged`/`merged_to`/`completed_at`; correct late state via normal PR flow, not a separate flip PR)
 8. Write an end-of-focus memory note in `.core/work/session-state-<date>.md` (machine-local,
    gitignored - never commit), closing it with the required `## Decision Ledger` block
    (governing ADRs & release state, authority order, decisions + anchors; see

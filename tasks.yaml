@@ -1642,8 +1642,8 @@ tasks:
     title: "Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox)"
     description: |
       Running adopt.sh/export-framework.sh without --target from a working
-      directory (e.g. /home/sworley/files/sandbox) suggested
-      "<cwd>/<basename-of-cwd>" -> /home/sworley/files/sandbox/sandbox (a
+      directory (e.g. /home/<user>/files/sandbox) suggested
+      "<cwd>/<basename-of-cwd>" -> /home/<user>/files/sandbox (a
       duplicate basename) instead of a new project directory under the working
       directory. Fix both prompt_for_target implementations to suggest
       <workdir>/my-project where <workdir> is the current directory, or the

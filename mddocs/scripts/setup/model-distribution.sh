@@ -6,12 +6,17 @@
 # target your provider/plan and re-tune it as models evolve.
 #
 # USAGE
-#   model-distribution.sh --review                        # report current vs profile
-#   model-distribution.sh --apply [--dry-run]             # write model: into .opencode/agents/*.md
-#   model-distribution.sh --detect [provider]             # list available models (models.dev)
+#   model-distribution.sh --review [--profile <name>]      # report current vs profile
+#   model-distribution.sh --apply [--dry-run]              # write model: into .opencode/agents/*.md
+#   model-distribution.sh --detect [provider]              # list available models (models.dev)
 #   model-distribution.sh -h | --help
 #
 # NOTES
+#   - --profile is a review-only selector for the resolved-profile printout.
+#     --apply ignores --profile and distributes model IDs from
+#     .agents/model-profile.yaml.
+#   - profiles.yaml describes harness behavior axes; it is not a model selector
+#     and is not consumed by OpenCode/Codex model selection.
 #   - Safe by default: a placeholder model (provider/*, *default*, *placeholder*)
 #     is treated as "not set" and the agent's `model:` is removed, so it falls
 #     back to the session's configured default model (no cold start).
@@ -21,7 +26,7 @@ set -eu
 
 MODE=""
 PROVIDER="openai"
-MODEL_PROFILE="openai-medium"   # declarative profile name (profiles.yaml); distinct from $PROFILE (path)
+MODEL_PROFILE="openai-medium"   # declarative profile name for --review only; not a model selector; distinct from $PROFILE (path)
 DRY_RUN=0
 
 usage() {
@@ -29,16 +34,18 @@ usage() {
 Usage: model-distribution.sh [--review|--apply|--detect [provider]] [--profile <name>] [--dry-run]
 
 Tailor/review the per-agent LLM model distribution from .agents/model-profile.yaml,
-and (in --review) print the resolved declarative model profile (profiles.yaml).
+and (in --review) print the resolved declarative model profile (profiles.yaml -
+behavior axes, not a model selector).
 
   --review                  Show current per-agent models vs the profile; flag
                             placeholders and drift; print the resolved profile.
-  --apply [--dry-run]       Write model: into each .opencode/agents/*.md from the
-                            profile. Placeholders are stripped (fallback to the
-                            session default model).
+  --apply [--dry-run]       Write model: into each .opencode/agents/*.md from
+                            .agents/model-profile.yaml. Placeholders are stripped
+                            (fallback to the session default model).
   --detect [provider]       Fetch models.dev and list models for a provider
                             (default: openai), to guide real model IDs.
-  --profile <name>          Declarative model profile to review (default: openai-medium).
+  --profile <name>          Declarative model profile to review (default: openai-medium);
+                            --review only - --apply ignores it. Not a model selector.
   -h, --help                Show this help and exit.
 
 Run `bash .agents/sync-agents.sh` before --apply so the agent files exist.

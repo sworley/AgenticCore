@@ -1564,3 +1564,38 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T17:54:55"
     completed_at: "2026-12-29T17:57:03"
+
+  - id: AC-0040
+    title: "Align profile/model documentation with current behavior (contract tightening)"
+    description: |
+      Tighten profile/model contract documentation to match actual behavior without
+      adding a model selector, skill, adoption flags, or runtime behavior changes.
+      Profiles are declarative behavior axes for the harness runtime adapter layer,
+      not a model selector; OpenCode/Codex do not read profiles.yaml or consume
+      AGENTICCORE_PROFILE to choose models/providers. Remaining overclaiming docs
+      identified: profiles.yaml header/comments (including start-opencode.sh
+      --profile), runtime/README.md profile section and resolver wording,
+      runtime/profile.py docstring, model-distribution.sh help/comments (--profile
+      is --review-only; --apply ignores it), tool-adapter.sh comment/help and
+      generated start-script comments, tracked start-opencode.sh/start-codex.sh
+      comments, getting-started.md profile bullet, and adopt.sh internal profile
+      comment. Editorial/alignment only; no behavior or schema change.
+    acceptance_criteria:
+      - "profiles.yaml comments describe behavior axes only, list actual consumers, state it is not a model selector, and no longer claim start-opencode.sh --profile or per-agent profile wiring exists"
+      - "runtime/README.md + runtime/profile.py docstrings accurately describe resolver consumers and that OpenCode/Codex do not consume profiles.yaml behavior axes"
+      - "model-distribution.sh help/comments state --profile is --review-only and --apply ignores it; tool-adapter.sh + generated start-opencode.sh/start-codex.sh comments state AGENTICCORE_PROFILE is recorded metadata not consumed by OpenCode/Codex for model/provider selection"
+      - "getting-started.md and adopt.sh comments align; no adoption flags, no new skill/service, no model-selector feature, no behavior/schema change; existing model-profile tests pass; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0038]
+    priority: P2
+    size: XS
+    labels: [docs, alignment, governance, profiles]
+    agent: baseline-steward
+    status: merged
+    branch: "docs/AC-0040-profile-contract-tightening"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T18:29:08"
+    completed_at: "2026-12-29T18:31:10"

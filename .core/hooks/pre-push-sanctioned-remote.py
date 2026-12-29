@@ -69,7 +69,7 @@ def normalize(url):
     # Prefer host:path regardless of scheme/user.
     host = None
     path = None
-    # scp-like: user@host:path (e.g. git@github.com:sworley/AgenticCore.git)
+    # scp-like: user@host:path (e.g. git@github.com:example/AgenticCore.git)
     m = re.match(r"^[^@/]+@([^:/]+):(.+)$", url)
     if m:
         host, path = m.group(1), m.group(2)

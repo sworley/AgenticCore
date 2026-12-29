@@ -50,7 +50,11 @@ existing `SUMMARY.md`. Run from the repository root:
 `python3 mddocs/scripts/generate-summary.py --check`.
 
 **migrate-projects.py** - carries a prior harness's project documentation into this
-harness's `projects/` plane (ADR-0029 Q5) and rewires the nav. `--source` accepts a
+harness's `projects/` plane (ADR-0029 Q5) and rewires the nav. The harness entry
+point is the [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+skill (agent activity); this script is its deterministic mechanics. The
+destination is implicit (the harness containing the script; no `--destination`
+flag) - run the copy in the target harness from its repo root. `--source` accepts a
 harness root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory;
 the source is read-only. The adopt flow preflights full coverage (tracked/local-only,
 excluded/nested-repo/symlink, uncovered paths), safely repairs context `index.md`
@@ -66,5 +70,5 @@ additive recovery flow for an already-populated adopter release: it copies missi
 per file into an existing context and records a per-path disposition contract (`verified
 copy` | `already present` | `explicitly excluded` | `pending inspection` | `HIL decision
 required`), escalating genuine policy boundaries to the HIL (ADR-0043 D5). Run from the
-repository root: `python3 mddocs/scripts/migrate-projects.py --source <dir> --yes`, or
+target harness repository root: `python3 mddocs/scripts/migrate-projects.py --source <dir> --yes`, or
 `python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover --yes`.

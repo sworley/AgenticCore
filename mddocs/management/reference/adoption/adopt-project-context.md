@@ -23,25 +23,30 @@ docs-engineer (executes), docs-reviewer (gate).
 
 ---
 
-> **Automated batch migration.** This runbook is the single-context, HIL-directed
-> operation. If you're carrying in **multiple** existing contexts at a fresh
-> adoption, use
-> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
+> **Batch migration (agent activity).** This runbook is the single-context,
+> HIL-directed operation. To carry **multiple** existing contexts, or any
+> context from a prior harness into a fresh or already-adopted harness, the HIL
+> asks the lead-engineer to run the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
-> skill, which do the deterministic coverage preflight + copy + minimal
-> frontmatter repair + registry/nav merge (including project sub-pages) for you
-> (still HIL-gated on the boundary classification in Step 0). `--source` accepts
-> a prior harness root with `mddocs/projects/` or `projects/`, or a direct
-> `projects/` directory; the source is read-only and blocking preflight findings
-> leave the target unchanged. Use `--report <path>` for the preflight report.
+> skill (still HIL-gated on the boundary classification in Step 0). The skill
+> owns the judgment half and invokes
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) for
+> the deterministic coverage preflight + copy + minimal frontmatter repair +
+> registry/nav merge (including project sub-pages). The HIL does not run the
+> script by hand. `--source` accepts a prior harness root with
+> `mddocs/projects/` or `projects/`, or a direct `projects/` directory; the
+> source is read-only, and the destination is implicit (the harness containing
+> the script; no `--destination` flag). Blocking preflight findings leave the
+> target unchanged. Use `--report <path>` for the preflight report.
 
 > **Additive recovery into an already-populated release.** A second migration
 > cannot add **missing files** inside an existing context with the fresh-adoption
-> flow (it leaves an existing directory intact). Use the `recover` mode of
-> `migrate-projects.py` for that. It copies missing files per file, pins
-> source/target revisions, and records a per-path **disposition** (`verified copy`
-> | `already present` | `explicitly excluded` | `pending inspection` | `HIL
-> decision required`). Per ADR-0043 D5, a guardrail is never the basis for
+> flow (it leaves an existing directory intact). Use the skill's `recover` mode
+> (`migrate-projects.py --mode recover`) for that. It copies missing files per
+> file, pins source/target revisions, and records a per-path **disposition**
+> (`verified copy` | `already present` | `explicitly excluded` | `pending
+> inspection` | `HIL decision required`). Per ADR-0043 D5, a guardrail is never
+> the basis for
 > removing a legitimate artifact: held items escalate to the HIL with a proposed
 > resolution, and independent approved items proceed. Group items only when the
 > same evidence supports the same decision, and reserve **complete recovery** for

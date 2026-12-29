@@ -135,6 +135,9 @@ Examples:
   adopt.sh --target ~/dev/my-project --slug ACME --tool opencode --profile openai-reasoning
   adopt.sh --target ~/dev/my-project --tool opencode --regen       # refresh agents/models in place
   # --target is the base name; .01 is appended -> <name>.01
+  # Carrying existing project contexts from a prior harness? After adoption,
+  # ask your agent to run the ac-project-context-migration skill in the new
+  # harness (see mddocs/scripts/migrate-projects.md). No adopt.sh flag is needed.
 
 This script orchestrates existing tooling only:
   export-framework.sh    - the export/adoption logic (ADR-0015 D-7)
@@ -182,13 +185,20 @@ done
 # adopter sees a concrete, contextual example rather than an abstract template.
 # ---------------------------------------------------------------------------
 prompt_for_target() {
-  # Derive a suggested path: <cwd>/<basename-of-cwd> as a minimal anchor (the
-  # .01 management-layer suffix is appended later by normalize_target_plane).
-  # In the common "I cloned into ./AgenticCore" pattern, the cwd is the
-  # parent of the clone - this gives "~/dev/my-project" as a suggestion.
-  # Adopters running from inside the clone will see the clone dir's parent.
+  # Suggest a concrete child path under the adopter's working directory:
+  #   <workdir>/my-project
+  # where <workdir> is the current directory, or the clone's parent when run
+  # from inside the framework clone (so the project is never created inside
+  # the framework tree). The .01 management-layer suffix is appended later by
+  # normalize_target_plane.
+  local _workdir _cwd
+  _cwd="$(pwd -P)"
+  case "$_cwd" in
+    "$FRAMEWORK_ROOT"|"$FRAMEWORK_ROOT"/*) _workdir="$(dirname "$FRAMEWORK_ROOT")" ;;
+    *) _workdir="$_cwd" ;;
+  esac
   local _suggested
-  _suggested="$(pwd)/$(basename "$(pwd)")"
+  _suggested="$_workdir/my-project"
 
   printf '\n' >&2
   printf 'No --target supplied. Where should the adopter project directory be created?\n' >&2
@@ -487,8 +497,13 @@ EXPORT_ARGS+=(--yes)
 log "==> Step 4: running export-framework.sh"
 log "    ${EXPORT_SCRIPT} ${EXPORT_ARGS[*]}"
 
+# export-framework.sh prints a cold-start "You are here" next-step block at
+# the end of its own run. adopt.sh continues with Steps 5-8 (potentially
+# several pages of Python install output) and prints its own final next-step
+# block, so suppress the intermediate copy to keep the actionable output at
+# the bottom of the screen.
 export_exit=0
-"$EXPORT_SCRIPT" "${EXPORT_ARGS[@]}" || export_exit=$?
+EXPORT_FRAMEWORK_SKIP_COLD_START=1 "$EXPORT_SCRIPT" "${EXPORT_ARGS[@]}" || export_exit=$?
 
 if [ "$export_exit" -ne 0 ]; then
   err "export-framework.sh exited with code $export_exit - aborting adopt.sh."
@@ -526,10 +541,16 @@ validation_failed=0
 
 target_python_env="$TARGET/mddocs/scripts/setup/python-env.sh"
 if [ -x "$target_python_env" ]; then
-  log "    running: $target_python_env (create + install + validate)"
-  if ! ( cd "$TARGET" && "$target_python_env" ); then
-    warn "python-env.sh reported failures in $TARGET (venv/deps)"
+  log "    creating .venv, installing pinned requirements, validating imports (output captured; this may take a minute)"
+  python_env_log="$TARGET/.tmp/adopt-python-env.log"
+  mkdir -p "$TARGET/.tmp"
+  if ! ( cd "$TARGET" && "$target_python_env" ) >"$python_env_log" 2>&1; then
+    warn "python-env.sh reported failures in $TARGET (venv/deps); full log: $python_env_log"
+    tail -n 20 "$python_env_log" >&2 || true
     validation_failed=1
+  else
+    rm -f "$python_env_log"
+    log "    Python environment ready (.venv + requirements validated)"
   fi
 else
   warn "python-env.sh not found or not executable at: $target_python_env - skipping"
@@ -570,7 +591,11 @@ elif [ ! -x "$tc_script" ]; then
   validation_failed=1
 else
   log "    running: $tc_script --check"
-  tc_output="$(cd "$TARGET" && "$tc_script" --check 2>&1)"; tc_exit=$?
+  # Capture the check output without letting `set -e` abort on a non-zero
+  # toolchain check: the script must continue to the install/skip decision and
+  # downstream steps/final next-step block.
+  tc_exit=0
+  tc_output="$(cd "$TARGET" && "$tc_script" --check 2>&1)" || tc_exit=$?
   printf '%s\n' "$tc_output"
   if [ "$tc_exit" -eq 0 ]; then
     log "    toolchain OK"
@@ -665,51 +690,55 @@ if [ "$REGEN" -eq 1 ]; then
 fi
 
 log ""
-log "You are here - adopter management plane ready"
+log "Adoption complete - adopter management plane ready"
+log "  Target:  $TARGET  (.01 management plane)"
+adopt_release="$(grep '^release:' "$TARGET/framework-version.txt" 2>/dev/null | cut -d' ' -f2- || true)"
+if [ -n "${adopt_release:-}" ]; then
+  log "  Release: $adopt_release"
+fi
 log ""
-log "adopt.sh finished Steps 3-8 (create, export, python env, toolchain, validate, tool adapter)."
-log "Target: $TARGET"
 if [ "$validation_failed" -eq 1 ]; then
-  log ""
   warn "One or more post-export steps above reported a failure - review before proceeding."
+  log ""
 fi
-log ""
-if [ "$TOOL" = "none" ]; then
-  log "Next step (manual):"
-  log "  cd $TARGET"
-  log "  [open your agent runtime of choice]"
-  log "  Say: \"Lead-engineer, session open\""
-  log ""
-  log "The harness is tool-agnostic. To generate a runtime adapter:"
-  log "  ./mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>"
-  log "See mddocs/management/tooling/tooling-contract.md."
-elif [ "$TOOL" = "opencode" ]; then
-  log "Next step:"
-  log "  cd $TARGET"
-  log "  ./start-opencode.sh     # (or: opencode)"
-  log "  Say: \"Lead-engineer, session open\""
-  log ""
-  log "The opencode adapter was generated: local opencode.json + start script."
-else
-  log "Next step:"
-  log "  cd $TARGET"
-  log "  ./start-codex.sh        # (or: codex)"
-  log "  Say: \"Lead-engineer, session open\""
-  log ""
-  log "The codex adapter was generated (.codex/ reference + start script)."
-fi
-log ""
 log "Model profile (--profile $PROFILE): recorded as AGENTICCORE_PROFILE in the generated"
 log "start script and passed to tool-adapter/model-distribution. The declarative profile"
 log "axes live in profiles.yaml; this does not select the OpenCode/Codex model or"
 log "provider - configure the runtime model separately (opencode.json,"
 log "opencode.json.local, global opencode config, or opencode run -m)."
 log ""
-log "Later, to refresh agents/models without a full re-adopt (e.g. newer models):"
+log "Benches: .00 (HIL) / .01 (lead-engineer) / .02+ (worker). Read more:"
+log "  mddocs/management/reference/adoption/bootstrap-new-project.md"
+log ""
+log "Later, to refresh agents/models without a full re-adopt:"
 log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --profile $PROFILE --regen"
+log ""
+if [ "$TOOL" = "none" ]; then
+  log "No runtime adapter was generated. To generate one:"
+  log "  ./mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>"
+  log "See mddocs/management/tooling/tooling-contract.md."
+elif [ "$TOOL" = "opencode" ]; then
+  log "The opencode adapter was generated: local opencode.json + start script."
+else
+  log "The codex adapter was generated (.codex/ reference + start script)."
+fi
 log ""
 log "Persona: as an adopter you operate as lead-engineer for your own project -"
 log "distinct from framework development (baseline-steward)."
+log ""
+log "Carrying existing project contexts from a prior harness?"
+log "  Ask your agent to run the ac-project-context-migration skill (see mddocs/scripts/migrate-projects.md)."
+log ""
+log "Next step:"
+log "  cd $TARGET"
+if [ "$TOOL" = "none" ]; then
+  log "  [open your agent runtime of choice]"
+elif [ "$TOOL" = "opencode" ]; then
+  log "  ./start-opencode.sh     # (or: opencode)"
+else
+  log "  ./start-codex.sh        # (or: codex)"
+fi
+log "  Say: \"Lead-engineer, session open\""
 
 if [ "$validation_failed" -eq 1 ]; then
   exit 8

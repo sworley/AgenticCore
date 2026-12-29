@@ -86,17 +86,28 @@ If the target directory exists, is non-empty, and is **not** a git repository, f
 detection is ambiguous and the script stops rather than guessing - pass `--flow`
 explicitly.
 
-> **Carrying existing project contexts?** Add `--migrate-projects <dir>` (Flow A
-> only) to bring a prior harness's `projects/<context>/` into the adopter's
-> `projects/` plane and rewire the nav. `<dir>` may be the prior harness root
-> containing `mddocs/projects/` (current layout) or `projects/` (legacy), or a
-> direct `projects/` directory. The adopt flow preflights coverage and
-> destination gates (metadata/link/anchor/privacy checks) before writing; a
-> blocking finding leaves the target unchanged. Use `--report <path>` for the
-> coverage/preflight report. See
-> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
+> **Carrying existing project contexts?** Migration is an **agent activity**
+> via the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
-> skill. If you already adopted, run `migrate-projects.py` afterward.
+> skill: the HIL makes the boundary decisions and gives LGTM; the agent runs the
+> mechanics. Two entry points:
+>
+> - **During initial adoption (Flow A):** pass `--migrate-projects <dir>` to
+>   `export-framework.sh` (shown in the command reference below). `<dir>` may be
+>   the prior harness root containing `mddocs/projects/` (current layout) or
+>   `projects/` (legacy), or a direct `projects/` directory. `--target` is the
+>   BASE project name; the `.01` suffix is appended (pass `my-project`, not
+>   `my-project.01`).
+> - **After adoption** (including after `adopt.sh`, which does not take a migrate
+>   flag): ask your agent in the new harness to run the
+>   `ac-project-context-migration` skill against the prior harness. The script's
+>   destination is implicit - the harness containing it (`mddocs/projects/`);
+>   there is no `--destination` flag.
+>
+> Either way the adopt flow preflights coverage and destination gates
+> (metadata/link/anchor/privacy checks) before writing; a blocking finding leaves
+> the target unchanged. Use `--report <path>` for the coverage/preflight report.
+> See [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055).
 
 > **Give the base project name; the `.01` suffix is appended automatically.** `--target`
 > is your *base* project name (e.g. `~/dev/my-project`, or `~/dev/myproject.v0.01`). The

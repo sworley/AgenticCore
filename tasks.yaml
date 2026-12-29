@@ -1413,10 +1413,12 @@ tasks:
     size: S
     labels: [docs, governance, process, taxonomy]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/adr-0046-working-files-contract"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-28"
     updated: "2026-12-28"
     started_at: "2026-12-28T23:44:16"
+    completed_at: "2026-12-28T23:54:34"

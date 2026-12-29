@@ -43,3 +43,10 @@ Formal release notes are seeded at release time.
   the repo), adds a session-close `.tmp` scrub, and adds a PreToolUse guard that
   blocks `git worktree remove` on `locked` benches. ADR-0045 supersedes
   ADR-0001 (forward-only, ADR-0035).
+- `[docs]` Harden the `.core` working-files contract - session-state notes are
+  machine-local/gitignored (ADR-0045 D10 clarification, AC-0031); `UNRELEASED.md`
+  is the single version-agnostic running release-notes draft (AC-0032); stale
+  ADR/taxonomy references and README guidance cleaned (AC-0033); the Decision
+  Ledger requirement is enforced + backfilled (AC-0034); worktree-location
+  guidance matches peer `<project>.<NN>` benches (AC-0035); and the contract is
+  anchored in ADR-0046 Session State and Working-Files Contract D1-D5 (AC-0036).

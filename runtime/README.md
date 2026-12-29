@@ -16,7 +16,8 @@ harness is decoupled from any vendor's assumptions.
 ## Modules
 
 - `profile.py` — load/validate `profiles.yaml`; `resolve_profile()` with
-  precedence session flag → per-agent `profile:` → `default_profile` → fallback.
+  precedence explicit session flag → per-agent `profile:` → `default_profile` →
+  fallback (resolver only; not wired to OpenCode/Codex model selection).
 - `prompt_ir.py` — `PromptIR` dataclass + JSON-Schema validation.
 - `prompt_renderer.py` — `render_prompt(ir, profile)` → markdown or XML, declarative
   or procedural. `render_schema_tools()` enforces `strict_json` (additionalProperties:
@@ -31,9 +32,20 @@ harness is decoupled from any vendor's assumptions.
 ## Profiles
 
 Shipped defaults: `openai-fast`, `openai-medium` (default), `openai-reasoning`,
-`bedrock-claude` (legacy compat). Switch at adoption (`adopt.sh --profile <name>`),
-per-agent (`profile:` in `.agents/_meta.yaml`), per-project (`default_profile` in
-`profiles.yaml`), or per-session (`start-opencode.sh --profile <name>`).
+`bedrock-claude` (legacy compat). These are declarative **behavior axes** for the
+harness runtime adapter layer, not a model selector.
+
+Current consumers: `runtime/profile.py` (resolver/tests) and
+`model-distribution.sh --review` (prints the resolved profile). OpenCode and Codex
+do not read `profiles.yaml` or its wire/markup/reasoning/history axes. The generated
+`start-opencode.sh` / `start-codex.sh` scripts record `AGENTICCORE_PROFILE` (from
+`adopt.sh --profile <name>` or the adapter default) but do not parse `--profile` or
+change the runtime model/provider; configure models in the runtime's own config
+(e.g. `opencode.json` / `opencode.json.local` / global OpenCode config, or Codex
+config). Per-agent `profile:` in `.agents/_meta.yaml` is a resolver input but is
+not currently emitted by `sync-agents.sh` into OpenCode/Codex adapters.
+`default_profile` in `profiles.yaml` is used by `runtime/profile.py` resolution
+only.
 
 ## Tests
 

@@ -19,10 +19,13 @@
 # ARGUMENTS
 #   --tool <none|opencode|codex>   Which adapter to generate/configure.
 #                                  Default: none (BYO).
-#   --profile <name>               Declarative model profile (profiles.yaml).
-#                                  Default: openai-medium. Recorded into the
-#                                  generated start script as AGENTICCORE_PROFILE
-#                                  so a profile-aware launcher can honor it.
+#   --profile <name>               Declarative behavior profile name
+#                                  (profiles.yaml). Default: openai-medium.
+#                                  Recorded into the generated start script as
+#                                  AGENTICCORE_PROFILE for profile-aware tooling;
+#                                  OpenCode/Codex do not consume it to select a
+#                                  model/provider (configure those in the runtime
+#                                  config).
 #   --dry-run                      Report what would happen; write nothing.
 #   -h, --help                     Show this help and exit.
 #
@@ -45,7 +48,8 @@ Run from the project root. The harness itself is tool-agnostic; this only emits
 an optional adapter for a chosen runtime.
 
   --tool <none|opencode|codex>   Adapter to generate (default: none = bring your own)
-  --profile <name>               Declarative model profile (default: openai-medium)
+  --profile <name>               Declarative behavior profile (default: openai-medium;
+                                  recorded as AGENTICCORE_PROFILE; not a model selector)
   --dry-run                      Report what would happen; write nothing
   -h, --help                     Show this help and exit
 
@@ -171,8 +175,10 @@ case "$TOOL" in
 # cd'ing here isolates the directory so opencode picks up ./opencode.json;
 # your global ~/.config/opencode still applies (deep-merged).
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml) so a
-# profile-aware launcher can honor it. Override at runtime with:
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. OpenCode does not consume it (or profiles.yaml behavior
+# axes) to select a model/provider - configure the runtime model in opencode.json,
+# opencode.json.local, or global OpenCode config. Override the recorded value with:
 #   AGENTICCORE_PROFILE=<name> ./start-opencode.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
@@ -273,8 +279,10 @@ EOF
 # cd'ing here isolates the directory so codex picks up the local config;
 # your global codex config still applies.
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml).
-# Override at runtime with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. Codex does not consume it (or profiles.yaml behavior axes)
+# to select a model/provider - configure the Codex model/provider in Codex config.
+# Override the recorded value with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

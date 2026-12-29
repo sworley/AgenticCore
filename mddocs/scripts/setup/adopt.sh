@@ -391,12 +391,13 @@ case "$TOOL" in
   *) err "--tool must be one of: none opencode codex"; exit 1 ;;
 esac
 
-# --profile selects the declarative model profile (profiles.yaml). The value is
-# passed through to tool-adapter.sh / model-distribution.sh, so it must be a safe
-# token: reject anything that could inject into or break a generated script.
-# An unknown-but-safe name is still tolerated (resolvers fall back to
-# profiles.yaml default_profile / openai-medium) so a newer profile name never
-# hard-fails an older harness.
+# --profile selects the declarative model behavior profile name (profiles.yaml).
+# The value is passed through to tool-adapter.sh / model-distribution.sh and
+# recorded as AGENTICCORE_PROFILE; it does not select the OpenCode/Codex model or
+# provider (configure those in the runtime's own config). It must be a safe token
+# because it is interpolated into a generated script. An unknown-but-safe name is
+# still tolerated (resolvers fall back to profiles.yaml default_profile /
+# openai-medium) so a newer profile name never hard-fails an older harness.
 case "$PROFILE" in
   ''|*[!A-Za-z0-9_-]*)
     err "--profile '$PROFILE' is invalid - allowed characters: A-Z a-z 0-9 _ -"

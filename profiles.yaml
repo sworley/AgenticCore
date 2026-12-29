@@ -1,23 +1,31 @@
-# profiles.yaml - Declarative model profiles for AgenticCore.
+# profiles.yaml - Declarative model behavior profiles for AgenticCore.
 #
-# This is the single source of truth for MODEL-FAMILY BEHAVIOR. It parameterizes
-# how each agent talks to a provider (wire protocol, markup, scaffolding,
-# schema strictness, reasoning control, history policy) WITHOUT hardcoding model
-# names in core logic. Model IDs are slotted per environment (see `model`).
+# This is the single source of truth for MODEL-FAMILY BEHAVIOR AXES: wire
+# protocol, markup, scaffolding, schema strictness, reasoning control, history
+# policy. It is NOT a model selector: concrete provider/model IDs belong to the
+# runtime configuration (e.g. opencode.json / global OpenCode config, Codex
+# config) or the legacy .agents/model-profile.yaml distribution path.
 #
-# Profile resolution precedence (highest wins):
-#   1. per-session flag (e.g. start-opencode.sh --profile <name>)
-#   2. per-agent `profile:` override in .agents/_meta.yaml (opencode block)
+# Current consumers: runtime/profile.py (resolver/tests) and
+# model-distribution.sh --review (prints the resolved profile). OpenCode/Codex
+# do not read profiles.yaml; adopt.sh --profile records AGENTICCORE_PROFILE in
+# the generated start script and passes the name to helper scripts only - it
+# does not change the runtime model/provider or wire behavior.
+#
+# Profile resolution precedence implemented by runtime/profile.py (highest wins):
+#   1. explicit profile name passed to the resolver (e.g. --profile on
+#      model-distribution.sh --review)
+#   2. per-agent `profile:` override in .agents/_meta.yaml (resolver input;
+#      not currently emitted by sync-agents.sh into OpenCode/Codex adapters)
 #   3. `default_profile` here
 #   4. built-in fallback (openai-medium)
 #
-# Switch at adoption:  adopt.sh --tool opencode --profile <name>
-# Switch manually:     edit `default_profile`, or set a per-agent `profile:`.
-#
 # Legalese / compat: the legacy .agents/model-profile.yaml (strong/mid/cheap
-# tiers + provider/model-opus-4-8 placeholders) is still honored by
+# tiers + placeholder model IDs) is still honored by
 # model-distribution.sh --apply/--review/--detect. Those vendor-named tokens map
 # onto the tier tokens below (strong->reasoning, mid->general, cheap->mechanical).
+# Model IDs are not configured here; shipped profiles do not set the optional
+# `model` field and no current runtime path consumes it.
 
 schema_version: 1
 default_profile: openai-medium
@@ -44,10 +52,10 @@ role_tiers:
 
 profiles:
   # --- OpenAI family -------------------------------------------------------
-  # openai-fast: Chat Completions, cheapest effort. Broadest compat (works on an
-  # OpenAI-compatible gateway such as opencode + DeepSeek via <base>/v1).
+  # openai-fast: Chat Completions behavior profile, cheapest effort. Broadest
+  # compatibility for Chat Completions-style harness adapters.
   openai-fast:
-    description: "OpenAI Chat Completions, low effort. Safe default for OpenAI-compatible gateways."
+    description: "OpenAI Chat Completions behavior profile, low effort. Safe default for Chat Completions-compatible harness adapters."
     wire_protocol: openai_chat
     markup_renderer: markdown
     scaffolding_style: declarative
@@ -58,9 +66,9 @@ profiles:
       escalation_on_verification_failure: true
     history_policy: preserve_opaque_items
 
-  # openai-medium: SHIPPED DEFAULT. Chat Completions, medium effort.
+  # openai-medium: SHIPPED DEFAULT behavior profile. Chat Completions, medium effort.
   openai-medium:
-    description: "OpenAI Chat Completions, medium effort. Shipped default; works on OpenAI-compatible gateways and codex/ChatGPT Chat Completions."
+    description: "OpenAI Chat Completions behavior profile, medium effort. Shipped default for the harness runtime adapter layer."
     wire_protocol: openai_chat
     markup_renderer: markdown
     scaffolding_style: declarative
@@ -71,11 +79,11 @@ profiles:
       escalation_on_verification_failure: true
     history_policy: preserve_opaque_items
 
-  # openai-reasoning: Responses API. Typed reasoning/function_call/
-  # function_call_output items + strict:true schemas. For work sessions (codex +
-  # ChatGPT) where preserving opaque reasoning across tool turns is required.
+  # openai-reasoning: Responses API behavior profile. Typed
+  # reasoning/function_call/function_call_output items + strict:true schemas.
+  # Harness runtime-adapter semantics only; Codex/OpenCode do not consume it.
   openai-reasoning:
-    description: "OpenAI Responses API, high effort. Typed reasoning items and strict:true schemas. Preserves opaque reasoning across tool turns."
+    description: "OpenAI Responses API behavior profile, high effort. Typed reasoning items and strict:true schemas. Preserves opaque reasoning across tool turns in the harness runtime adapter layer."
     wire_protocol: openai_responses
     markup_renderer: markdown
     scaffolding_style: declarative
@@ -88,7 +96,7 @@ profiles:
 
   # --- Anthropic / Bedrock family (legacy compat) --------------------------
   bedrock-claude:
-    description: "Bedrock Converse / Anthropic Messages, XML markup, procedural scaffolding. Legacy compat for existing Claude configs; behavior-preserving."
+    description: "Bedrock Converse / Anthropic Messages behavior profile, XML markup, procedural scaffolding. Legacy compat for existing Claude configs; behavior-preserving."
     wire_protocol: bedrock_converse
     markup_renderer: xml
     scaffolding_style: procedural

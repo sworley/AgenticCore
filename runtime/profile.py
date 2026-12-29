@@ -6,10 +6,16 @@ model name; it maps a resolved profile name to behavior axes
 reasoning_control, history_policy).
 
 Resolution precedence (highest wins):
-    1. per-session flag (e.g. start-opencode.sh --profile <name>)
-    2. per-agent `profile:` override in .agents/_meta.yaml (opencode block)
+    1. explicit session_flag passed by a caller (e.g. tests or
+       model-distribution.sh --review --profile)
+    2. per-agent `profile:` override supplied by a caller (resolver input; not
+       currently emitted by sync-agents.sh into OpenCode/Codex adapters)
     3. ``default_profile`` in profiles.yaml
     4. built-in fallback (openai-medium)
+
+This module resolves behavior axes for the harness runtime adapter layer; it
+does not select a model/provider and is not consumed by the OpenCode/Codex agent
+loops.
 """
 
 from __future__ import annotations

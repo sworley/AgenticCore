@@ -3,8 +3,10 @@
 # cd'ing here isolates the directory so codex picks up the local config;
 # your global codex config still applies.
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml).
-# Override at runtime with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. Codex does not consume it (or profiles.yaml behavior axes)
+# to select a model/provider - configure the Codex model/provider in Codex config.
+# Override the recorded value with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-openai-medium}"
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

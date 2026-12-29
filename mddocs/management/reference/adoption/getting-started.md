@@ -56,9 +56,15 @@ running the agent team:
   placeholder IDs with your own provider/models to match the ADR-0021 tiering, as
   documented in the [Agent Roster](../../../management/agentic/roster/agent-roster.md).
 - **Model profile** - `profiles.yaml` ships `openai-fast`, `openai-medium` (default),
-  `openai-reasoning`, and `bedrock-claude`. Pick one at adoption
-  (`adopt.sh --profile <name>`) or later via `profiles.yaml` `default_profile` / a
-  per-agent `profile:`.
+  `openai-reasoning`, and `bedrock-claude`. These are declarative behavior profiles
+  for the harness runtime adapter layer (wire/markup/scaffolding/schema/reasoning/
+  history axes), **not** a model selector. `adopt.sh --profile <name>` records
+  `AGENTICCORE_PROFILE` and passes the name to helper scripts; it does not select
+  the OpenCode or Codex model/provider - configure the runtime model in its own
+  config (`opencode.json` / global OpenCode config, or Codex config). The profile
+  resolver (`runtime/profile.py`) is used by runtime adapters/tests and
+  `model-distribution.sh --review`; per-agent `profile:` and start-script
+  `--profile` flags are not currently wired into OpenCode/Codex.
 
 List available models with `opencode models [provider]`. The [Agent Roster](../../../management/agentic/roster/agent-roster.md)
 is built from `.agents/_meta.yaml`, the single source of truth for these tiers.

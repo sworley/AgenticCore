@@ -1,110 +1,33 @@
 #!/usr/bin/env bash
-# adopt.sh - Single-command adopter onboarding wrapper (README Quick Start
-# (Adopter) steps 3-7).
+# adopt.sh - Single-command adopter onboarding wrapper.
 #
-# PURPOSE
-#   Wraps the POST-CLONE steps of the README Quick Start (Adopter) into one
-#   command:
-#     Step 3  - confirm the target path, create the target project directory,
-#               and canonicalize to an absolute path (AP-084, AP-085)
-#     Step 4  - run export-framework.sh into that target
-#     Step 5  - provision the project-local Python virtualenv (python-env.sh:
-#               create .venv, install requirements.txt, validate deps) and build
-#               .envrc from .envrc.template so the venv sources on cd
-#     Step 6  - toolchain dependency check (toolchain.sh --check; optional
-#               --install, or skip with an impact note)
-#     Step 7  - validate the exported target (check-env.sh + mdbook build)
-#     Step 8  - agent runtime configuration (OpenCode uses committed opencode.json directly)
+# Orchestrates existing tooling only: export-framework.sh does the
+# export/adoption logic (ADR-0015 D-1, D-5, D-7); this script reimplements none
+# of the D-7 confidentiality controls (dirty-tree guard, remote severance,
+# history scrub, target-identity guard). Every non-zero export-framework.sh
+# exit aborts immediately with no further steps run.
 #
-#   Step 2 (clone the framework) and Step 8 (open an agentic session) remain
-#   manual - see the printed instruction at the end of this script for Step 8.
+# Stages (matching the script's log output):
+#   Step 3  create the target directory (base name + .01 management-layer suffix)
+#   Step 4  run export-framework.sh into the target
+#   Step 5  provision the project-local Python env and build .envrc (python-env.sh)
+#   Step 6  toolchain dependency check (toolchain.sh --check; optional install/skip)
+#   Step 7  validate the exported target (check-env.sh + mdbook build)
+#   Step 8  configure the tool adapter (tool-adapter.sh --tool/--profile)
+#           (--regen also re-applies agents/models in place)
+# Steps 1-2 (clone/setup) and opening an agentic session remain manual.
 #
-#   This script ORCHESTRATES existing tooling only. It calls
-#   export-framework.sh for the export/adoption logic (ADR-0015 D-1, D-5,
-#   D-7) and does not reimplement any part of it - in particular, no D-7
-#   confidentiality control (dirty-tree guard, remote severance, history
-#   scrub, target-identity guard) is duplicated or altered here. Every
-#   export-framework.sh exit code is surfaced faithfully; a non-zero export
-#   exit aborts this script immediately with no further steps run.
+# Run `adopt.sh --help` for the authoritative argument reference, defaults,
+# and examples. usage() below is the single source of truth; do not duplicate
+# the parameter list in this header.
 #
-# USAGE
-#   adopt.sh --target <dir> --slug <SLUG> [--flow empty|rehome] [--tool none|opencode|codex]
-#            [--profile openai-fast|openai-medium|openai-reasoning|bedrock-claude]
-#            [--regen] [--dry-run] [--force]  [-y|--yes]
-#
-# ARGUMENTS
-#   --target <dir>          Target directory for the adopter repo.
-#                            If omitted and stdin is a TTY, prompted
-#                            interactively with a suggested path derived from
-#                            the AP-074 convention. Required in non-interactive
-#                            mode (exit 1 if absent and stdin is not a TTY).
-#                            ALWAYS echoed back and confirmed (y/N) before
-#                            mkdir -p, unless -y/--yes is passed.
-#   --slug <SLUG>            Adopter project slug - non-empty uppercase ASCII
-#                            (required in non-interactive mode; prompted if
-#                            omitted and stdin is a TTY, same behavior as
-#                            export-framework.sh - this script does not
-#                            re-validate or re-prompt, it delegates entirely).
-#   --flow empty|rehome     Pass-through to export-framework.sh (explicit
-#                            flow selection; usually left to auto-detect).
-#   --tool none|opencode|codex
-#                            Agent-runtime adapter to generate (default: none).
-#                            The harness core is tool-agnostic; adapters are
-#                            produced on demand by tool-adapter.sh. none = bring
-#                            your own tool (no prescription).
-#   --dry-run                Pass-through to export-framework.sh AND skips
-#                            every mutating step in this script (mkdir,
-#                            validation, agent configuration gen). Zero side
-#                            effects end to end. Reports what would happen.
-#   --force                  Pass-through to export-framework.sh. Scoped by
-#                            export-framework.sh itself to the Flow B
-#                            dirty-tree guard ONLY - this script adds no
-#                            force of its own to anything.
-#      Skip Step 7 (agent settings generation).
-#                            Use this if you plan to use OpenCode only -
-#                            OpenCode needs no generation step.
-#   -y, --yes                Skip the explicit confirmation prompt before
-#                            mkdir -p (non-interactive / scripted adoption).
-#                            Does NOT skip the slug prompt - export-framework.sh
-#                            is the authority on that.
-#   -h, --help               Show this help and exit.
-#
-# EXIT CODES
-#   0  Success
-#   1  Argument/usage error (this script's own arg parsing)
-#   Any export-framework.sh exit code (2-7) - surfaced verbatim when the
-#     export step fails; see export-framework.sh's own header for the
-#     meaning of each. This script adds no exit codes of its own beyond 0/1.
-#   8  Post-export validation failed (check-env.sh and/or mdbook build) -
-#      the target was already created by a successful export; this code
-#      reports a validation failure, it does not mean the export failed.
-#   9  agent settings generation failed (Step 7)
-#
-# EXAMPLES
-#   # Preview only - zero side effects
-#   adopt.sh --target ~/dev/my-project --slug ACME --dry-run
-#
-#   # Real run, greenfield target
-#   adopt.sh --target ~/dev/my-project --slug ACME
-#
-#   # Real run with a RELATIVE path (AP-084: canonicalized to absolute before use)
-#   adopt.sh --target ./my-project --slug ACME
-#
-#   # Non-interactive adoption (skip confirmation prompt)
-#   adopt.sh --target ~/dev/my-project --slug ACME --yes
-#
-#   # Re-home into an existing repository, skip agent configuration (OpenCode only)
-#   adopt.sh --target ~/dev/existing-repo --slug ACME --flow rehome \
-#     
-#
-#   # The .01 management-layer suffix is always appended (base -> <base>.01):
-#   #   --target ~/dev/my-project        -> ~/dev/my-project.01
-#   #   --target ~/dev/myproject.v0.01   -> ~/dev/myproject.v0.01.01
+# Exit codes: 0 success; 1 usage/argument or local precondition error; 2-7
+# export-framework.sh exit codes surfaced verbatim; 8 post-export validation
+# failed (the target was already created); tool-adapter/model-distribution
+# failures after export are warnings (no dedicated exit code).
 #
 # See also:
-#   mddocs/scripts/export-framework.sh                       (does the export)
-#   mddocs/scripts/check-env.sh                               (Step 6)
-# #   mddocs/management/reference/adoption/bootstrap-new-project.md     (full procedure)
+#   mddocs/management/reference/adoption/bootstrap-new-project.md (full procedure)
 #   mddocs/adr/adr-0015-framework-distribution-adoption-model.md (D-7)
 
 set -euo pipefail
@@ -150,12 +73,15 @@ REGEN=0       # 1 when --regen: regenerate agents/models (skip export on existin
 
 usage() {
   cat >&2 << 'EOF'
-Usage: adopt.sh [--target <dir>] --slug <SLUG> [--flow empty|rehome] [--tool none|opencode|codex]
-                [--regen] [--dry-run] [--force]  [-y|--yes]
+Usage: adopt.sh [--target <dir>] [--slug <SLUG>] [--flow empty|rehome]
+                [--tool none|opencode|codex] [--profile <name>]
+                [--regen] [--dry-run] [--force] [-y|--yes]
 
-Single-command adopter onboarding - wraps README Quick Start (Adopter)
-steps 3-7 (create target, run export, validate, generate agent configuration).
-Step 2 (clone) and Step 8 (open an agentic session) remain manual.
+Single-command adopter onboarding wrapper. Runs the post-clone stages:
+create target, export-framework.sh, Python env + .envrc, toolchain check,
+validation (check-env.sh + mdbook build), and tool adapter configuration
+(--tool/--profile); --regen refreshes agents/models in place. Cloning the
+framework and opening an agentic session remain manual.
 
   --target <dir>          Target directory (the adopter's BASE project name).
                           Prompted interactively if omitted and stdin is a
@@ -172,13 +98,15 @@ Step 2 (clone) and Step 8 (open an agentic session) remain manual.
                           Agent-runtime adapter to generate (default: none).
                           The harness core is tool-agnostic; adapters are
                           generated on demand. none = bring your own tool.
-  --profile <name>        Declarative model profile (default: openai-medium).
-                          One of openai-fast | openai-medium | openai-reasoning |
-                          bedrock-claude (see profiles.yaml). Controls wire
-                          protocol, markup, scaffolding, schema strictness,
-                          reasoning control, and history policy. Overridable
-                          later via profiles.yaml `default_profile` or a
-                          per-agent `profile:` in .agents/_meta.yaml.
+  --profile <name>        Declarative model profile name (default: openai-medium).
+                          Built-in names: openai-fast | openai-medium |
+                          openai-reasoning | bedrock-claude (see profiles.yaml).
+                          Recorded as AGENTICCORE_PROFILE in the generated start
+                          script and passed to tool-adapter.sh /
+                          model-distribution.sh. This does not select the
+                          OpenCode/Codex model or provider; configure the runtime
+                          model separately (opencode.json, opencode.json.local,
+                          global opencode config, or opencode run -m).
   --regen                 Force-regenerate the agent adapter and re-apply the
                           model distribution, refreshing the framework's
                           canonical agent source + setup scripts into the
@@ -204,6 +132,7 @@ Examples:
   adopt.sh --target ~/dev/existing-repo --slug ACME --flow rehome
   adopt.sh --target ~/dev/my-project --slug ACME --tool opencode   # generate opencode adapter
   adopt.sh --target ~/dev/my-project --slug ACME --tool codex      # generate codex adapter
+  adopt.sh --target ~/dev/my-project --slug ACME --tool opencode --profile openai-reasoning
   adopt.sh --target ~/dev/my-project --tool opencode --regen       # refresh agents/models in place
   # --target is the base name; .01 is appended -> <name>.01
 
@@ -211,9 +140,11 @@ This script orchestrates existing tooling only:
   export-framework.sh    - the export/adoption logic (ADR-0015 D-7)
   check-env.sh            - environment validation
 
-Every export-framework.sh exit code is surfaced verbatim; a non-zero export
-exit aborts immediately with no further steps run. See
-mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
+Exit codes: 0 success; 1 usage/argument or local precondition error; 2-7
+export-framework.sh exit codes surfaced verbatim; 8 post-export validation
+failed; tool-adapter/model-distribution failures after export are warnings.
+Every non-zero export-framework.sh exit aborts immediately with no further
+steps run. See mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
 EOF
 }
 
@@ -227,7 +158,7 @@ while [ $# -gt 0 ]; do
     --regen)                 REGEN=1; shift ;;
     --dry-run)               DRY_RUN=1; shift ;;
     --force)                 FORCE=1; shift ;;
-      -y|--yes)                YES=1; shift ;;
+    -y|--yes)                YES=1; shift ;;
     -h|--help)               usage; exit 0 ;;
     *) err "unknown argument: $1"; usage; exit 1 ;;
   esac
@@ -560,7 +491,7 @@ export_exit=0
 
 if [ "$export_exit" -ne 0 ]; then
   err "export-framework.sh exited with code $export_exit - aborting adopt.sh."
-  err "No further steps (validation, agent settings generation) will run."
+  err "No further steps (Python env, toolchain check, validation, tool adapter) will run."
   err "See export-framework.sh's own output above for the specific failure."
   exit "$export_exit"
 fi
@@ -700,22 +631,20 @@ else
 fi
 
 if [ "$validation_failed" -eq 1 ]; then
-  err "Step 6 validation reported failure(s) - see warnings above."
+  err "Step 7 validation reported failure(s) - see warnings above."
   err "The target has already been created by export-framework.sh; this failure is"
   err "post-export and does not undo it. Resolve the reported issue(s), then re-run"
   err "check-env.sh / mdbook build directly in $TARGET."
 else
-  log "==> Step 6 complete: validation passed"
+  log "==> Step 7 complete: validation passed"
 fi
 
 # ---------------------------------------------------------------------------
-# Step 7 - generate/configure the agent-runtime adapter (tool-adapter.sh).
+# Step 8 - generate/configure the agent-runtime adapter (tool-adapter.sh).
 #
 # The harness core is TOOL-AGNOSTIC (roles, process, benches, MCP servers).
 # tool-adapter.sh emits an OPTIONAL adapter for a chosen runtime, driven by
 # --tool (default: none = bring your own). It does not prescribe a tool.
-# Step 8 - NOT executed here. Print the exact copy-pasteable instruction,
-# matching export-framework.sh's own cold-start pointer tone.
 # ---------------------------------------------------------------------------
 TOOL_ADAPTER="$TARGET/mddocs/scripts/setup/tool-adapter.sh"
 if [ -x "$TOOL_ADAPTER" ]; then
@@ -769,12 +698,11 @@ else
   log "The codex adapter was generated (.codex/ reference + start script)."
 fi
 log ""
-log "Model profile (--profile $PROFILE). Wire protocol, markup, scaffolding, schema"
-log "strictness, reasoning control, and history policy derive from the resolved profile"
-log "in profiles.yaml. Switch it later in one of three ways:"
-log "  - project default:  edit profiles.yaml -> default_profile: <name>"
-log "  - one agent:        add `profile:` under its opencode block in .agents/_meta.yaml"
-log "  - this session:     ./start-opencode.sh --profile <name>"
+log "Model profile (--profile $PROFILE): recorded as AGENTICCORE_PROFILE in the generated"
+log "start script and passed to tool-adapter/model-distribution. The declarative profile"
+log "axes live in profiles.yaml; this does not select the OpenCode/Codex model or"
+log "provider - configure the runtime model separately (opencode.json,"
+log "opencode.json.local, global opencode config, or opencode run -m)."
 log ""
 log "Later, to refresh agents/models without a full re-adopt (e.g. newer models):"
 log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --profile $PROFILE --regen"

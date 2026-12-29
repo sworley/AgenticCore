@@ -1485,3 +1485,38 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T01:08:13"
     completed_at: "2026-12-29T14:15:12"
+  - id: AC-0038
+    title: "Clean up adopt.sh header/help notes and step labels"
+    description: |
+      The top-of-file notes in mddocs/scripts/setup/adopt.sh had drifted from the
+      actual argument parser and usage() help: missing --profile/--regen docs,
+      orphan option text after --force, a malformed rehome example, an unused
+      exit-code 9, stale Step 7/Step 8 references, and a stale "OpenCode has no
+      generation step" note. Clean the header to a concise purpose/stage/exit-
+      code block that points to usage()/--help as the single source of truth for
+      parameters and examples; update usage() to include --profile in the synopsis,
+      describe the actual profile effect accurately (recorded as AGENTICCORE_PROFILE
+      and passed to tool-adapter/model-distribution; it does not select the
+      OpenCode/Codex model/provider), and correct step labels in comments/logs.
+      Editorial only - no behavior change.
+
+      Also surfaced while reviewing --profile for the HIL: the declarative profile
+      is not wired into OpenCode/Codex model or provider selection; the runtime
+      model comes from opencode.json / global opencode config (or opencode -m).
+    acceptance_criteria:
+      - "adopt.sh top header accurately lists actual stages and exit codes, has no stale/orphan option notes, and points to --help/usage() for the authoritative parameter list"
+      - "usage() synopsis includes --profile <name> and matches the options parser; profile description accurately states current effect (AGENTICCORE_PROFILE + tool-adapter/model-distribution pass-through; no OpenCode/Codex model selection)"
+      - "step comments and completion/error logs consistently use Step 7 validation and Step 8 tool adapter; no unused exit code 9 claim"
+      - "bash -n adopt.sh passes; adopt.sh --help exits 0 and shows the full parameter list; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0038]
+    priority: P2
+    size: XS
+    labels: [docs, tooling, cleanup]
+    agent: baseline-steward
+    status: in_progress
+    branch: "docs/AC-0038-adopt-sh-notes-cleanup"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T16:28:21"

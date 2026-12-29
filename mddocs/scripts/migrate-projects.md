@@ -26,15 +26,35 @@ the
 [Adopt a Project Context](../management/reference/adoption/adopt-project-context.md)
 runbook - a documentation-plane operation, not a feature-task flow.
 
+## Primary entry point: the skill (agent activity)
+
+Carrying project contexts is an **agent activity**, not a manual HIL script run.
+In the target harness, the HIL asks the lead-engineer to run the
+[`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
+skill against the prior harness. The skill owns the judgment half (boundary
+classification with the HIL, CTX slug, review/gate); `migrate-projects.py` is
+its deterministic mechanics.
+
+- **Destination is implicit.** The script targets the harness repo that contains
+  it: `<target-harness>/mddocs/projects/` and `<target-harness>/mddocs/nav.yaml`.
+  There is **no `--destination` flag**. Run the copy in the **target** harness,
+  never the prior harness's copy.
+- **Run from the target harness root:**
+  `python3 mddocs/scripts/migrate-projects.py --source ../prior-harness ...`.
+  `--source` is the read-only prior harness (or its `projects/` dir); source and
+  destination must not overlap.
+- **Dry-run first.** The default prints the plan; `--report <path>` writes the
+  coverage and preflight report; `--yes` applies.
+
 > **Boundary.** It migrates **harness-owned documentation about** a context. It
 > never copies customer work product (source, customer repo, secrets) - that
 > stays in the customer's own repo (ADR-0006 / ADR-0042). Boundary classification
 > is a HIL decision made before running the script.
 
-## Usage
+## Usage (CLI mechanics)
 
 ```
-# Fresh adoption (default)
+# Fresh adoption (default) - run from the TARGET harness repo root
 python3 mddocs/scripts/migrate-projects.py --source <dir> \
     [--exclude <glob>] [--report <path>] [--yes]
 
@@ -54,7 +74,8 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
   layout) or `projects/` (legacy layout), or directly a `projects/` directory.
   The source tree is **read-only** and is never written. The script refuses a
   source that overlaps the destination projects plane (same path, or one inside
-  the other).
+  the other). There is no `--destination`: the destination is this harness
+  (`<target-harness>/mddocs/projects/`), resolved from the script's location.
 - `--mode <m>` - `adopt` (default, fresh adoption) or `recover` (additive
   recovery). See [Additive recovery mode](#additive-recovery-mode).
 - `--yes` - apply the changes. Without it, the tool is a **dry run** (shows what
@@ -262,8 +283,8 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    Projects Plane node of `nav.yaml` now list the context (with frontmatter
    labels and any project sub-pages merged).
 
-**End-to-end via adoption** (Flow A, `--migrate-projects`; the `.01` suffix is
-appended to `--target`):
+**End-to-end via adoption** (Flow A `export-framework.sh` flag `--migrate-projects`;
+`--target` is the BASE project name and the `.01` suffix is appended):
 ```sh
 mddocs/scripts/export-framework.sh --flow empty --target /tmp/adopt \
   --slug ACME --migrate-projects /tmp/prior --yes
@@ -273,10 +294,16 @@ cd /tmp/adopt.01 && bash mddocs/scripts/validate-docs.sh
 
 `--migrate-projects` accepts the same source shapes as `--source`: a harness
 root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory.
+It is the one-shot initial-adoption wiring on `export-framework.sh` only;
+`adopt.sh` does not expose a migrate flag. After `adopt.sh` has created the
+harness, use the skill inside that harness (no re-adoption). Do not pass an
+already-suffixed base target (e.g. `my-project.01` -> `my-project.01.01`); pass
+the base (`my-project`) so the created `.01` layer is `my-project.01`.
 
 ## See also
 
 - [`generate-summary.py`](generate-summary.md) (SH-0054) - renders the nav from
   `nav.yaml`.
 - [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
-  - the HIL/judgment half of carrying contexts in.
+  - the primary entry point (agent activity): judgment half + operator of this
+    script.

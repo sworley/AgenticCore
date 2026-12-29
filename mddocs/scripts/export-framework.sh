@@ -142,6 +142,11 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
 
+Carrying existing project contexts? Use --migrate-projects <dir> at adoption
+time, or run the ac-project-context-migration skill in the new harness after
+adoption (see mddocs/scripts/migrate-projects.md). The destination is implicit
+(the harness containing the script); there is no --destination flag.
+
 See mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
 EOF
 }
@@ -203,8 +208,16 @@ prompt_for_target() {
     err "--target is required in non-interactive mode (stdin is not a tty)"
     exit 1
   fi
+  # Suggest <workdir>/my-project where <workdir> is cwd, or the clone's parent
+  # when run from inside the framework clone (never create inside the clone).
+  local _workdir _cwd
+  _cwd="$(pwd -P)"
+  case "$_cwd" in
+    "$FRAMEWORK_ROOT"|"$FRAMEWORK_ROOT"/*) _workdir="$(dirname "$FRAMEWORK_ROOT")" ;;
+    *) _workdir="$_cwd" ;;
+  esac
   local _suggested
-  _suggested="$(pwd)/$(basename "$(pwd)")"
+  _suggested="$_workdir/my-project"
   printf '\n' >&2
   printf 'No --target supplied. Where should the adopter project directory be created?\n' >&2
   printf '\n' >&2
@@ -1795,8 +1808,13 @@ if [ "${EXPORT_FRAMEWORK_SOURCED:-0}" != "1" ]; then
   # use, or that .00/.01/.02+ benches exist. Print once, flow-agnostic,
   # after either flow completes. --dry-run has zero side effects (D-7.4) and
   # never sees this block.
+  #
+  # Wrappers that continue post-export work (adopt.sh runs Python env,
+  # toolchain, validation, and adapter steps after export) set
+  # EXPORT_FRAMEWORK_SKIP_COLD_START=1 so this pointer is not printed before
+  # the long install output; the wrapper prints the final next-step block.
   # ---------------------------------------------------------------------------
-  if [ "$DRY_RUN" -ne 1 ]; then
+  if [ "$DRY_RUN" -ne 1 ] && [ "${EXPORT_FRAMEWORK_SKIP_COLD_START:-0}" != "1" ]; then
     cold_start_release="$(grep '^release:' "$TARGET/framework-version.txt" 2>/dev/null | cut -d' ' -f2-)"
     cold_start_release="${cold_start_release:-unknown}"
     log ""
@@ -1815,5 +1833,9 @@ if [ "${EXPORT_FRAMEWORK_SOURCED:-0}" != "1" ]; then
     log ""
     log ".00 (HIL) / .01 (lead-engineer) / .02+ (worker) benches may be provisioned as"
     log "needed. Read more: mddocs/management/reference/adoption/bootstrap-new-project.md"
+    log ""
+    log "Carrying existing project contexts from a prior harness?"
+    log "  Ask your agent to run the ac-project-context-migration skill in the new harness."
+    log "  (mddocs/scripts/migrate-projects.md)"
   fi
 fi

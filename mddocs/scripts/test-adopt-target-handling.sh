@@ -159,6 +159,30 @@ if [ "$SKIP_E2E" -eq 0 ]; then
     sed 's/^/  /' "$WORKDIR/g1_adopt.out"
   fi
 
+  # AC-0043: the adopt output must suppress the intermediate export-framework
+  # cold-start pointer and end with the actionable next-step lines.
+  if ! grep -q 'Created: an agentic management plane initialized from AgenticCore release' "$WORKDIR/g1_adopt.out" 2>/dev/null; then
+    pass_case "AC-0043 (Group1): adopt.sh suppresses export-framework intermediate cold-start block"
+  else
+    fail_case "AC-0043 (Group1): adopt.sh suppresses export-framework intermediate cold-start block"
+    sed 's/^/  /' "$WORKDIR/g1_adopt.out" | tail -60
+  fi
+  g1_last_line="$(awk 'NF{last=$0} END{print last}' "$WORKDIR/g1_adopt.out" 2>/dev/null | tr -d '\r')"
+  if [ "$g1_last_line" = '  Say: "Lead-engineer, session open"' ]; then
+    pass_case "AC-0043 (Group1): adopt.sh final line is the actionable next-step prompt"
+  else
+    fail_case "AC-0043 (Group1): adopt.sh final line is the actionable next-step prompt (got: $g1_last_line)"
+    tail -30 "$WORKDIR/g1_adopt.out" | sed 's/^/  /'
+  fi
+
+  # AC-0044: adopt.sh must surface the agent skill for carrying project contexts.
+  if grep -q 'ac-project-context-migration' "$WORKDIR/g1_adopt.out" 2>/dev/null; then
+    pass_case "AC-0044 (Group1): adopt.sh final output surfaces ac-project-context-migration"
+  else
+    fail_case "AC-0044 (Group1): adopt.sh final output surfaces ac-project-context-migration"
+    tail -40 "$WORKDIR/g1_adopt.out" | sed 's/^/  /'
+  fi
+
   echo ""
   echo "-- Group 2: TC-084 - adopt.sh with ABSOLUTE --target (no regression) --"
 
@@ -313,6 +337,70 @@ if [ "$g5_dryrun_only_rc" -eq 0 ]; then
 else
   fail_case "TC-085 adopt.sh: --dry-run alone (no --yes) exits 0 without confirmation (rc=$g5_dryrun_only_rc)"
   sed 's/^/  /' "$WORKDIR/g5_adopt_dryrun_nyes.out"
+fi
+
+# ---------------------------------------------------------------------------
+# Group 6 - interactive --target suggestion must not duplicate the cwd basename
+# (e.g. sandbox/sandbox). Suggestion is <workdir>/my-project, where workdir is
+# cwd (or the clone's parent when invoked from inside the framework clone).
+# ---------------------------------------------------------------------------
+echo ""
+echo "-- Group 6: --target prompt suggestion uses <workdir>/my-project --"
+
+if command -v script >/dev/null 2>&1; then
+  G6_DIR="$WORKDIR/g6_sandbox"
+  mkdir -p "$G6_DIR"
+  G6_EXPECTED="Suggested path:     $G6_DIR/my-project"
+
+  g6_adopt_rc=0
+  ( cd "$G6_DIR" && printf '\n' | timeout 20 script -qec \
+      "bash '$ADOPT_SCRIPT' --slug TEST --tool none --dry-run" /dev/null ) \
+      > "$WORKDIR/g6_adopt.out" 2>&1 || g6_adopt_rc=$?
+  if [ "$g6_adopt_rc" -eq 0 ] && grep -Fq "$G6_EXPECTED" "$WORKDIR/g6_adopt.out" \
+      && ! grep -Fq "Suggested path:     $G6_DIR/g6_sandbox" "$WORKDIR/g6_adopt.out"; then
+    pass_case "Group6 adopt.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+  else
+    fail_case "Group6 adopt.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+    sed 's/^/  /' "$WORKDIR/g6_adopt.out" | tail -40
+  fi
+
+  g6_export_rc=0
+  ( cd "$G6_DIR" && printf '\n' | timeout 20 script -qec \
+      "bash '$EXPORT_SCRIPT' --slug TEST --dry-run" /dev/null ) \
+      > "$WORKDIR/g6_export.out" 2>&1 || g6_export_rc=$?
+  if [ "$g6_export_rc" -eq 0 ] && grep -Fq "$G6_EXPECTED" "$WORKDIR/g6_export.out" \
+      && ! grep -Fq "Suggested path:     $G6_DIR/g6_sandbox" "$WORKDIR/g6_export.out"; then
+    pass_case "Group6 export-framework.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+  else
+    fail_case "Group6 export-framework.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+    sed 's/^/  /' "$WORKDIR/g6_export.out" | tail -40
+  fi
+else
+  echo "SKIP: 'script' not available - cannot simulate a TTY for prompt suggestion test"
+fi
+
+# ---------------------------------------------------------------------------
+# Group 7 - AC-0044: adoption help surfaces the agent migration skill and the
+# implicit destination (no --destination flag).
+# ---------------------------------------------------------------------------
+echo ""
+echo "-- Group 7: AC-0044 - adoption help surfaces ac-project-context-migration --"
+
+g7_adopt_help="$(bash "$ADOPT_SCRIPT" --help 2>&1 || true)"
+if printf '%s\n' "$g7_adopt_help" | grep -q 'ac-project-context-migration'; then
+  pass_case "AC-0044 (Group7): adopt.sh --help surfaces ac-project-context-migration"
+else
+  fail_case "AC-0044 (Group7): adopt.sh --help surfaces ac-project-context-migration"
+  printf '%s\n' "$g7_adopt_help" | sed 's/^/  /'
+fi
+
+g7_export_help="$(bash "$EXPORT_SCRIPT" --help 2>&1 || true)"
+if printf '%s\n' "$g7_export_help" | grep -q 'ac-project-context-migration' \
+    && printf '%s\n' "$g7_export_help" | grep -q 'no --destination flag'; then
+  pass_case "AC-0044 (Group7): export-framework.sh --help surfaces the skill and implicit destination"
+else
+  fail_case "AC-0044 (Group7): export-framework.sh --help surfaces the skill and implicit destination"
+  printf '%s\n' "$g7_export_help" | sed 's/^/  /'
 fi
 
 # ---------------------------------------------------------------------------

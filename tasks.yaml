@@ -1637,3 +1637,127 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T19:20:42"
     completed_at: "2026-12-29T19:21:46"
+
+  - id: AC-0042
+    title: "Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox)"
+    description: |
+      Running adopt.sh/export-framework.sh without --target from a working
+      directory (e.g. /home/sworley/files/sandbox) suggested
+      "<cwd>/<basename-of-cwd>" -> /home/sworley/files/sandbox/sandbox (a
+      duplicate basename) instead of a new project directory under the working
+      directory. Fix both prompt_for_target implementations to suggest
+      <workdir>/my-project where <workdir> is the current directory, or the
+      clone's parent when invoked from inside the framework clone (so a target
+      is never suggested inside the framework tree). Add a regression test for
+      the suggested path in the target-handling test harness.
+    acceptance_criteria:
+      - "adopt.sh and export-framework.sh prompt_for_target no longer suggest <cwd>/<basename-of-cwd>; they suggest <workdir>/my-project using cwd or clone parent when run inside the clone"
+      - "interactive prompt regression test added to mddocs/scripts/test-adopt-target-handling.sh and passes"
+      - "bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015]
+    priority: P2
+    size: XS
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:32:42"
+    completed_at: "2026-12-29T19:33:24"
+
+  - id: AC-0043
+    title: "Improve adopt onboarding output UX: suppress intermediate export cold-start, quiet Python install, final next-step block at bottom"
+    description: |
+      During adopt.sh with a runtime adapter (e.g. --tool codex), export-framework.sh
+      printed its Flow A cold-start details ("You are here...", .01, "Lead-engineer,
+      session open") at the end of Step 4, then adopt.sh continued Steps 5-8
+      (Python venv/dependency install output scrolled several pages) and printed its
+      own final block with notes after the next-step lines. The actionable next-step
+      details scrolled off the visible terminal above the cursor.
+
+      Changes: (1) adopt.sh sets EXPORT_FRAMEWORK_SKIP_COLD_START=1 when invoking
+      export-framework.sh so the intermediate cold-start block is suppressed while
+      standalone export-framework.sh behavior is unchanged; (2) Step 5 captures
+      python-env.sh output to $TARGET/.tmp/adopt-python-env.log, prints concise
+      progress, shows the tail + log path on failure, removes the log on success;
+      (3) adopt.sh final summary is concise and reordered so the actionable "Next
+      step" (cd $TARGET, start script/opencode/codex, "Lead-engineer, session open")
+      is the last thing printed above the cursor, preceded by target/release/.01,
+      benches, profile note, persona, and adapter note. Add regression checks for
+      final output ordering and cold-start suppression in the e2e target-handling
+      test.
+    acceptance_criteria:
+      - "adopt.sh suppresses export-framework.sh cold-start block via EXPORT_FRAMEWORK_SKIP_COLD_START=1; standalone export-framework.sh still prints its cold-start block"
+      - "Step 5 captures python-env.sh output to target .tmp log (concise progress; tail+path on failure; removed on success) instead of streaming pages of pip output"
+      - "Step 6 toolchain --check non-zero exit no longer aborts adopt.sh under set -e; install/skip decision and Steps 7-8 + final output continue"
+      - "adopt.sh final block shows Target (.01), Release, benches, profile note, persona, adapter note, then ends with Next step (cd TARGET, start command, Say Lead-engineer session open) as last lines"
+      - "target-handling test harness checks final output ordering/cold-start suppression; bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015]
+    priority: P2
+    size: S
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:42:10"
+    completed_at: "2026-12-29T19:43:00"
+
+  - id: AC-0044
+    title: "Make ac-project-context-migration the primary post-adopt entry point"
+    description: |
+      A HIL testing the dev adoption flow tried to carry project contexts from a
+      prior harness by running migrate-projects.py by hand from mddocs/scripts and
+      looked for a --destination flag. The script intentionally has no
+      --destination: the destination is the harness repo containing the script
+      (mddocs/projects/), and the source is read-only. The harness-native entry
+      point already exists as the ac-project-context-migration skill (an agent
+      activity; the HIL owns boundary decisions and LGTM), but adoption output and
+      docs did not surface it, so manual script operation looked like the
+      intended path.
+
+      Changes: (1) adopt.sh final output and --help point adopters to the skill for
+      carrying existing project contexts from a prior harness (no new CLI flags;
+      the final output still ends with the actionable Next step lines);
+      (2) export-framework.sh help and cold-start pointer mention the skill as the
+      agent path for carrying contexts (adopt.sh still suppresses the intermediate
+      cold-start block); (3) migrate-projects.md presents the skill/agent as the
+      primary entry point and the CLI as its mechanics, and documents that the
+      destination is implicit (the harness containing the script; run from the
+      target harness root; no --destination flag), with the one-shot
+      --migrate-projects form noted as export-framework.sh adoption wiring (base
+      --target name; .01 appended, so do not pass an already-suffixed target);
+      (4) adopt-project-context.md, bootstrap-new-project.md, hooks-index.md, and
+      ac-project-context-migration/SKILL.md align on the skill-first post-adopt
+      flow and the implicit destination; (5) test-adopt-target-handling.sh asserts
+      the adopt.sh output/help migration pointer and the unchanged Next step
+      tail.
+    acceptance_criteria:
+      - "adopt.sh final output and --help surface ac-project-context-migration as the agent path for carrying existing project contexts from a prior harness"
+      - "migrate-projects.md makes the skill the primary entry point and states destination is implicit (the harness containing the script, no --destination) and the script runs from the target harness root"
+      - "bootstrap-new-project.md, adopt-project-context.md, hooks-index.md, and ac-project-context-migration/SKILL.md agree on the skill-first post-adopt flow and the export-framework.sh --migrate-projects one-shot path (base --target; .01 appended)"
+      - "standalone export-framework.sh help and cold-start mention the skill; adopt.sh still suppresses the intermediate cold-start block and ends with the Next step prompt"
+      - "test-adopt-target-handling.sh asserts adopt.sh output/help include the migration pointer and the final line remains the Next step prompt; bash -n passes"
+      - "validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0029, ADR-0033]
+    priority: P2
+    size: S
+    labels: [docs, adopter, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T20:34:47"
+    completed_at: "2026-12-29T20:34:47"

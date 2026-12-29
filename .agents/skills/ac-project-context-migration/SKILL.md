@@ -1,6 +1,6 @@
 ---
 name: ac-project-context-migration
-description: Migrate a prior harness's project contexts (projects/<context>/) into a freshly adopted harness. Decide which content is harness-owned documentation about a context vs customer work product (boundary/HIL), allocate the CTX slug, seed the context index, wire the projects plane nav, and run the migrate-projects.py script. Use when carrying projects/ content into a new harness or re-adopting existing contexts.
+description: Migrate a prior harness's project contexts (projects/<context>/) into a freshly adopted harness. Decide which content is harness-owned documentation about a context vs customer work product (boundary/HIL), allocate the CTX slug, seed the context index, wire the projects plane nav, and run the migrate-projects.py script. Use when carrying projects/ content into a new harness, after adopt.sh, or re-adopting existing contexts.
 allowed_in_adopter_repos: true
 document_type: reference
 domain: Management
@@ -11,10 +11,19 @@ process: project-context-migration
 # Project Context Migration
 
 Carry a prior harness's `projects/<context>/` documentation into a freshly
-adopted harness so the contexts, their docs, and the nav all come across. This is
-the **judgment half**; the deterministic mechanics are
+adopted harness so the contexts, their docs, and the nav all come across. This
+skill is the **primary entry point** (an agent activity): the HIL asks the
+lead-engineer in the target harness to run it, owns the boundary classification
+and LGTM, and does not run the script by hand. The skill is the **judgment
+half**; the deterministic mechanics are
 [`mddocs/scripts/migrate-projects.py`](../../../mddocs/scripts/migrate-projects.md)
 (SH-0055).
+
+**Destination and run root.** The script's destination is implicit: the harness
+repo that contains the script (`<target-harness>/mddocs/projects/`). There is no
+`--destination` flag. Run the copy in the **target** harness from its repo root
+(`--source ../prior-harness`); never invoke the prior harness's copy to target
+it.
 
 > **Distinct from harness upgrade.** Project migration (projects plane) is not the
 > ancestry-gated harness upgrade (management plane, `upgrade-check.sh`). It is a
@@ -66,7 +75,9 @@ Only create `activities/`, `artifacts/`, `decisions/`, `evidence/`,
 `references/` **if real content exists** - never seed empty sub-trees
 speculatively (ADR-0029 Q5 / ADR-0033).
 
-## Step 4 - Run the migration script
+## Step 4 - Run the migration script (agent-operated mechanics)
+
+Run from the **target harness repo root**:
 
 ```
 python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir> \
@@ -75,7 +86,14 @@ python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir>
 
 `--source` accepts a prior harness root containing `mddocs/projects/`
 (current layout) or `projects/` (legacy), or a direct `projects/` directory. The
-source is read-only; the script refuses a source/destination overlap.
+destination is this harness (`mddocs/projects/`); there is no `--destination`
+flag. The source is read-only; the script refuses a source/destination overlap.
+
+If the harness is being created now via `export-framework.sh`, the one-shot
+initial-adoption form is `--target <base> --migrate-projects <dir>` (the `.01`
+suffix is appended to the BASE target; do not pass an already-suffixed path).
+`adopt.sh` has no migrate flag - after it creates the harness, run this skill
+in-place in the created `.01` harness.
 
 Dry-run first (writes the coverage/preflight report with `--report`), then
 `--yes`. The adopt flow:

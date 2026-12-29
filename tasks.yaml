@@ -1761,3 +1761,58 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T20:34:47"
     completed_at: "2026-12-29T20:34:47"
+
+  - id: AC-0045
+    title: "Fix toolchain version comparison, platform-aware installers, and stop managing shellcheck"
+    description: |
+      During adopt.sh on Ubuntu, Step 6 toolchain.sh --check reported installed
+      versions NEWER than the manifest pin as needing an update/downgrade:
+      mdbook 0.5.4 vs pin 0.5.3, mdbook-mermaid 0.17.1 vs pin 0.17.0, typos
+      1.52.2 vs pin 1.48.0. The check used exact string equality and treated any
+      difference as out of date, so --install would also downgrade newer tools.
+      Optional system tools (shellcheck, gh) were hardcoded to the brew
+      installer; on Ubuntu the missing-tool hint printed "brew install
+      shellcheck" even though Homebrew is not supported there. HIL decision:
+      shell-script lint is beyond current harness scope and should not be
+      checked, warned, or installed by toolchain.sh/adoption.
+
+      Changes: (1) toolchain.sh compares installed vs pinned versions
+      semantically and accepts installed >= pinned as OK; only installed <
+      pinned reports UPDATE/warn and triggers install; --install skips
+      newer/equal tools (no downgrade). (2) shellcheck is removed from the
+      toolchain manifest (no --check report/hint/exit effect; no --install
+      action) and from legacy verify-toolchain.sh / phase2-dev-toolchain.sh
+      checks and installs; adopters/contributors may install/run it separately
+      (CONTRIBUTING/PR template stay advisory). gh (and any remaining system
+      installer) uses a platform-aware "system" installer: brew on macOS, apt
+      on Linux (Linux hints/commands use apt, never brew); --install runs the
+      resolved platform package manager. (3) toolchain.md and bootstrap wording
+      explain pins are minimum/target compatibility versions and shellcheck is
+      unmanaged/optional for contributors. (4)
+      adopt.sh Step 6 prompt distinguishes exit 2 optional advisories from
+      exit 1 required items. (5) regression tests in tests/test_toolchain.py
+      cover newer-than-pin acceptance, older-than-pin update, --install
+      skip/no-downgrade, Linux apt (not brew) hints, and shellcheck not being
+      reported/installed.
+    acceptance_criteria:
+      - "toolchain.sh --check treats installed version >= pinned as OK (mdbook 0.5.4/0.5.3, mdbook-mermaid 0.17.1/0.17.0, typos 1.52.2/1.48.0) and reports UPDATE/warn only when installed < pinned"
+      - "toolchain.sh --install skips newer/equal tools (never downgrades); installs only missing or older tools"
+      - "shellcheck is not in the toolchain manifest: --check never reports it and its presence/absence does not affect exit status; --install never installs it; legacy verify/phase2 scripts no longer check or install it"
+      - "remaining system installer (gh) is platform-aware: apt hints/commands on Linux (never brew), brew on macOS"
+      - "docs state pins are minimum/target versions, newer accepted, and shellcheck is not managed (adopter/contributor choice)"
+      - "adopt.sh Step 6 distinguishes optional-only advisories (exit 2) from required toolchain items (exit 1)"
+      - "tests/test_toolchain.py regression tests pass; bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0017]
+    priority: P2
+    size: S
+    labels: [fix, adopter, toolchain]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/AC-0045-toolchain-versions-platform"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T21:32:37"
+    completed_at: "2026-12-29T21:32:37"

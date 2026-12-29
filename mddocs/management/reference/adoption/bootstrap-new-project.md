@@ -54,7 +54,7 @@ predated `export-framework.sh` and is retained below only as a **manual fallback
 - `bash` - the script uses bash-only features and must not be run under `/bin/sh` or
   `dash`
 - **Toolchain** - the docs/dev toolchain (`mdbook`, `mdbook-mermaid`, `typos-cli`,
-  `shellcheck`, `gh`, `jq`) is **not** installed by adoption. Validate what's present with
+  `gh`, `jq`) is **not** installed by adoption. Validate what's present with
   `./mddocs/scripts/setup/toolchain.sh --check`, and install anything missing (opt-in)
   with `./mddocs/scripts/setup/toolchain.sh --install`. See
   [toolchain.sh](../../../scripts/setup/toolchain.md).
@@ -204,10 +204,13 @@ Type `y` to proceed. Any other input aborts with no side effects.
 
 > **The toolchain is checked (and optionally installed) during adoption (Step 6).**
 > `adopt.sh` runs `toolchain.sh --check` against the docs/dev toolchain (`mdbook`,
-> `typos`, `shellcheck`, `gh`, `jq`). If something is missing or out of date it offers to
-> **install/update or skip**; skipping prints a note on what was skipped and its impact,
-> and does not fail the adoption. Nothing is installed unless you choose to. See
-> [toolchain.sh](../../../scripts/setup/toolchain.md).
+> `typos`, `gh`, `jq`). Pins are minimum/target versions - an installed
+> tool newer than the pin is accepted as OK; only missing or older tools are flagged.
+> If something is missing or older it offers to **install/update or skip** (optional
+> advisories are distinguished from required items); skipping prints a note on what
+> was skipped and its impact, and does not fail the adoption. Nothing is installed
+> unless you choose to; install hints use the platform package manager (brew on
+> macOS, apt on Linux). See [toolchain.sh](../../../scripts/setup/toolchain.md).
 
 > **Choosing your target path:** See [Choosing your target path](#choosing-your-target-path)
 > below for the recommended TC-074 path convention. A simple flat path such as

@@ -22,7 +22,7 @@ purpose: Operations reference for the mcp-rag-docs MCP server
 the `mddocs/` corpus. It is launched by OpenCode and AI toolchain as a subprocess at
 session start via `uv run`. No always-on process is required.
 
-**Dependencies:** `fastmcp==3.4.2` only. BM25Okapi scoring is implemented inline
+**Dependencies:** `fastmcp==3.4.10` only. BM25Okapi scoring is implemented inline
 using the Python standard library - no `numpy`, no `rank-bm25`.
 
 **Index lifecycle:** The index is built entirely in memory at subprocess launch. It
@@ -55,7 +55,7 @@ intra-session refresh command.
 
 ## First-Run Cache Warm
 
-`uv` resolves `fastmcp==3.4.2` into an isolated cache on the **first** invocation.
+`uv` resolves `fastmcp==3.4.10` into an isolated cache on the **first** invocation.
 This requires outbound PyPI access (~4-6 MB download). All subsequent launches are
 fully offline - `uv` serves dependencies from the local cache.
 

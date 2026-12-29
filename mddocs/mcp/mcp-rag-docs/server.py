@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "fastmcp==3.4.2",
+#   "fastmcp==3.4.10",
 # ]
 # ///
 """
@@ -314,4 +314,4 @@ def get_doc(file_path: str) -> str:
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport="stdio")

@@ -1599,3 +1599,41 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T18:29:08"
     completed_at: "2026-12-29T18:31:10"
+
+  - id: AC-0041
+    title: "Align MCP server dependency pins with mcp 1.30.0 / fastmcp 3.4.10 and confirm explicit stdio"
+    description: |
+      Root requirements.txt already pins mcp==1.30.0, fastmcp==3.4.10, and
+      fastmcp-slim==3.4.10 (AC-0007/8/9 released in v0.7.0), and the repo .venv
+      reflects those. However the uv-run MCP servers still carried old inline
+      script/pyproject pins: mcp/review-ledger/server.py PEP 723 + pyproject.toml
+      pinned mcp==1.28.1, and mddocs/mcp/mcp-rag-docs/server.py PEP 723 +
+      mcp-tests/test-mcp-rag-docs.py + rag-docs README/cve-scan referenced
+      fastmcp==3.4.2. Since opencode/codex launch servers via uv run, those
+      script environments resolved old pins independently of root requirements.
+      Align all current server/test/metadata pins to mcp==1.30.0 and
+      fastmcp==3.4.10, make rag-docs transport explicitly stdio, refresh the
+      fastmcp CVE scan evidence, and add a regression test guarding pin drift.
+      Historical release notes/ADRs/tasks are not rewritten. Risk is low because
+      these are local stdio subprocess MCP servers, but the dependency drift must
+      be closed.
+    acceptance_criteria:
+      - "mcp/review-ledger/server.py PEP 723 and pyproject.toml pin mcp==1.30.0 (pyyaml==6.0.3)"
+      - "mddocs/mcp/mcp-rag-docs/server.py PEP 723, mcp-tests/test-mcp-rag-docs.py, and rag-docs README reflect fastmcp==3.4.10; rag-docs explicitly runs transport=stdio"
+      - "rag-docs cve-scan.txt refreshed with dated fastmcp==3.4.10 pip-audit scan (CLEAN, transitive mcp==1.30.0)"
+      - "tests/test_mcp_dependency_pins.py guards inline/pyproject pins against requirements.txt and explicit stdio for both servers; tests pass"
+      - "validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean; historical records untouched"
+    adr: [ADR-0002, ADR-0019]
+    priority: P1
+    size: XS
+    labels: [deps, security, fix]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/AC-0041-mcp-server-dependency-pins"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:20:42"
+    completed_at: "2026-12-29T19:21:46"

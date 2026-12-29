@@ -5,6 +5,7 @@ category: Governance
 # ADR-0046: Session State and Working-Files Contract
 
 **Date:** 2026-12-28
+**Revised:** 2026-12-29 (pre-release correction of D2: final ticket PR records `merged` state; `completed_at` convention; session close verifies state)
 **Status:** accepted
 **Supersedes:** -
 **Superseded by:** -
@@ -93,8 +94,20 @@ working-files contract in the current decisions home
 - A task moves from `in_progress` to `branch_ready` only when the artifact is
   committed and pushed.
 - `accepted` requires explicit HIL approval - no agent may self-approve.
-- End-of-session bookkeeping records `merged` (`merged_to`, `completed_at`) and
-  `released` state; a ticket never overrides a released ADR.
+- **Final state is recorded in the ticket's final PR (single-PR finalization).**
+  The PR that carries the last change for a ticket sets `status: merged`,
+  `merged_to: dev`, and `completed_at` in `tasks.yaml` in the same commit series.
+  Because `dev` is PR-only (ADR-0036), the state change lands atomically with the
+  work only when the HIL merges the PR; a closed, rejected, or unmerged PR never
+  changes the state on `dev`. Earlier PRs for a multi-PR ticket leave it
+  `in_progress` (or `branch_ready`); only the final PR marks it `merged`. No
+  separate bookkeeping PR is created solely to flip `merged`.
+- `completed_at` is the UTC timestamp at which the ticket is marked `merged` in
+  its final PR commit; the authoritative merge event remains the PR merge
+  commit/SHA in git history.
+- End-of-session bookkeeping records `released` state and verifies/corrects any
+  late task state through the normal branch/PR flow; a ticket never overrides a
+  released ADR.
 - Operational procedure: `mddocs/management/agentic/procedures/task-queue-operations.md`.
 
 ### D3 - Session State Schema and Decision Ledger
@@ -186,3 +199,6 @@ governing ADRs it references prevail (ADR > ticket > ad-hoc plan).
   ADR-0046. No supersession-ledger entry (this ADR supersedes nothing).
 - `validate-docs.sh` ALL GATES PASS; `reconcile-metadata-registry --check` CLEAN;
   `mdbook build` clean.
+- Pre-release D2 correction (AC-0039, 2026-12-29): the ticket's final PR records
+  `status: merged` / `merged_to` / `completed_at` atomically; session close
+  verifies state instead of flipping `merged` in a separate bookkeeping PR.

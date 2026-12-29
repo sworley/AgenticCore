@@ -35,7 +35,7 @@ purpose: Task queue operations - routing and lifecycle
   created: YYYY-MM-DD
   updated: YYYY-MM-DD
   started_at: ""
-  completed_at: ""
+  completed_at: ""      # UTC when marked merged in the ticket's final PR
   labels: []            # free-form tags
   note: ""              # lead-engineer notes
   steps:
@@ -60,7 +60,7 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `branch_ready` | bench-lead (via relay) | Deliverables committed, awaiting HIL review |
 | `awaiting_review` | lead-engineer | HIL review explicitly requested |
 | `accepted` | lead-engineer (on HIL LGTM) | Approved; ready to merge |
-| `merged` | lead-engineer | Landed to `dev` (integration surface; not yet release-selected - ADR-0026) |
+| `merged` | lead-engineer (in the ticket's final PR) | Landed to `dev` on PR merge (integration surface; not yet release-selected - ADR-0026) |
 
 ---
 
@@ -105,13 +105,26 @@ Update in `tasks.yaml`:
   note: "Branch feat/AC-NNNN-short-slug ready for review. SHA: <sha>"
 ```
 
-### Close / merge
+### Close / merge (single-PR finalization)
+
+Record the terminal state in the ticket's **final PR** alongside the work:
 
 ```yaml
   status: merged
-  completed_at: YYYY-MM-DD
+  merged_to: dev
+  completed_at: YYYY-MM-DDTHH:MM:SS   # UTC when marked merged; PR merge commit/SHA is authoritative
   updated: YYYY-MM-DD
 ```
+
+- The final PR is the PR that carries the last change for the ticket. If a ticket
+  spans multiple PRs, earlier PRs leave it `in_progress`/`branch_ready`; only the
+  final PR marks it `merged`.
+- Because `dev` is PR-only (ADR-0036), the `tasks.yaml` change lands atomically
+  with the work when the HIL merges the PR. A closed, rejected, or unmerged PR
+  never changes the state on `dev`.
+- Do not open a separate bookkeeping PR solely to flip `merged` after the work PR
+  merges. If late state corrections are needed, make them through the normal
+  branch/PR flow (session close verifies/corrects state).
 
 ---
 

@@ -138,7 +138,7 @@ track provenance across the branch → `dev` → release lifecycle:
   is fine - expected - for this branch to be deleted after merge to `dev`; the field still
   records where the work was born. It is not a live pointer to "where the commits are now."
 - `merged_to:` - where Event A (feature branch → `dev`, `--no-ff`; see below) landed,
-  normally `dev`. Set when the ticket reaches `merged`.
+  normally `dev`. Set in the ticket's final PR when it records `status: merged`.
 - `released_in:` - which release shipped the ticket (e.g. `v1.4.0`). Empty until the
   ticket reaches `released`.
 
@@ -171,6 +171,17 @@ state name `merged` refers to only the first:
 A rename (e.g. to `integrated` / `on_dev`) was considered and rejected: the blast radius -
 a find-replace across roughly 68 tickets plus docs and tooling - is disproportionate to a
 naming nicety. This clarifying definition removes the ambiguity at far lower cost.
+
+**Single-PR task finalization** (AC-0039; ADR-0046 D2). Because `dev` is PR-only
+(ADR-0036), a ticket's **final PR** records its terminal task state in `tasks.yaml`
+(`status: merged`, `merged_to: dev`, `completed_at`) in the same PR that carries
+its last change. The state lands atomically on `dev` only when the HIL merges the
+PR; a closed, rejected, or unmerged PR never changes `dev`. Earlier PRs for a
+multi-PR ticket leave it `in_progress`/`branch_ready`; only the final PR marks it
+`merged`. `completed_at` is the UTC timestamp when the ticket is marked `merged`
+in that final PR commit; the PR merge commit/SHA remains the authoritative merge
+event. Do not create a separate bookkeeping PR solely to flip `merged`; session
+close verifies state and corrects late state through the normal PR flow.
 
 **Three-strikes rule:** After three failed attempts on the same approach, stop and present options.
 

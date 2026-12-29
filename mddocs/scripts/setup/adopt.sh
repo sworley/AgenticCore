@@ -574,12 +574,13 @@ fi
 # ---------------------------------------------------------------------------
 # Step 6 - toolchain dependency check (validate / install / skip).
 #
-# Checks the harness's non-Python dev/docs toolchain (mdbook, typos, shellcheck,
-# gh, jq). If a required or optional tool is missing or out of date, offers to
-# install/update or skip. Skipping does not fail the adoption - it prints a
-# note about what is skipped and the impact, then continues. The toolchain is
-# validated in the target but uses the adopter's installed tools; nothing is
-# force-installed unless the adopter chooses to.
+# Checks the harness's non-Python dev/docs toolchain (mdbook, typos, gh, jq).
+# If a required or optional tool is missing or below its pinned version,
+# offers to install/update or skip (newer-than-pinned tools are accepted as OK).
+# Skipping does not fail the adoption - it prints a note about what is skipped
+# and the impact, then continues. The toolchain is validated in the target but
+# uses the adopter's installed tools; nothing is force-installed unless the
+# adopter chooses to.
 # ---------------------------------------------------------------------------
 log "==> Step 6: checking toolchain dependencies"
 
@@ -600,9 +601,14 @@ else
   if [ "$tc_exit" -eq 0 ]; then
     log "    toolchain OK"
   else
+    if [ "$tc_exit" -eq 2 ]; then
+      tc_kind="optional toolchain advisories"
+    else
+      tc_kind="required toolchain items need install/update"
+    fi
     tc_action="skip"
     if [ "$YES" -eq 0 ] && [ -t 0 ]; then
-      printf 'Toolchain needs install/update. Install/update now, or skip? (i=install, s=skip): ' >&2
+      printf 'Toolchain: %s. Install/update now, or skip? (i=install, s=skip): ' "$tc_kind" >&2
       read -r _tc
       case "$_tc" in
         i|I|install|Install|y|Y|yes|YES) tc_action="install" ;;
@@ -617,7 +623,11 @@ else
         warn "toolchain --install reported a failure - continuing with the findings above"
       fi
     else
-      warn "Skipping toolchain install/update (exit $tc_exit). Impact: docs build / docs-reviewer (typos) and quality gates may need tools that are missing or out of date. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      if [ "$tc_exit" -eq 2 ]; then
+        warn "Skipping optional toolchain install/update (exit 2) - optional docs/quality tools may be absent or older. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      else
+        warn "Skipping toolchain install/update (exit $tc_exit). Impact: docs build / docs-reviewer (typos) and quality gates may need tools that are missing or below pinned. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      fi
     fi
   fi
 fi

@@ -51,7 +51,7 @@ Key behaviors:
   the project (the first `cd` into a newly created `.envrc` always requires it). See
   [python-env.sh](python-env.md).
 - **Toolchain is checked (Step 6).** `adopt.sh` runs `toolchain.sh --check` against the
-  docs/dev toolchain (`mdbook`, `typos`, `shellcheck`, `gh`, `jq`). If everything is
+  docs/dev toolchain (`mdbook`, `typos`, `gh`, `jq`). If everything is
   present at the pinned version it proceeds; if a required or optional tool is missing
   or out of date it offers to **install/update or skip** (interactive). Skipping does not
   fail adoption - it prints a note on what was skipped and its impact, then continues.

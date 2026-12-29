@@ -28,8 +28,12 @@ docs-engineer (executes), docs-reviewer (gate).
 > adoption, use
 > [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
-> skill, which do the deterministic copy + frontmatter repair + registry + nav
-> wiring for you (still HIL-gated on the boundary classification in Step 0).
+> skill, which do the deterministic coverage preflight + copy + minimal
+> frontmatter repair + registry/nav merge (including project sub-pages) for you
+> (still HIL-gated on the boundary classification in Step 0). `--source` accepts
+> a prior harness root with `mddocs/projects/` or `projects/`, or a direct
+> `projects/` directory; the source is read-only and blocking preflight findings
+> leave the target unchanged. Use `--report <path>` for the preflight report.
 
 > **Additive recovery into an already-populated release.** A second migration
 > cannot add **missing files** inside an existing context with the fresh-adoption

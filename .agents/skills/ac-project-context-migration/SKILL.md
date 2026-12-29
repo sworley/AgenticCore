@@ -69,12 +69,39 @@ speculatively (ADR-0029 Q5 / ADR-0033).
 ## Step 4 - Run the migration script
 
 ```
-python3 mddocs/scripts/migrate-projects.py --source <prior-root> --yes
+python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir> \
+    [--exclude <glob>] [--report <path>] [--yes]
 ```
 
-It copies each context, repairs the `index.md`, registers it in
-`projects/index.md` -> "Current contexts", wires it into the Projects Plane node
-of `nav.yaml`, and regenerates `SUMMARY.md`. Dry-run first, then `--yes`.
+`--source` accepts a prior harness root containing `mddocs/projects/`
+(current layout) or `projects/` (legacy), or a direct `projects/` directory. The
+source is read-only; the script refuses a source/destination overlap.
+
+Dry-run first (writes the coverage/preflight report with `--report`), then
+`--yes`. The adopt flow:
+
+- **Preflights full coverage:** lists contexts, every file with tracked /
+  local-only counts, excluded/ignored paths, nested Git repositories and
+  symlinks (explicitly excluded, not copied per ADR-0006/ADR-0042), and
+  uncovered top-level files or directories without `index.md` (blocking until
+  HIL adds an index or `--exclude` is given).
+- **Repairs minimally:** only writes a context `index.md` when a semantic
+  ADR-0031 field is missing; compliant files copy byte-for-byte; stable
+  `CTX-*` IDs are preserved; malformed YAML fails closed; assurance manifest
+  hash mismatches surface as blocking findings (ADR-0044 D3).
+- **Preflights destination gates before writing:** metadata vocabulary
+  (`document_type` / `category`), redirect contract, em-dash, links and
+  anchors (code fences stripped), privacy/secret patterns, nav targets, and
+  assurance manifests. Blocking findings leave the target unchanged; surface
+  them to the HIL or exclude an intentional legacy path.
+- **Merges, does not replace:** existing destination contexts and nav are
+  preserved; registry rows and nav labels come from frontmatter `id`, `title`,
+  `purpose`, `status`; the old project nav/`SUMMARY.md` subtree (including
+  sub-pages) is merged into the Projects Plane node; `SUMMARY.md` is
+  regenerated via `generate-summary.py`.
+
+Exit `0` means clean; exit `1` means error, blocking preflight findings, or
+unresolved recovery holds.
 
 ## Step 5 - Review + gate (no bench session)
 
@@ -159,7 +186,15 @@ D1); this governs the curated reference / artifact content about a context.
 
 ## Gotchas
 
-- **Never** copy customer source/secrets/bulky/sensitive outputs.
+- **Never** copy customer source/secrets/bulky/sensitive outputs. The adopt
+  preflight excludes nested Git repositories and symlinks and scans planned
+  content for privacy/secret patterns; fix or HIL-decide before applying.
+- Old project sub-documents are copied verbatim. If they use a legacy
+  `document_type` / `category`, an em-dash, or a broken link/anchor, the
+  preflight blocks; map/fix them to the new harness gates (or `--exclude` an
+  intentional path) rather than bypassing validation.
+- Uncovered paths (top-level files, directories without `index.md`) are a HIL
+  decision: add a context index or pass `--exclude <glob>` explicitly.
 - Don't leave two `primary: true` copies of a doc - use the `primary: false` +
   `redirect` compat stub for any legacy/duplicate location (metadata-standard
   §5.1).

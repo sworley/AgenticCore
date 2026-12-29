@@ -88,7 +88,12 @@ explicitly.
 
 > **Carrying existing project contexts?** Add `--migrate-projects <dir>` (Flow A
 > only) to bring a prior harness's `projects/<context>/` into the adopter's
-> `projects/` plane and rewire the nav. See
+> `projects/` plane and rewire the nav. `<dir>` may be the prior harness root
+> containing `mddocs/projects/` (current layout) or `projects/` (legacy), or a
+> direct `projects/` directory. The adopt flow preflights coverage and
+> destination gates (metadata/link/anchor/privacy checks) before writing; a
+> blocking finding leaves the target unchanged. Use `--report <path>` for the
+> coverage/preflight report. See
 > [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
 > skill. If you already adopted, run `migrate-projects.py` afterward.

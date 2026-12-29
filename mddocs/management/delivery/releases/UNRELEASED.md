@@ -50,3 +50,11 @@ Formal release notes are seeded at release time.
   Ledger requirement is enforced + backfilled (AC-0034); worktree-location
   guidance matches peer `<project>.<NN>` benches (AC-0035); and the contract is
   anchored in ADR-0046 Session State and Working-Files Contract D1-D5 (AC-0036).
+- `[fix]` Harden `migrate-projects.py` adopt flow for current-layout sources
+  (`mddocs/projects/`) and legacy layouts - full coverage preflight report,
+  minimal/stable frontmatter repair with malformed-YAML fail-closed and assurance
+  manifest invalidation, destination context/nav merge with frontmatter labels
+  and old project sub-page links, destination-gate preflight (metadata,
+  links/anchors, em-dash, privacy/secret, nav targets) leaving the target
+  unchanged on findings, read-only source overlap guard, `--report` for adopt,
+  recover non-zero on unresolved holds, and certify-bundle timestamp (AC-0037).

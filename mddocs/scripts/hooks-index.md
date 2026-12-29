@@ -49,11 +49,18 @@ mismatches (mdBook MDBOOK023, advisory). `--init` bootstraps `nav.yaml` from an
 existing `SUMMARY.md`. Run from the repository root:
 `python3 mddocs/scripts/generate-summary.py --check`.
 
-**migrate-projects.py** - carries a prior harness's `projects/<context>/` documentation
-into this harness's `projects/` plane (ADR-0029 Q5) and rewires the nav. It repairs each
-context `index.md` front-matter (ADR-0031), registers the context in `projects/index.md`
--> "Current contexts", wires it into the Projects Plane node of `nav.yaml`, and
-regenerates `SUMMARY.md`. Dry-run by default; `--yes` to apply. It moves harness-owned
+**migrate-projects.py** - carries a prior harness's project documentation into this
+harness's `projects/` plane (ADR-0029 Q5) and rewires the nav. `--source` accepts a
+harness root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory;
+the source is read-only. The adopt flow preflights full coverage (tracked/local-only,
+excluded/nested-repo/symlink, uncovered paths), safely repairs context `index.md`
+front-matter minimally (ADR-0031, preserving stable CTX IDs, fail-closed on malformed
+YAML, reporting assurance manifest invalidation), merges existing destination
+contexts/nav and old project sub-pages, validates destination gates (metadata, links,
+anchors, em-dash, privacy/secret, nav targets) before writing, registers the context in
+`projects/index.md` -> "Current contexts", wires it into the Projects Plane node of
+`nav.yaml`, and regenerates `SUMMARY.md`. Dry-run by default; `--yes` to apply;
+`--report <path>` for the coverage/preflight report. It moves harness-owned
 documentation about a context only - never customer work product. `--mode recover` is the
 additive recovery flow for an already-populated adopter release: it copies missing files
 per file into an existing context and records a per-path disposition contract (`verified

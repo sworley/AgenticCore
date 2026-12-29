@@ -35,7 +35,8 @@ runbook - a documentation-plane operation, not a feature-task flow.
 
 ```
 # Fresh adoption (default)
-python3 mddocs/scripts/migrate-projects.py --source <dir> [--yes]
+python3 mddocs/scripts/migrate-projects.py --source <dir> \
+    [--exclude <glob>] [--report <path>] [--yes]
 
 # Additive recovery into an already-populated adopter release
 python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
@@ -49,24 +50,29 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
     [--security-scan <s>] [--review-ref <ref>] [--provenance-ticket <AC-XXXX>] --yes
 ```
 
-- `--source <dir>` - prior harness root (`<dir>/projects/`) or directly a
-  `projects/` directory.
+- `--source <dir>` - prior harness root containing `mddocs/projects/` (current
+  layout) or `projects/` (legacy layout), or directly a `projects/` directory.
+  The source tree is **read-only** and is never written. The script refuses a
+  source that overlaps the destination projects plane (same path, or one inside
+  the other).
 - `--mode <m>` - `adopt` (default, fresh adoption) or `recover` (additive
   recovery). See [Additive recovery mode](#additive-recovery-mode).
 - `--yes` - apply the changes. Without it, the tool is a **dry run** (shows what
   would change, writes nothing).
 - `--source-rev` / `--target-rev` - pin the source and target revisions
   (`recover` mode; default is git `HEAD` of each side, else `unversioned`).
-- `--exclude <glob>` - exclude a source path from the approved scope
-  (`recover` mode, repeatable).
+- `--exclude <glob>` - exclude a source path from scope (adopt + recover,
+  repeatable). In `adopt`, use it to explicitly resolve an uncovered path (for
+  example a non-context top-level file or a directory without `index.md`).
 - `--hold <glob>` - hold a source path for pending inspection (`recover` mode,
   repeatable).
 - `--approve <path>` - accept a held / differing source path so its source is
   copied (`recover` mode, repeatable).
 - `--accept-dest <path>` - accept a differing destination as authoritative
   (`recover` mode, repeatable).
-- `--report <path>` - write a recovery report (markdown) to a file
-  (`recover` mode).
+- `--report <path>` - write a migration or recovery report (markdown) to a file
+  (adopt + recover). In `adopt`, the coverage/preflight report is written in
+  dry-run too, including when preflight blocks the apply.
 - `--certify-bundle` - hybrid backfill: write the per-path assurance manifest
   and stamp the `assurance` block onto the destination bundle (ADR-0044 D4),
   marking a known-good set as a trusted bundle.
@@ -76,20 +82,52 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
   / none). Only `docs-reviewer` / `security-reviewer` / `HIL` verdicts are a
   framework trust anchor (ADR-0044 D5).
 
-## What it does (per context)
+## What it does (adopt flow)
 
-1. **Copy** the source `projects/<context>/` into `mddocs/projects/`
-   (idempotent - an existing context is left intact).
-2. **Repair** `<context>/index.md` front-matter to the ADR-0031 contract
-   (`schema_version`, `id: CTX-<slug>`, `kind: context`, `title`, `purpose`,
-   `status`), fail-closed if it cannot.
-3. **Register** the context in `projects/index.md` -> "Current contexts".
-4. **Wire** the context into the Projects Plane node of `mddocs/nav.yaml` and
-   regenerate `SUMMARY.md` via `generate-summary.py` (SH-0054).
-5. **Verify** links across the migrated set.
+1. **Resolve and guard the source.** Accept a current-layout harness root
+   (`mddocs/projects/`), a legacy root (`projects/`), or a direct `projects/`
+   directory. Verify source and destination do not overlap; the source is only
+   read.
+2. **Preflight the full coverage inventory (nothing skipped silently).** List
+   contexts (directories with `index.md`), every file planned for copy with
+   tracked/local-only counts, excluded/ignored paths, nested Git repositories
+   and symlinks (explicitly excluded, not copied - ADR-0006/ADR-0042), and
+   uncovered top-level files or directories without `index.md`. Uncovered paths
+   block until the HIL adds a context index or explicitly excludes them with
+   `--exclude`. `--report <path>` writes this inventory (including on dry-run).
+3. **Plan safe frontmatter repair.** Repair `<context>/index.md` to the
+   ADR-0031 contract (`schema_version`, `id: CTX-<SLUG>`, `kind: context`,
+   `title`, `purpose`, `status`) only when a semantic field is missing; a
+   compliant file is copied byte-for-byte. Existing stable `CTX-*` IDs are
+   preserved (a directory-slug mismatch is a warning, not an overwrite).
+   Malformed YAML fails closed without rewriting or losing fields. Any
+   `assurance.manifest.yaml` hash mismatch caused by an index change is surfaced
+   as a blocking finding (ADR-0044 D3 - re-verify, do not inherit control).
+4. **Copy with hash verification.** Copy all ordinary context files and assets
+   (including local-only files) into `mddocs/projects/<context>/`; verify source
+   and destination hashes. Existing destination contexts are left intact and
+   repaired safely in place; use `recover` mode to add missing files inside
+   them.
+5. **Run destination-gate preflight before writing.** Check every planned
+   document for: `document_type` / `category` vocabulary (`metadata-standard`
+   sections 2/5), `primary: true` + `redirect` conflict, em-dash (no-em-dash
+   rule), broken relative links and anchors (code fences and inline code are
+   ignored, `.html` resolves to `.md`), high-signal privacy/secret patterns
+   (the `check-privacy.sh` class plus private keys/tokens), nav targets, and
+   assurance manifest hashes. Blocking findings leave the target unchanged
+   (transactional preflight). Fix the findings, exclude an intentional legacy
+   path with `--exclude` where appropriate, or surface to the HIL.
+6. **Merge and register.** Merge source contexts with any existing destination
+   contexts in `projects/index.md` -> "Current contexts" (rows use the
+   frontmatter `id`, `title`, `purpose`, `status`, never directory-derived
+   guesses). Merge the Projects Plane nav with existing destination nav and the
+   old project nav/`SUMMARY.md` subtree (including project sub-pages), then
+   regenerate `SUMMARY.md` via `generate-summary.py` (SH-0054). Management-plane
+   nav is preserved.
 
-Exit codes: `0` ok, `1` error / unresolved. Run the docs gates after applying
-(`validate-docs.sh`).
+Exit codes: `0` ok, `1` error / blocking preflight findings / unresolved
+recovery. Run the docs gates after applying (`validate-docs.sh`).
+Regression tests: `tests/test_migrate_projects.py` (adopt + recover).
 
 ## Additive recovery mode
 
@@ -206,10 +244,12 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    ```
 2. **Dry-run** (no writes):
    ```sh
-   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior
+   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior \
+     --report /tmp/prior-adopt-report.md
    ```
-   Expect it to report `[copy]`, `[repair]`, `[registry]`, `[nav]`, `[links]`, and
-   stop before writing.
+   Expect it to report `[copy]`, `[repair]`, `[registry]`, `[nav]`, preflight
+   findings if any, and stop before writing. The source can also be a
+   current-layout harness root containing `mddocs/projects/`.
 3. **Apply in a scratch checkout:**
    ```sh
    python3 mddocs/scripts/migrate-projects.py --source /tmp/prior --yes
@@ -219,7 +259,8 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    bash mddocs/scripts/validate-docs.sh
    ```
    Expect `ALL GATES PASS`, and `projects/index.md` -> *Current contexts* plus the
-   Projects Plane node of `nav.yaml` now list the context.
+   Projects Plane node of `nav.yaml` now list the context (with frontmatter
+   labels and any project sub-pages merged).
 
 **End-to-end via adoption** (Flow A, `--migrate-projects`; the `.01` suffix is
 appended to `--target`):
@@ -229,6 +270,9 @@ mddocs/scripts/export-framework.sh --flow empty --target /tmp/adopt \
 # then validate in the created `.01` layer:
 cd /tmp/adopt.01 && bash mddocs/scripts/validate-docs.sh
 ```
+
+`--migrate-projects` accepts the same source shapes as `--source`: a harness
+root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory.
 
 ## See also
 

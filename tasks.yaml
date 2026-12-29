@@ -1513,10 +1513,12 @@ tasks:
     size: XS
     labels: [docs, tooling, cleanup]
     agent: baseline-steward
-    status: in_progress
+    status: merged
     branch: "docs/AC-0038-adopt-sh-notes-cleanup"
+    merged_to: dev
     bench: .01
     blocked_by: []
     created: "2026-12-29"
     updated: "2026-12-29"
     started_at: "2026-12-29T16:28:21"
+    completed_at: "2026-12-29T16:54:54"

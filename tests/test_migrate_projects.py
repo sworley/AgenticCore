@@ -1,8 +1,15 @@
-"""Regression tests for migrate-projects.py additive recovery (AC-0028).
+"""Regression tests for migrate-projects.py.
 
-Covers the disposition contract and the scenario set called out in the field
-report (project-migration-recovery-improvement.md, archived at tag
-archive/fix-friction-on-project-upgrades) and in ticket AC-0028:
+Coverage:
+  * `AdoptTests` (AC-0037) - current/legacy source resolution, coverage preflight,
+    minimal/stable frontmatter repair, startup/metadata/link/anchor/em-dash/
+    privacy/secret/nav/assurance preflight gates, destination merge and project
+    sub-page nav/SUMMARY merge, read-only source/overlap guard, recover exit code,
+    certify-bundle timestamp.
+  * `RecoverTests` (AC-0028) - additive recovery disposition contract and the
+    scenario set called out in the field report
+    (project-migration-recovery-improvement.md, archived at tag
+    archive/fix-friction-on-project-upgrades) and ticket AC-0028:
 
   1. an existing project context with a missing binary - recovered + hash-verified;
   2. two differently-edited editions of a deck - held, never clobbered;
@@ -23,6 +30,7 @@ import io
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -361,6 +369,379 @@ class RecoverTests(unittest.TestCase):
             index = f.read()
         self.assertIn("verification: verified", index)
         self.assertIn("reviewed_by: HIL", index)
+        self.assertTrue(manifest.get("generated"), "certify_bundle must stamp a generated timestamp")
+
+
+ADOPT_INDEX = (
+    "---\n"
+    "schema_version: \"1.0\"\n"
+    "id: CTX-ACME\n"
+    "kind: context\n"
+    "title: Acme Project\n"
+    "purpose: customer-engineering\n"
+    "status: active\n"
+    "---\n\n"
+    "# Acme Project\n\n"
+    "Harness-owned documentation about the Acme project context.\n"
+)
+
+ADOPT_ACTIVITY = (
+    "---\n"
+    "document_type: analysis\n"
+    "category: Work\n"
+    "title: Activity 9001\n"
+    "---\n\n"
+    "# Activity 9001\n"
+)
+
+
+def _adopt_args(source, yes=False, exclude=None, report=None):
+    return SimpleNamespace(source=source, yes=yes, mode="adopt",
+                           exclude=exclude or [], report=report)
+
+
+class AdoptTests(unittest.TestCase):
+    """Regression tests for the hardened adopt flow (AC-0037)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="mp-ac0037-")
+        self.addCleanup(self._tmp.cleanup)
+        self.base = self._tmp.name
+        self._orig = {n: getattr(MP, n) for n in (
+            "PROJECTS", "PROJECTS_INDEX", "NAV_YAML", "MDDOCS",
+            "GENERATE_SUMMARY", "REPO_ROOT")}
+        for name, val in self._orig.items():
+            self.addCleanup(setattr, MP, name, val)
+
+        self.target = os.path.join(self.base, "target")
+        self.mddocs = os.path.join(self.target, "mddocs")
+        os.makedirs(os.path.join(self.mddocs, "scripts"))
+        os.makedirs(os.path.join(self.mddocs, "projects"))
+        os.makedirs(os.path.join(self.mddocs, "management"))
+        _write(os.path.join(self.mddocs, "management", "index.md"),
+               "---\ndocument_type: index\ncategory: Governance\n---\n\n# Management Plane\n")
+        _write(os.path.join(self.mddocs, "projects", "index.md"),
+               "---\ndocument_type: index\ncategory: Reference\n---\n\n# Projects Plane\n\n"
+               "## Current contexts\n\n_None yet._\n")
+        _write(os.path.join(self.mddocs, "nav.yaml"),
+               "schema: nav/v1\nnav:\n"
+               "- path: management/index.md\n  title: Management Plane\n"
+               "- path: projects/index.md\n  title: Projects Plane\n")
+        shutil.copy(os.path.join(REPO_ROOT, "mddocs", "scripts", "metadata-standard.md"),
+                    os.path.join(self.mddocs, "scripts", "metadata-standard.md"))
+        shutil.copy(os.path.join(REPO_ROOT, "mddocs", "scripts", "generate-summary.py"),
+                    os.path.join(self.mddocs, "scripts", "generate-summary.py"))
+        MP.PROJECTS = os.path.join(self.mddocs, "projects")
+        MP.PROJECTS_INDEX = os.path.join(MP.PROJECTS, "index.md")
+        MP.NAV_YAML = os.path.join(self.mddocs, "nav.yaml")
+        MP.MDDOCS = self.mddocs
+        MP.GENERATE_SUMMARY = os.path.join(self.mddocs, "scripts", "generate-summary.py")
+        MP.REPO_ROOT = self.target
+
+    def _make_source(self, name="old", ctx="acme", files=None, index=ADOPT_INDEX,
+                     summary=None, legacy_root=False):
+        root = os.path.join(self.base, name)
+        projects = os.path.join(root, "projects") if legacy_root else os.path.join(root, "mddocs", "projects")
+        cdir = os.path.join(projects, ctx)
+        _write(os.path.join(cdir, "index.md"), index)
+        for rel, content in (files or {}).items():
+            _write(os.path.join(cdir, rel), content)
+        if summary is not None:
+            mddocs = os.path.join(root, "mddocs")
+            _write(os.path.join(mddocs, "SUMMARY.md"), summary)
+        _init_git(root)
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "init")
+        return root
+
+    def _run_adopt(self, source, **kw):
+        args = _adopt_args(source, **kw)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return MP.run_adopt(args)
+
+    def _snapshot(self, root):
+        out = {}
+        for dirpath, _dirs, files in os.walk(root):
+            for fn in files:
+                p = os.path.join(dirpath, fn)
+                with open(p, "rb") as f:
+                    out[os.path.relpath(p, root)] = hashlib.sha256(f.read()).hexdigest()
+        return out
+
+    def test_source_root_resolves_mddocs_projects_and_legacy_projects(self):
+        current = self._make_source(name="current")
+        legacy = self._make_source(name="legacy", legacy_root=True)
+        self.assertEqual(os.path.normpath(MP.resolve_source_projects(current)),
+                         os.path.join(current, "mddocs", "projects"))
+        self.assertEqual(os.path.normpath(MP.resolve_source_projects(legacy)),
+                         os.path.join(legacy, "projects"))
+        res = self._run_adopt(current)
+        self.assertEqual(len(res["plan"]["contexts"]), 1)
+        self.assertFalse(res["applied"])
+
+    def test_adopt_copies_context_and_merges_summary_nav_metadata(self):
+        summary = (
+            "# Summary\n\n"
+            "- [Projects Plane](projects/index.md)\n"
+            "  - [Acme Project](projects/acme/index.md)\n"
+            "    - [Activity 9001](projects/acme/activities/ac-9001/index.md)\n"
+        )
+        src = self._make_source(files={"activities/ac-9001/index.md": ADOPT_ACTIVITY,
+                                       "assets/data.bin": b"\x00BIN\x01"},
+                                summary=summary)
+        before = self._snapshot(src)
+        report = os.path.join(self.base, "adopt-report.md")
+        res = self._run_adopt(src, report=report)
+        self.assertFalse(res["applied"])
+        self.assertEqual(os.listdir(MP.PROJECTS), ["index.md"])  # dry-run writes nothing
+        self.assertIn("Coverage inventory", open(report).read())
+        self.assertIn("DRY-RUN", open(report).read())
+
+        res = self._run_adopt(src, yes=True, report=report)
+        self.assertTrue(res["applied"])
+        self.assertEqual(res["copied"], 3)
+        self.assertEqual(self._snapshot(src), before)  # source read-only
+        with open(os.path.join(MP.PROJECTS, "acme", "index.md"), "rb") as f:
+            with open(os.path.join(src, "mddocs", "projects", "acme", "index.md"), "rb") as g:
+                self.assertEqual(f.read(), g.read())  # compliant index not rewritten
+        registry = open(MP.PROJECTS_INDEX).read()
+        self.assertIn("| CTX-ACME | Acme Project | customer-engineering | active |", registry)
+        nav = open(MP.NAV_YAML).read()
+        self.assertIn("path: projects/acme/index.md", nav)
+        self.assertIn("title: Acme Project", nav)
+        self.assertIn("path: projects/acme/activities/ac-9001/index.md", nav)
+        self.assertIn("title: Activity 9001", nav)
+        summary_out = open(os.path.join(self.mddocs, "SUMMARY.md")).read()
+        self.assertIn("[Acme Project](projects/acme/index.md)", summary_out)
+        self.assertIn("[Activity 9001](projects/acme/activities/ac-9001/index.md)", summary_out)
+        self.assertIn("Management Plane", summary_out)
+        report_text = open(report).read()
+        self.assertIn("**Status:** applied", report_text)
+
+    def test_stable_id_preserved_and_index_repair_preserves_unknown_fields(self):
+        index = (
+            "---\n"
+            "schema_version: \"1.0\"\n"
+            "id: CTX-STABLE-ID\n"
+            "kind: context\n"
+            "title: Custom Title\n"
+            "custom_field: keep-me\n"
+            "status: active\n"
+            "---\n\n# Custom\n"
+        )
+        src = self._make_source(ctx="renamed-dir", index=index)
+        res = self._run_adopt(src, yes=True)
+        ctx = res["plan"]["contexts"][0]
+        self.assertEqual(ctx["id"], "CTX-STABLE-ID")
+        self.assertTrue(ctx["index_changed"])  # purpose is added
+        self.assertIn("purpose", ctx["index_changes"])
+        out = open(os.path.join(MP.PROJECTS, "renamed-dir", "index.md")).read()
+        self.assertIn("id: CTX-STABLE-ID", out)
+        self.assertIn("custom_field: keep-me", out)
+        self.assertIn("purpose:", out)
+        registry = open(MP.PROJECTS_INDEX).read()
+        self.assertIn("CTX-STABLE-ID", registry)
+        self.assertIn("Custom Title", registry)
+
+    def test_malformed_frontmatter_blocks_without_writing(self):
+        bad = "---\nid: CTX-BAD\nkind: context\ntitle: [unclosed\n---\n# Bad\n"
+        src = self._make_source(ctx="bad", index=bad)
+        report = os.path.join(self.base, "bad-report.md")
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=True, report=report)
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "bad")))
+        self.assertIn("malformed YAML frontmatter", open(report).read())
+
+    def test_uncovered_paths_block_until_excluded(self):
+        src = self._make_source()
+        root_projects = os.path.join(src, "mddocs", "projects")
+        _write(os.path.join(root_projects, "NoIndexProject", "notes.md"), "# no index\n")
+        _write(os.path.join(root_projects, "README.txt"), "top-level\n")
+        _init_git(src)
+        _git(src, "add", "-A")
+        _git(src, "commit", "-q", "-m", "extras")
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=True)
+        self.assertEqual(os.listdir(MP.PROJECTS), ["index.md"])
+        res = self._run_adopt(src, yes=True, exclude=["NoIndexProject", "README.txt"])
+        self.assertTrue(res["applied"])
+        self.assertTrue(os.path.isfile(os.path.join(MP.PROJECTS, "acme", "index.md")))
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "NoIndexProject")))
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "README.txt")))
+
+    def test_nested_repo_excluded_and_tracked_local_only_reported(self):
+        src = self._make_source(files={"activities/a/index.md": ADOPT_ACTIVITY})
+        root_projects = os.path.join(src, "mddocs", "projects")
+        nested = os.path.join(root_projects, "acme", "nested-repo")
+        os.makedirs(nested)
+        _write(os.path.join(nested, "customer.md"), "customer\n")
+        _init_git(nested)
+        _git(nested, "add", "-A")
+        _git(nested, "commit", "-q", "-m", "nested")
+        # local-only file (not tracked by source git)
+        local_only = os.path.join(root_projects, "acme", "local-only.md")
+        with open(local_only, "w") as f:
+            f.write("---\ndocument_type: reference\ncategory: Reference\n---\n# Local\n")
+        _write(os.path.join(root_projects, "acme", "notes.md"),
+               "---\ndocument_type: reference\ncategory: Reference\n---\n# Notes\n")
+        _git(src, "add", "mddocs/projects/acme/notes.md")
+        _git(src, "commit", "-q", "-m", "add notes")
+        report = os.path.join(self.base, "report.md")
+        res = self._run_adopt(src, yes=True, report=report)
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "acme", "nested-repo")))
+        self.assertTrue(os.path.exists(os.path.join(MP.PROJECTS, "acme", "local-only.md")))
+        self.assertIn("nested Git repository", " ".join(e["reason"] for e in res["plan"]["excluded"]))
+        text = open(report).read()
+        self.assertIn("tracked=", text)
+        self.assertIn("local-only=", text)
+        self.assertIn("local-only=1", text)
+
+    def test_assurance_manifest_mismatch_is_blocking(self):
+        src = self._make_source()
+        cdir = os.path.join(src, "mddocs", "projects", "acme")
+        # Replace index with a certified bundle that needs repair (missing purpose).
+        index_assured = (
+            "---\n"
+            "schema_version: \"1.0\"\n"
+            "id: CTX-ACME\n"
+            "kind: context\n"
+            "title: Acme Project\n"
+            "status: active\n"
+            "assurance:\n"
+            "  verification: verified\n"
+            "  reviewed_by: HIL\n"
+            "  review_ref: review-ledger/x\n"
+            "  security_scan: clean\n"
+            "---\n\n# Acme Project\n"
+        )
+        _write(os.path.join(cdir, "index.md"), index_assured)
+        _write(os.path.join(cdir, "activities", "ac-9001", "index.md"), ADOPT_ACTIVITY)
+        digests = {}
+        for dirpath, _dirs, files in os.walk(cdir):
+            for fn in files:
+                p = os.path.join(dirpath, fn)
+                rel = os.path.relpath(p, cdir).replace(os.sep, "/")
+                digests[rel] = _sha(p)
+        _write(os.path.join(cdir, "assurance.manifest.yaml"),
+               yaml.safe_dump({"context": "CTX-ACME", "verification": "verified",
+                               "reviewed_by": "HIL", "review_ref": "review-ledger/x",
+                               "security_scan": "clean", "sha256": digests}, sort_keys=False))
+        _init_git(src)
+        _git(src, "add", "-A")
+        _git(src, "commit", "-q", "-m", "certified")
+        report = os.path.join(self.base, "assurance-report.md")
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=True, report=report)
+        self.assertNotIn("acme", os.listdir(MP.PROJECTS))
+        self.assertIn("certification invalidated", open(report).read())
+
+    def test_preflight_metadata_link_anchor_emdash_privacy_and_secret_findings(self):
+        files = {
+            "bad-meta.md": "---\ndocument_type: activity\ncategory: Reference\n---\n# Bad meta\n",
+            "em.md": "---\ndocument_type: reference\ncategory: Reference\n---\n\n# Em\n\nThis has an em dash \u2014 here.\n",
+            "links.md": (
+                "---\ndocument_type: reference\ncategory: Reference\n---\n\n# Links\n\n"
+                "[broken](../nope.md)\n"
+                "[anchor](index.md#nonexistent-heading)\n"
+                "```\n[ignored-in-code](../also-nope.md)\n```\n"
+            ),
+            "privacy.md": (
+                "---\ndocument_type: reference\ncategory: Reference\n---\n\n"
+                "Path " + "/home" + "/" + "alice/secret\n"
+                "TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX\n"
+            ),
+        }
+        src = self._make_source(files=files)
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=False)
+        plan = MP.build_adopt_plan(MP.resolve_source_projects(src), _adopt_args(src))
+        messages = [f["message"] for f in plan["findings"]]
+        cats = {f["category"] for f in plan["findings"]}
+        self.assertIn("metadata", cats)
+        self.assertIn("em-dash", cats)
+        self.assertIn("link", cats)
+        self.assertIn("privacy", cats)
+        self.assertIn("secret", cats)
+        self.assertTrue(any("document_type 'activity'" in m for m in messages))
+        link_msgs = [f["message"] for f in plan["findings"] if f["category"] == "link"]
+        self.assertTrue(any("broken link target" in m and "../nope.md" in m for m in link_msgs))
+        self.assertTrue(any("broken anchor" in m and "#nonexistent-heading" in m for m in link_msgs))
+        self.assertFalse(any("../also-nope.md" in m for m in link_msgs))
+        self.assertEqual(os.listdir(MP.PROJECTS), ["index.md"])
+
+    def test_nav_target_missing_blocks(self):
+        summary = (
+            "# Summary\n\n"
+            "- [Projects Plane](projects/index.md)\n"
+            "  - [Acme Project](projects/acme/index.md)\n"
+            "    - [Missing](projects/acme/missing.md)\n"
+        )
+        src = self._make_source(summary=summary)
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=True)
+        self.assertEqual(os.listdir(MP.PROJECTS), ["index.md"])
+        plan = MP.build_adopt_plan(MP.resolve_source_projects(src), _adopt_args(src))
+        self.assertTrue(any(f["category"] == "nav" and "projects/acme/missing.md" in f["path"]
+                            for f in plan["findings"]))
+
+    def test_merge_preserves_existing_destination_contexts_and_nav(self):
+        # Existing destination context + nav entry (not in source).
+        existing_dir = os.path.join(MP.PROJECTS, "existing")
+        _write(os.path.join(existing_dir, "index.md"),
+               "---\nschema_version: \"1.0\"\nid: CTX-EXISTING\nkind: context\n"
+               "title: Existing Project\npurpose: research\nstatus: active\n---\n\n# Existing Project\n")
+        _write(os.path.join(existing_dir, "page.md"),
+               "---\ndocument_type: reference\ncategory: Reference\n---\n\n# Existing Page\n")
+        _write(MP.NAV_YAML,
+               "schema: nav/v1\nnav:\n"
+               "- path: management/index.md\n  title: Management Plane\n"
+               "- path: projects/index.md\n  title: Projects Plane\n"
+               "  children:\n  - path: projects/existing/index.md\n    title: Existing Project\n"
+               "    children:\n    - path: projects/existing/page.md\n      title: Existing Page\n")
+        # Old source summary has both context index + a subpage for the new context.
+        summary = (
+            "# Summary\n\n"
+            "- [Projects Plane](projects/index.md)\n"
+            "  - [Acme Project](projects/acme/index.md)\n"
+            "    - [Activity 9001](projects/acme/activities/ac-9001/index.md)\n"
+        )
+        src = self._make_source(files={"activities/ac-9001/index.md": ADOPT_ACTIVITY}, summary=summary)
+        self._run_adopt(src, yes=True)
+        self.assertTrue(os.path.exists(os.path.join(existing_dir, "page.md")))
+        self.assertTrue(os.path.exists(os.path.join(MP.PROJECTS, "acme", "index.md")))
+        registry = open(MP.PROJECTS_INDEX).read()
+        self.assertIn("CTX-EXISTING", registry)
+        self.assertIn("CTX-ACME", registry)
+        nav = open(MP.NAV_YAML).read()
+        self.assertIn("path: projects/existing/index.md", nav)
+        self.assertIn("path: projects/existing/page.md", nav)
+        self.assertIn("path: projects/acme/index.md", nav)
+        self.assertIn("path: projects/acme/activities/ac-9001/index.md", nav)
+        summary_out = open(os.path.join(self.mddocs, "SUMMARY.md")).read()
+        self.assertIn("[Existing Project](projects/existing/index.md)", summary_out)
+        self.assertIn("[Existing Page](projects/existing/page.md)", summary_out)
+        self.assertIn("[Acme Project](projects/acme/index.md)", summary_out)
+
+    def test_source_destination_overlap_is_refused(self):
+        with self.assertRaises(SystemExit):
+            MP.check_source_target_separation(MP.PROJECTS)
+        # Also refuse running with the destination as --source.
+        with self.assertRaises(SystemExit):
+            self._run_adopt(self.target, yes=True)
+
+    def test_recover_main_exits_nonzero_on_unresolved_holds(self):
+        orig = MP.run_recover
+        MP.run_recover = lambda args: {"unresolved": [object()]}
+        orig_argv = sys.argv
+        try:
+            sys.argv = ["migrate-projects.py", "--source", self.base, "--mode", "recover"]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    MP.main()
+            self.assertEqual(cm.exception.code, 1)
+        finally:
+            MP.run_recover = orig
+            sys.argv = orig_argv
 
 
 if __name__ == "__main__":

@@ -1422,3 +1422,64 @@ tasks:
     updated: "2026-12-28"
     started_at: "2026-12-28T23:44:16"
     completed_at: "2026-12-28T23:54:34"
+
+  - id: AC-0037
+    title: "Harden migrate-projects adopt flow: source discovery, coverage preflight, safe frontmatter, merge nav/SUMMARY, destination gates"
+    description: |
+      Hardening of mddocs/scripts/migrate-projects.py (SH-0055) before the v1.2.0
+      release, based on the 2026-12-29 review of the adopt flow for the
+      AgenticTeam.v8.01 -> AgenticTeam.v9.01 scenario (current-layout source
+      mddocs/projects/). P0/P1 items addressed:
+
+      P0:
+      - Resolve --source from a current-layout harness root (mddocs/projects/), a
+        legacy harness root (projects/), or a direct projects/ directory; clearer
+        error; docs/skill/bootstrap/export-framework usage updated.
+      - Full coverage preflight report (dry-run and --report): inventory every
+        source path, contexts, tracked/local-only counts, excluded/ignored paths,
+        nested Git repositories/symlinks explicitly excluded, uncovered top-level
+        files/dirs without index.md blocking until HIL adds index or --exclude.
+      - Safe minimal frontmatter repair: no rewrite when semantically unchanged;
+        preserve stable existing CTX-* IDs; preserve unknown keys; fail closed on
+        malformed YAML (no data loss); validate kind/status/id; surface assurance
+        manifest hash invalidation as blocking per ADR-0044 D3.
+      - Merge destination contexts/nav instead of replacing; read registry/nav
+        labels from frontmatter (id/title/purpose/status); carry old project
+        nav/SUMMARY subtree including sub-pages into Projects Plane; structural
+        nav update.
+      - Transactional preflight of destination gates before writing: metadata
+        vocabulary (document_type/category), redirect contract, em-dash, links and
+        anchors (code fences stripped), privacy/secret patterns, nav targets,
+        assurance manifests. Blocking findings leave target unchanged; --report
+        writes the preflight report; read-only source and source/destination
+        overlap guard.
+      - P1: align link extraction/anchors with check-links behavior; scan
+        privacy/secret content before copy; recover exits non-zero on unresolved
+        holds; certify_bundle stamps a generated timestamp.
+
+      Tests: adopt regression tests cover both source layouts, copy/hash/source
+      read-only, summary/nav/sub-page merge, metadata labels, stable ID, minimal
+      repair, malformed YAML, uncovered/exclude, nested repo/local-only report,
+      assurance mismatch, metadata/link/anchor/em-dash/privacy/secret findings,
+      nav target missing, existing destination merge, overlap guard, recover exit
+      code, certify timestamp; existing recover tests unchanged.
+    acceptance_criteria:
+      - "migrate-projects.py resolves --source for mddocs/projects/, projects/, and direct projects dir; source read-only guard and overlap refusal implemented; docs + skill + bootstrap/adopt runbooks + export-framework usage updated"
+      - "Adopt preflight coverage report (dry-run + --report) inventories contexts/files/tracked/local-only/excluded/nested repos/symlinks/uncovered paths; uncovered paths block or require explicit --exclude; nothing skipped silently"
+      - "Context index repair is minimal/semantic-only, preserves stable CTX IDs and unknown keys, fails closed on malformed YAML, validates ADR-0031 fields, and reports assurance manifest invalidation"
+      - "Registry/nav update merges existing destination contexts and nav, reads frontmatter id/title/purpose/status, carries old project nav/SUMMARY sub-pages, and preserves management nav; SUMMARY regenerated"
+      - "Destination gate preflight (metadata vocab, redirect contract, em-dash, links/anchors with code fences stripped, privacy/secret patterns, nav targets, assurance) blocks before writes; target unchanged on findings; --report writes the report"
+      - "P1 fixes included: link/asset extraction aligned with check-links; privacy/secret scan before copy; recover exits 1 on unresolved holds; certify_bundle generated timestamp"
+      - "tests/test_migrate_projects.py has adopt + recover tests passing; validate-docs ALL GATES PASS (reconcile, links, nav sync, mdbook); knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0029, ADR-0031, ADR-0033, ADR-0042, ADR-0044]
+    priority: P1
+    size: L
+    labels: [fix, adopter, migration, tooling, docs, tests]
+    agent: baseline-steward
+    status: in_progress
+    branch: "fix/AC-0037-migrate-projects-adopt-hardening"
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T01:08:13"

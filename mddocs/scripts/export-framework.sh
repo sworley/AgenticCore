@@ -135,6 +135,10 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --slug <SLUG>        Adopter project slug (non-empty uppercase ASCII)
   --dry-run            Report only - zero side effects
   --force              Override the Flow B dirty-tree guard ONLY
+  --migrate-projects <dir>
+                       Carry project contexts from a prior harness root
+                       (mddocs/projects/ or projects/) or a projects/ directory
+                       into the new adopter's projects plane (Flow A only).
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
 

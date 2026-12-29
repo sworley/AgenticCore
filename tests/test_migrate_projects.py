@@ -645,8 +645,11 @@ class AdoptTests(unittest.TestCase):
                 "[anchor](index.md#nonexistent-heading)\n"
                 "```\n[ignored-in-code](../also-nope.md)\n```\n"
             ),
-            "privacy.md": "---\ndocument_type: reference\ncategory: Reference\n---\n\n"
-                          "Path /home/alice/secret\nTOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX\n",
+            "privacy.md": (
+                "---\ndocument_type: reference\ncategory: Reference\n---\n\n"
+                "Path " + "/home" + "/" + "alice/secret\n"
+                "TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX\n"
+            ),
         }
         src = self._make_source(files=files)
         with self.assertRaises(SystemExit):

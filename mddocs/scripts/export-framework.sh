@@ -142,7 +142,9 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
                        Uses preserve/raw import mode (ADR-0049): byte-for-byte
                        copy, advisory framework-doc findings, secrets block,
                        and migration provenance recorded in
-                       mddocs/projects/migration-manifest.yaml.
+                       mddocs/projects/migration-manifest.yaml. Bootstraps the
+                       target .venv via python-env.sh first so migration has
+                       pinned PyYAML.
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
 
@@ -1037,6 +1039,12 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # adopt.sh builds .envrc from .envrc.template after export.
   ".envrc"
   ".envrc.local"
+  # .venv is gitignored and machine-local (absolute interpreter symlinks,
+  # host-specific pyvenv.cfg, installed packages). The tar working-tree walk
+  # does not honor gitignore, so exclude it explicitly; the adopter's own
+  # .venv is created by python-env.sh (before migration when --migrate-projects
+  # is used, otherwise in adopt.sh Step 5).
+  ".venv"
   # .codex/config.toml + README.md are GENERATED at adoption (tool-adapter.sh
   # --tool codex) from mcp/manifest.json; never ship a static or machine-generated
   # copy (a stale absolute-path config caused the v1.0.0 codex MCP failure).
@@ -1415,6 +1423,49 @@ write_reconciliation_report() {
 }
 
 # ---------------------------------------------------------------------------
+# ensure_target_python_for_migration - make the target's Python environment
+# available before migrate-projects.py runs.
+#
+# migrate-projects.py (and its generate-summary.py child) import PyYAML. On a
+# fresh adopter tree the system python3 may not have PyYAML, and adopt.sh's
+# Step 5 creates .venv only AFTER export returns. Bootstrap the target's
+# pinned .venv here (using the exported python-env.sh) so migration runs under
+# the same interpreter every time. adopt.sh Step 5 then reuses/validates the
+# existing .venv idempotently. Output is captured to keep the adoption log
+# quiet; failures surface the tail of the captured log.
+# ---------------------------------------------------------------------------
+ensure_target_python_for_migration() {
+  local target="$1"
+  local target_python="$target/.venv/bin/python"
+  local env_script="$target/mddocs/scripts/setup/python-env.sh"
+  local pyenv_log
+
+  if [ -x "$target_python" ] && "$target_python" -c 'import yaml' >/dev/null 2>&1; then
+    return 0
+  fi
+  if [ ! -x "$env_script" ]; then
+    err "cannot migrate project contexts: $env_script is missing or not executable"
+    err "the target Python environment is required for PyYAML (migrate-projects.py + generate-summary.py)"
+    return 1
+  fi
+
+  log "==> Preparing target Python environment for project migration (PyYAML)"
+  pyenv_log="$(mktemp "${TMPDIR:-/tmp}/export-framework-pyenv.XXXXXX")" || return 1
+  if ! ( cd "$target" && "$env_script" ) >"$pyenv_log" 2>&1; then
+    err "python-env.sh failed while preparing migration dependencies in $target:"
+    tail -n 30 "$pyenv_log" >&2 || true
+    rm -f "$pyenv_log"
+    return 1
+  fi
+  rm -f "$pyenv_log"
+  if [ ! -x "$target_python" ] || ! "$target_python" -c 'import yaml' >/dev/null 2>&1; then
+    err "target Python environment is missing PyYAML after python-env.sh: $target_python"
+    return 1
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # Flow A - empty-dir init (D-7.1)
 # ---------------------------------------------------------------------------
 do_flow_empty() {
@@ -1471,9 +1522,15 @@ do_flow_empty() {
   write_slug_files "$target" "$SLUG"
 
   # Optional: carry project contexts from a prior harness (AC-0023). Fail-closed.
+  # Bootstrap the target Python env first so migrate-projects.py + its
+  # generate-summary.py child run with pinned PyYAML, not an arbitrary system
+  # python3 that may lack it on a fresh adopter workstation.
   if [ -n "$MIGRATE_PROJECTS" ]; then
+    ensure_target_python_for_migration "$target" || return $?
+    local migration_python="$target/.venv/bin/python"
     log "==> Migrating project contexts from $MIGRATE_PROJECTS (preserve mode, ADR-0049)"
-    python3 "$target/mddocs/scripts/migrate-projects.py" --source "$MIGRATE_PROJECTS" --mode preserve --yes
+    "$migration_python" "$target/mddocs/scripts/migrate-projects.py" \
+      --source "$MIGRATE_PROJECTS" --mode preserve --yes || return $?
   fi
 
   # D-7.3 / D-7.5 run before the initial commit too - a fresh git init has

@@ -90,9 +90,13 @@ speculatively (ADR-0029 Q5 / ADR-0033).
 Run from the **target harness repo root**:
 
 ```
-python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir> \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir> \
     --mode preserve [--exclude <glob>] [--report <path>] [--yes]
 ```
+
+Use the target `.venv/bin/python` (created at adoption or by
+`mddocs/scripts/setup/python-env.sh`); the script imports PyYAML and a bare
+system `python3` may not have it.
 
 `--source` accepts a prior harness root containing `mddocs/projects/`
 (current layout) or `projects/` (legacy), or a direct `projects/` directory. The
@@ -170,7 +174,7 @@ and records a per-path **disposition contract** so genuine policy boundaries
 escalate to the HIL rather than being guessed and refused at a category level.
 
 ```
-python3 mddocs/scripts/migrate-projects.py --source <prior-root> --mode recover \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <prior-root> --mode recover \
     [--source-rev <rev>] [--target-rev <rev>] \
     [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
     [--report <path>] [--yes]

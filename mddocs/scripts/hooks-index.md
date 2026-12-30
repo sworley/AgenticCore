@@ -72,5 +72,5 @@ it copies missing files per file into an existing context and records a per-path
 disposition contract (`verified copy` | `already present` | `explicitly excluded` |
 `pending inspection` | `HIL decision required`), escalating genuine policy boundaries
 to the HIL (ADR-0043 D5). Run from the target harness repository root:
-`python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve --yes`, or
-`python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover --yes`.
+`.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode preserve --yes`, or
+`.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover --yes`.

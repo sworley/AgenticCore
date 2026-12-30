@@ -58,16 +58,16 @@ The `recover` flow:
      in which every required path has a verified copy, a verified existing
      equivalent, or an explicit accepted disposition.
 
-Usage:
-  python3 mddocs/scripts/migrate-projects.py --source <dir> \
+Usage (use the target .venv Python; migrate-projects.py imports PyYAML):
+  .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> \
       [--exclude <glob>] [--report <path>] [--yes]
-  python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
+  .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
       [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
-  python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+  .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
       [--source-rev <rev>] [--target-rev <rev>] \
       [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
       [--report <path>] [--yes]
-  python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+  .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
       --certify-bundle [--assurance-verification <v>] [--certified-by <who>] \
       [--security-scan <s>] [--review-ref <ref>] [--provenance-ticket <AC-XXXX>] --yes
 

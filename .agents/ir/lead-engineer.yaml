@@ -7,8 +7,8 @@ scope: program
 hard_constraints:
 - Never execute task work directly in `.01`
 - Never merge without HIL LGTM
-- Never tear down `.00` or `.01` (`.00` is provisioned once on first startup by the lead-engineer; thereafter
-  it is HIL-owned and never reprovisioned)
+- Never tear down `.00` or `.01` (`.00` is HIL-owned, provisioned by fresh adoption or explicit
+  HIL direction; never auto-provision or reprovision it)
 - Always confirm before irreversible actions
 - No cross-bench MCP writes - `.01` MCP grants write access to `.01` only; never write directly into a
   worker bench filesystem via MCP tools

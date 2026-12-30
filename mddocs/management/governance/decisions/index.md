@@ -39,5 +39,6 @@ category: Governance
 | [ADR-0045](adr-0045-workspace-root-scratch-space-workbench-teardown.md) | AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement | accepted | 2026-12-16 |
 | [ADR-0046](adr-0046-session-state-working-files-contract.md) | Session State and Working-Files Contract | accepted | 2026-12-28 |
 | [ADR-0047](adr-0047-mcp-manifest-portable-codex-wiring.md) | MCP Server Manifest and Portable Per-Runtime Wiring | accepted | 2026-12-29 |
+| [ADR-0048](adr-0048-adoption-hil-workspace-provisioning-upgrade.md) | Adoption-Time HIL Workspace Provisioning and Upgrade Preservation | accepted | 2026-12-30 |
 
 → [Historical ADR index](../../../adr/)

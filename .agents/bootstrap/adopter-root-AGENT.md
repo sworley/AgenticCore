@@ -45,11 +45,10 @@ Required response (do this, do not skip or substitute a greeting):
 1. `git status` - confirm the workspace is on the expected branch for your project's
    workflow and is clean
 2. `git worktree list` - review open benches; run `./mddocs/scripts/bench-status.sh --stale`
-   to flag stale benches. **First startup only:** if no `.00` HIL worktree exists, provision it
-   yourself before continuing - run `./mddocs/scripts/provision-bench.sh --pattern h`, then
-   register `.00` in `bench-registry.yaml` with `locked: true`. A fresh project has no `.00`
-   until this once-off provisioning; after it exists `.00` is HIL-owned (never tear it down,
-   never reprovision it - use the in-place overlay refresh instead).
+   to flag stale benches. `.00` (HIL workspace) is provisioned by fresh adoption or by
+   explicit HIL direction; **never auto-provision or modify `.00` yourself**. If `.00` is
+   absent, surface it to the HIL as an advisory. Never tear down or reprovision `.00`;
+   use the in-place overlay refresh if `.01` config changes.
 3. Scan `tasks.yaml` for `in_progress` and `branch_ready` items; surface blockers
 4. Surface the top blocker with its next step
 
@@ -138,6 +137,6 @@ These rules apply every session without exception when creating or modifying `.m
 - **Commit all artifacts** - build output belongs on the branch that produced them
 - **Unknown files escalate** - commit untracked files to the branch they belong to; never ignore silently
 - **`.00` is protected** - no edits without explicit per-action HIL instruction in current
-  conversation (the first-startup provisioning in step 2 above is the single exception; after
-  it exists, `.00` is HIL-owned)
+  conversation; `.00` is HIL-owned (fresh adoption or explicit HIL provisioning creates it;
+  agents never auto-provision it)
 - **Worktree teardown requires HIL authorization** - check for `locked` field before any `git worktree remove`

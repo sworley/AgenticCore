@@ -81,13 +81,14 @@ any bench whose task is already `merged` or `cancelled`:
 Stale benches should be torn down via the session-close checklist before proceeding.
 
 `bench-status.sh` also flags a missing `.00` HIL worktree with an advisory NOTICE
-(on both the normal run and `--stale`) and prints the exact command to provision
-one - `./mddocs/scripts/provision-bench.sh --pattern h`. **On first startup** (no
-`.00` yet) the lead-engineer provisions `.00` itself rather than deferring to the
-operator: run `provision-bench.sh --pattern h`, register `.00` in `bench-registry.yaml`
-with `locked: true`, and confirm the new `.00` opens as `hil-assistant`. After `.00`
-exists it is HIL-owned - never torn down, never reprovisioned. The script itself never
-creates or modifies `.00`; the lead-engineer runs the command. See
+(on both the normal run and `--stale`) and prints the HIL guidance command to
+provision one - `./mddocs/scripts/provision-bench.sh --pattern h`. `.00` is
+HIL-owned: fresh adoption provisions `.00` as part of the adoption sequence; for
+existing/partial trees without `.00`, absence is surfaced to the HIL as an
+advisory and provisioning is an explicit HIL action (or explicit per-action HIL
+direction) - the lead-engineer never auto-provisions or modifies `.00`. `.00` is
+never torn down or reprovisioned; use the in-place overlay refresh if `.01`
+config changes. See
 [Pattern H - provisioning the `.00` HIL worktree](../../architecture/system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
 
 ### Step 4 - Scan task queue
@@ -142,7 +143,7 @@ Session open is complete when:
 - [ ] `git-sync.sh` completed (or skipped with reason)
 - [ ] `git status` shows clean `dev` (or `main` at release cutover)
 - [ ] All open benches are accounted for; no stale benches flagged
-- [ ] `.00` HIL worktree present (provisioned automatically on first startup if absent); the provision command ran if it was missing
+- [ ] `.00` HIL worktree present (fresh adoption provisions it; absent is an advisory surfaced to HIL - never auto-provisioned by an agent)
 - [ ] Top task surfaced to HIL
 - [ ] Both review ledger paths queried; escalations (>7 days) surfaced to HIL
 - [ ] `mddocs/book/` removed

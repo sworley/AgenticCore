@@ -118,6 +118,28 @@ rows after adopting) before upgrading.
 
 ---
 
+## The `.00` HIL workspace (upgrade preservation)
+
+`.00` is the HIL/customer workspace - a long-living git worktree of `.01` on branch
+`workspace/owner`, normally a sibling at `<base>.00`. It is not part of the framework
+delta and `upgrade-check.sh` evaluates the `.01` tree only (reporting whether the
+sibling `.00` is present), but upgrades must preserve it:
+
+- **In-place upgrade (UPGRADE / UPGRADE_VALIDATE):** never delete, move, recreate, or
+  reprovision `.00`; keep its customer repositories untouched. If canonical Pattern H
+  overlay inputs changed, refresh `.00/AGENT.md` and `.00/opencode.json` in place using
+  the documented refresh procedure. Keep its `locked: true` bench-registry entry.
+- **Hard-stop RE-EXPORT / RE-ADOPT:** keep the existing `.01` + `.00` pair intact for
+  rollback. Do not delete, move, reattach, or point the old `.00` worktree at a new
+  repository. A fresh `.01` gets its own `.00` only via fresh adoption
+  (`adopt.sh` Step 9) or explicit HIL-directed `provision-bench.sh --pattern h` after
+  the new repository/initial commit exists. Customer repositories/content in the old
+  `.00` are not part of the framework export - HIL decides and explicitly directs any
+  copy or retirement; never copy customer repos into the new `.00` automatically.
+- If the fresh export is produced with `export-framework.sh` directly rather than
+  `adopt.sh`, `.00` is not provisioned automatically; provision it from the new `.01`
+  (HIL direction) before treating the new deployment as complete.
+
 ## Prerequisites
 
 - The adopter's current baseline version: read the repo-root `framework-version.txt`
@@ -126,6 +148,8 @@ rows after adopting) before upgrading.
   `dev`).
 - A recent backup of the adopter's customizations (or the adopter repo itself).
 - A framework checkout with the target ref available (`--src`).
+- For an existing deployment, the sibling `.00` HIL worktree as created by adoption
+  (preserve it; do not recreate or reattach it during the upgrade).
 
 ---
 
@@ -169,7 +193,11 @@ Impact** class (Transparent / Optional / Required) in the release notes and appl
    any adopter-owned files.
 4. If **UPGRADE_VALIDATE**, run a security-review over the guardrail/boundary deltas
    and confirm the posture does not degrade before adopting.
-5. **Re-run the adapter** (`adopt.sh --tool/--profile`) and MCP wiring if config changed.
+5. **Re-run the adapter** (`adopt.sh --target <base> --tool ... --profile ... --regen`
+   or `mddocs/scripts/setup/tool-adapter.sh --tool ...`) and MCP wiring if config changed.
+   Do not delete or reprovision `.00`; if canonical Pattern H overlay inputs changed,
+   refresh `.00/AGENT.md` and `.00/opencode.json` in place (the existing `.00` stays on
+   its `workspace/owner` branch and customer repos remain untouched).
 6. **Bump** `framework-version.txt` to the target:
    ```sh
    echo "<TARGET_RELEASE>" > framework-version.txt
@@ -180,13 +208,25 @@ Impact** class (Transparent / Optional / Required) in the release notes and appl
 
 ### 4. Hard-stop path (RE-EXPORT / RE-ADOPT)
 
-1. Run `export-framework.sh --flow empty` for the latest harness into a fresh working
-   copy.
+1. Run a fresh export of the latest harness into a **new** working copy (or run
+   `adopt.sh` for a fresh adoption, which provisions the new `.00` after repo init).
+   Do not run `export-framework.sh` inside the previously-adopted tree.
 2. **Export/import the project plane** (`mddocs/projects/`) from the old adopter tree
    into the new one - project docs, context, decisions, evidence, references.
-3. Re-apply the tool/adapter (`adopt.sh --tool/--profile`) and MCP wiring.
-4. Validate (`check-env.sh`, mdbook build, gates) and confirm severance.
-5. Keep the old tree for rollback.
+3. **Handle `.00` explicitly (HIL-directed):** keep the old `.01` + `.00` pair intact;
+   do not delete, move, reattach, or point the old `.00` worktree at the new repository.
+   After the new `.01` exists, provision its own `.00` via the fresh-adoption sequence
+   or explicit HIL-directed `./mddocs/scripts/provision-bench.sh --pattern h` from the
+   new `.01`; add its `locked: true` bench-registry entry with the real created date.
+   Customer repositories/content in the old `.00` are not part of the framework export:
+   HIL decides and explicitly directs any copy/move/retirement into the new `.00`; never
+   copy customer repos automatically. Keep the old `.00` and old `.01` for rollback
+   until HIL confirms the new deployment.
+4. Re-apply the tool/adapter (`adopt.sh --tool/--profile` or `tool-adapter.sh`) and MCP
+   wiring in the new `.01`.
+5. Validate (`check-env.sh`, mdbook build, gates) and confirm severance.
+6. Keep the old `.01` + `.00` pair for rollback; retire it only on explicit HIL
+   direction (never `git worktree remove` a locked `.00` without written HIL instruction).
 
 ---
 

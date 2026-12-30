@@ -870,6 +870,21 @@ else
   fail_case "AC-0046 (10d): Flow A retains .core/work/README.md and excludes session-state-*.md"
 fi
 
+# (10e) AC-0047 - seed bench-registry records .01 with a real export date and
+# does not pre-register .00 (export alone creates no .00; adopt.sh Step 9 adds
+# the .00 entry only after provisioning succeeds). No placeholder dates.
+G10E_REG="$(eff "$FLOWA_DIR")/bench-registry.yaml"
+if [ -f "$G10E_REG" ] \
+   && grep -q '^  - id: "\.01"' "$G10E_REG" \
+   && ! grep -v '^[[:space:]]*#' "$G10E_REG" | grep -q 'YYYY-MM-DD' \
+   && grep -Eq '^[[:space:]]+created: "[0-9]{4}-[0-9]{2}-[0-9]{2}"' "$G10E_REG" \
+   && ! grep -q '^  - id: "\.00"' "$G10E_REG"; then
+  pass_case "AC-0047 (10e): seeded bench-registry has real .01 created date and no pre-registered .00 placeholder"
+else
+  fail_case "AC-0047 (10e): seeded bench-registry has real .01 created date and no pre-registered .00 placeholder"
+  sed 's/^/  /' "$G10E_REG" 2>/dev/null | tail -40
+fi
+
 # (10c) Negative control - proves (10a)/(10b) are not vacuously passing
 # because the check itself is broken. Run the SAME assertion directly
 # against the framework's OWN bench-registry.yaml (never exported to an

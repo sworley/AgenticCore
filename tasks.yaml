@@ -1868,3 +1868,63 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-30T03:15:06"
     completed_at: "2026-12-30T03:15:06"
+
+  - id: AC-0047
+    title: "Provision .00 as part of fresh adoption, remove agent auto-provisioning, harden overlays, and close the upgrade .00 gap"
+    description: |
+      After a fresh adoption, the first Codex session-open attempted to run
+      `./mddocs/scripts/provision-bench.sh --pattern h` (first-startup
+      auto-provision introduced in 00c9e33), but automatic review rejected the
+      command: it creates a sibling .00 worktree outside the workspace and
+      overlays tracked AGENT.md/opencode.json via skip-worktree without a
+      restricted backup or SHA256 record. The seeded bench-registry.yaml also
+      pre-registered .00 locked: true with a placeholder created: YYYY-MM-DD
+      even though .00 did not exist. The auto-provision exception conflicts
+      with Invariant 7 (.00 is HIL-owned; no agent edits without explicit
+      per-action HIL direction).
+
+      Changes: (1) adopt.sh provisions the .00 HIL worktree after export has
+      created the repo/initial commit and after the adapter step (Step 9) via
+      the target's provision-bench.sh --pattern h; checks for an existing
+      sibling .00 (never overwrites), verifies the worktree/AGENT.md/
+      opencode.json, and adds the .00 bench-registry entry with locked: true
+      and a real created date only on success; dry-run reports only; failure
+      is a post-export validation failure and leaves .00 absent/unrecorded.
+      (2) Seed bench-registry.yaml records only .01 with the real export date
+      (placeholder __EXPORT_DATE__ substituted by seed_adopter_state); .00 is
+      added when provisioning succeeds. (3) Remove all first-startup
+      auto-provision instructions from adopter-root-AGENT, lead-engineer
+      role/IR/derived agents, session-open checklist, bench-status NOTICE,
+      provision-worker-bench docs, and bench-model docs: agents never
+      provision/modify .00 on their own; absent .00 is surfaced to HIL.
+      (4) Harden provision-bench.sh Pattern H overlays with a restricted
+      backup + SHA256 journal under .bench/overlay-backup/ before overwriting
+      AGENT.md/opencode.json. (5) Close the upgrade .00 gap in
+      adopter-upgrade.md and upgrade-check.sh output: in-place UPGRADE /
+      UPGRADE_VALIDATE preserves .00 and refreshes Pattern H overlays in place
+      if canonical inputs changed; hard-stop RE-EXPORT/RE-ADOPT keeps the old
+      .01+.00 pair intact for rollback, does not break/reattach or delete the
+      old .00 worktree, and requires explicit HIL direction to provision a new
+      .00 for the fresh .01 and move customer repos into it.
+    acceptance_criteria:
+      - "adopt.sh Step 9 provisions .00 after repo init/adapter when sibling .00 is absent; seeds .00 registry entry with locked: true and real created date only on success; dry-run has zero side effects; existing .00 is refused without overwrite; failure is post-export validation failure (exit 8)"
+      - "bench-registry seed has real .01 created date via __EXPORT_DATE__ substitution and no placeholder .00 entry before provisioning"
+      - "no agent/session-open/bench-status doc instructs automatic .00 provisioning; absent .00 is advisory/HIL-directed only; agent role docs and derived .opencode/.codex agents synced"
+      - "provision-bench.sh Pattern H writes restricted backup copies + SHA256 journal of original AGENT.md/opencode.json before overlay; originals recoverable"
+      - "adopter-upgrade.md and upgrade-check.sh explicitly cover .00 preservation/overlay refresh on in-place upgrade and keep old .01+.00 intact for rollback; RE-EXPORT/RE-ADOPT requires HIL-directed new .00 provisioning/customer-repo move and never deletes/reattaches the old .00"
+      - "tests cover adoption .00 provisioning/registry/dry-run/existing-.00 refusal, no-auto-provision guidance, backup/SHA256 journal, and upgrade .00 guidance; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0045, ADR-0048]
+    priority: P1
+    size: M
+    labels: [fix, adopter, bench, upgrade, governance]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/AC-0047-adopt-00-provisioning"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T18:35:29"
+    completed_at: "2026-12-30T18:35:29"

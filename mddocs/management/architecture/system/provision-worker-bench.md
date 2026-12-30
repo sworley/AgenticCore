@@ -110,6 +110,11 @@ Pattern A's `AGENT.md`):
   permission block, MCP wiring, the `hil-assistant` agent's `approve_finding_update`
   grant - and changes only `default_agent`.
 
+Before overwriting, Pattern H saves restricted original copies
+(`AGENT.md.orig`, `opencode.json.orig`; mode 600) and a SHA256 journal
+(`SHA256SUMS`; mode 600) under the gitignored `.bench/overlay-backup/` (mode 700)
+in `.00`, recording original and overlaid hashes for both files.
+
 `jq` is required for `--pattern h`; the script exits with an error if it is not on `PATH`.
 
 `.bench/assignment.md` is still written to disk (gitignored, not committed) for `.00`,
@@ -120,12 +125,14 @@ the script's next-steps output reminds the operator of this. `.00` and `.01` are
 torn down (see [Bench Model](../bench/bench-model.md)); `locked: true` is the
 signal that blocks any accidental `git worktree remove`.
 
-**First-startup auto-provision:** a fresh project has no `.00` yet. At session open the
-`.01` lead-engineer provisions `.00` automatically (runs `provision-bench.sh --pattern h`
-and registers it with `locked: true`) rather than deferring to the operator. This is the
-sole exception to the "`.00` is HIL-owned" rule - after `.00` exists it is HIL-owned and
-never reprovisioned (use the [in-place overlay refresh](#in-place-00-overlay-refresh) if
-`.01` config changes).
+**Adoption-time provisioning:** a fresh adoption (`adopt.sh`) provisions `.00` as a
+post-export Step 9 (runs `provision-bench.sh --pattern h` after the repo/initial commit
+exists and adds the `.00` `bench-registry.yaml` entry with `locked: true` and the real
+created date). For an existing/partial tree without `.00`, absence is an advisory
+surfaced to the HIL; provisioning is an explicit HIL action (or explicit per-action HIL
+direction), **never** an agent auto-provision rule (Invariant 7). After `.00` exists it
+is HIL-owned and never reprovisioned - use the
+[in-place overlay refresh](#in-place-00-overlay-refresh) if `.01` config changes.
 
 ### Step 3 - Bench files (automatic)
 
@@ -201,7 +208,8 @@ Report:
 - [ ] `AGENT.md` is present in bench directory
 - [ ] Pattern A: `AGENT.md` has skip-worktree set (not tracked by git); Pattern W: `AGENT.md` is committed to the bench branch; Pattern H: both `AGENT.md` and `opencode.json` have skip-worktree set
 - [ ] Pattern H only: `opencode.json` in the bench dir has `default_agent: hil-assistant` and is otherwise identical to the canonical `opencode.json`
-- [ ] `bench-registry.yaml` updated (Pattern H: `locked: true`)
+- [ ] Pattern H only: `.bench/overlay-backup/` has restricted `AGENT.md.orig`, `opencode.json.orig`, and `SHA256SUMS` (mode 700 dir / 600 files)
+- [ ] `bench-registry.yaml` updated (Pattern H: `locked: true` and real `created` date)
 - [ ] `tasks.yaml` updated (Pattern H: not applicable - `.00` is not a ticket-scoped bench)
 
 ---

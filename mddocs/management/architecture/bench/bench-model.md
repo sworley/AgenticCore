@@ -77,6 +77,7 @@ for the in-place refresh and adopter-repair procedures.
 ## Rules
 
 - `.00` and `.01` are **never torn down**
+- `.00` (HIL workspace) is provisioned by fresh adoption (`adopt.sh` Step 9) or explicit HIL direction; agents never auto-provision or modify `.00` (Invariant 7)
 - `.02`+ benches are provisioned by the lead-engineer for each ticket
 - Bench teardown requires **HIL authorization** - check `locked` field before `git worktree remove`
 - `AGENT.md` is generated at provision time; Pattern A and Pattern H apply skip-worktree (not committed); Pattern W commits it to the bench branch

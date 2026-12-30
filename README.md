@@ -128,9 +128,10 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > project name; the harness appends `.01` to create the lead-engineer management layer.
 > So `--target ./my-project` becomes `./my-project.01`, and `--target ./myproject.v0.01`
 > becomes `./myproject.v0.01.01` (a base that already ends in `.01` still gets the
-> management-layer `.01` on top). `.00` (HIL) and `.02`+ (worker) benches are then
-> provisioned as siblings in the same parent: `./myproject.v0.01.00`, `./myproject.v0.01.02`,
-> ... The base name is your own choice; only the `.01` layer suffix is enforced at adoption.
+> management-layer `.01` on top). A fresh adoption also provisions the `.00` HIL
+> workspace as a sibling in the same parent (`./myproject.v0.01.00`); `.02`+ worker
+> benches are provisioned later as siblings (`./myproject.v0.01.02`, ...). The base
+> name is your own choice; only the `.01` layer suffix is enforced at adoption.
 
 > **A project-local Python environment is provisioned for you.** As part of
 > onboarding, `adopt.sh` creates `<project>/.venv` and installs the harness's
@@ -138,6 +139,12 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > rag-docs), then validates the modules import. It also builds `.envrc` from
 > `.envrc.template` so the venv is **sourced automatically when you `cd`** into
 > the project (run `direnv allow` once). To re-provision: `./mddocs/scripts/setup/python-env.sh`.
+>
+> **The `.00` HIL workspace is provisioned for you (Step 9).** After the `.01`
+> repository/initial commit exists, `adopt.sh` creates the sibling `.00` worktree
+> (`workspace/owner`, Pattern H, `hil-assistant`, `locked: true`) and adds its
+> bench-registry entry with the real created date. Agents never auto-provision `.00`;
+> HIL-directed provisioning uses the same `provision-bench.sh --pattern h` command.
 
 > **The harness doesn't prescribe an agent runtime.** The core is tool-agnostic
 > (roles, process, benches, MCP servers). `--tool` selects an optional adapter -

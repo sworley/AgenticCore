@@ -69,7 +69,7 @@ DEPS=$(sed -n '/^# dependencies = \[/,/^# \]/p' server.py | grep -oE '"[^"]+"' |
 printf '%s\n' $DEPS | uv run --python 3.12 --with pip-audit -- pip-audit --desc auto -r /dev/stdin 2>&1
 ```
 - Extracts pinned deps from the PEP 723 inline script block - stays in sync automatically
-  when versions change.
+  when versions change. This server is also covered by the harness-wide `check-cve.sh`.
 - Report only if vulnerabilities are found. Silent = clean.
 - On finding: one-line summary per CVE to lead-engineer for planning.
 - After any scan (clean or finding): update `cve-scan.txt` - refresh the

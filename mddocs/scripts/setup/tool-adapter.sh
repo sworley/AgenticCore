@@ -232,7 +232,8 @@ the Codex project-scoped agent surface.
   exactly like opencode. Add a skill under `.agents/skills/<name>/SKILL.md`; no
   per-tool adapter is needed.
 - MCP servers are auto-wired in `config.toml` (generated from `mcp/manifest.json`),
-  using workspace-relative paths (`cwd = "."`) so they survive relocation.
+  using workspace-relative paths with no explicit server `cwd`, so Codex uses the
+  thread/project cwd and paths survive relocation.
 
 ## Config.toml (project-scoped)
 

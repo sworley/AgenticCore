@@ -31,12 +31,13 @@ category: Governance
 | [ADR-0037](adr-0037-agentic-operations-framework.md) | Agentic Operations Framework - Capability Maturity Rubric and Agent-Ops Evaluation Surface | accepted | 2026-11-30 |
 | [ADR-0038](adr-0038-provider-agnostic-model-profiles.md) | Provider-Agnostic Model Profiles and Thin Wire-Adapter Architecture | accepted | 2026-11-30 |
 | [ADR-0039](adr-0039-release-versioning-policy.md) | Release Versioning Policy - Semantic Version Triggers and ADR Numbering | accepted | 2026-11-30 |
-| [ADR-0040](adr-0040-mcp-server-manifest-runtime-wiring.md) | MCP Server Manifest and Per-Runtime Wiring | proposed | 2026-12-01 |
+| [ADR-0040](adr-0040-mcp-server-manifest-runtime-wiring.md) | MCP Server Manifest and Per-Runtime Wiring | superseded (by ADR-0047) | 2026-12-01 |
 | [ADR-0041](adr-0041-aws-architect-role.md) | AWS-Architect Role in the Agentic Operations Framework | proposed | 2026-12-02 |
 | [ADR-0042](adr-0042-plane-separation-trust-boundary-content-privacy.md) | Plane Separation and Trust-Boundary Content Privacy | accepted | 2026-12-03 |
 | [ADR-0043](adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md) | Adopter-Facing Tooling and the Runtime-Context Boundary Control | accepted | 2026-12-08 |
 | [ADR-0044](adr-0044-project-context-assurance-certification.md) | Project-Context Assurance / Certification Contract (Verify-Before-Trust) | accepted | 2026-12-14 |
 | [ADR-0045](adr-0045-workspace-root-scratch-space-workbench-teardown.md) | AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement | accepted | 2026-12-16 |
 | [ADR-0046](adr-0046-session-state-working-files-contract.md) | Session State and Working-Files Contract | accepted | 2026-12-28 |
+| [ADR-0047](adr-0047-mcp-manifest-portable-codex-wiring.md) | MCP Server Manifest and Portable Per-Runtime Wiring | accepted | 2026-12-29 |
 
 → [Historical ADR index](../../../adr/)

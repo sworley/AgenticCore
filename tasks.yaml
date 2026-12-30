@@ -1816,3 +1816,55 @@ tasks:
     updated: "2026-12-29"
     started_at: "2026-12-29T21:32:37"
     completed_at: "2026-12-29T21:32:37"
+
+  - id: AC-0046
+    title: "Fix Codex MCP wiring (omit explicit server cwd) and exclude machine-local session-state notes from export"
+    description: |
+      After adopt.sh --tool codex on Ubuntu, ./start-codex.sh crashed during
+      app-server thread/start with code -32603: "required MCP servers failed to
+      initialize: review-ledger-reviews/review-ledger-security: handshaking with
+      MCP server failed: connection closed: initialize response". Reproduced by
+      running codex app-server outside the project root (e.g. an app-server
+      daemon whose process cwd is elsewhere): the generated .codex/config.toml
+      set cwd = "." per server, and Codex resolves an explicit server cwd
+      against the app-server process cwd, not the thread/project cwd. Relative
+      command/args then resolve from the wrong directory, the server exits
+      before answering initialize, and required MCP startup fails. Omitting the
+      explicit cwd makes Codex use the thread cwd (the project root), so
+      workspace-relative paths work regardless of where the app-server process
+      runs (verified with app-server launched from /tmp).
+
+      Changes: mcp/mcp-config.py stops emitting cwd = "." for Codex servers and
+      check-codex now flags any explicit cwd (old generated config must be
+      regenerated) while still rejecting absolute paths; check-env message
+      updated; tool-adapter/Codex README and MCP docs aligned; ADR-0047
+      supersedes ADR-0040 to record the portable no-explicit-cwd wiring;
+      supersession ledger + active ADR index updated; regression tests added.
+
+      Also found while reproducing: export-framework.sh's tar walk copied
+      .core/work/session-state-*.md (gitignored machine-local notes, ADR-0046
+      D1) into adopter targets. Exclude that pattern explicitly (tracked
+      README/PR drafts still ship) and add a regression assertion that it is
+      absent from Flow A/B targets.
+    acceptance_criteria:
+      - "mcp/mcp-config.py --codex omits cwd for every server (workspace-relative command/args only); --check-codex accepts the generated config and rejects an explicit cwd (old config drift) and absolute paths"
+      - "tool-adapter.sh --tool codex output/README and mcp/configure-mcp docs describe no explicit cwd (Codex uses thread/project cwd)"
+      - "check-env.sh passes with generated .codex/config.toml and fails drift/explicit-cwd/absolute-path configs"
+      - "ADR-0047 supersedes ADR-0040; supersession ledger, active ADR index, and knowledge-map regenerated consistently"
+      - "regression tests cover codex config generation/check (no cwd, reject explicit cwd, reject absolute path); pass"
+      - ".core/work/session-state-*.md excluded from export (ADR-0046 machine-local notes never ship) while .core/work/README.md still ships; export/severance harness asserts absence in Flow A/B"
+      - "bash -n passes; validate-docs ALL GATES PASS; mdbook clean"
+    adr: [ADR-0045, ADR-0046, ADR-0047]
+    priority: P1
+    size: S
+    labels: [fix, adopter, codex, mcp]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/AC-0046-codex-mcp-cwd"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-30T03:15:06"
+    completed_at: "2026-12-30T03:15:06"

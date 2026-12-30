@@ -14,7 +14,9 @@ Modes (exactly one required):
                         matching the manifest; exit 1 on drift
   --check-codex PATH    Validate that an existing Codex 'mcp_servers' TOML (default
                         .codex/config.toml) matches the manifest; exit 1 on drift.
-                        ALSO catches workspace-absolute paths (the v1.0.0 failure).
+                        ALSO catches workspace-absolute paths (the v1.0.0 failure)
+                        and explicit server cwd (Codex resolves it against the
+                        app-server process cwd, not the project thread cwd).
 
 Exit codes: 0 success; 1 drift/usage/error.
 
@@ -66,14 +68,15 @@ def codex_toml(manifest: dict) -> str:
         "# Project-scoped Codex config (.codex/config.toml) is loaded only when the",
         "# project is TRUSTED. Run 'codex' in this repo and trust it (or set",
         "# projects.<path>.trust_level = \"trusted\" in ~/.codex/config.toml).",
-        "# Paths are workspace-relative (cwd = \".\"), so they survive relocation.",
+        "# Paths are workspace-relative; no explicit server cwd is set so Codex uses",
+        "# the thread/project cwd (an explicit cwd resolves against the app-server",
+        "# process cwd, which breaks when the app-server/daemon runs elsewhere).",
         "",
     ]
     for s in manifest["servers"]:
         lines.append(f"[mcp_servers.{s['id']}]")
         lines.append(f'command = {json.dumps(s["command"])}')
         lines.append(f"args = [{', '.join(json.dumps(a) for a in s.get('args', []))}]")
-        lines.append('cwd = "."')
         lines.append(f'required = {"true" if s.get("required") else "false"}')
         lines.append("")
     return "\n".join(lines)
@@ -120,8 +123,12 @@ def check_codex(manifest: dict, codex_path: Path) -> list[str]:
         have_cmd = [entry.get("command")] + list(entry.get("args", []))
         if have_cmd != want_cmd:
             problems.append(f"{codex_path} server '{sid}' command/args differ from manifest: {have_cmd!r} != {want_cmd!r}")
-        if entry.get("cwd") != ".":
-            problems.append(f"{codex_path} server '{sid}' cwd={entry.get('cwd')!r} != '.' (must be workspace-relative)")
+        if "cwd" in entry:
+            problems.append(
+                f"{codex_path} server '{sid}' has explicit cwd={entry.get('cwd')!r} - "
+                "omit cwd so Codex uses the thread/project cwd (explicit cwd resolves "
+                "against the app-server process cwd)"
+            )
         if bool(entry.get("required")) != bool(s.get("required")):
             problems.append(f"{codex_path} server '{sid}' required={entry.get('required')!r} != manifest {bool(s.get('required'))!r}")
         # Catch workspace-absolute paths anywhere in command/args (the v1.0.0 failure).

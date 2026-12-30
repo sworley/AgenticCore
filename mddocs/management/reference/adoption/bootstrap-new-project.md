@@ -93,21 +93,26 @@ explicitly.
 > mechanics. Two entry points:
 >
 > - **During initial adoption (Flow A):** pass `--migrate-projects <dir>` to
->   `export-framework.sh` (shown in the command reference below). `<dir>` may be
->   the prior harness root containing `mddocs/projects/` (current layout) or
->   `projects/` (legacy), or a direct `projects/` directory. `--target` is the
->   BASE project name; the `.01` suffix is appended (pass `my-project`, not
->   `my-project.01`).
-> - **After adoption** (including after `adopt.sh`, which does not take a migrate
->   flag): ask your agent in the new harness to run the
+>   `adopt.sh` (validated pass-through to `export-framework.sh`; the source is
+>   shown in the target confirmation) or directly to `export-framework.sh`
+>   (shown in the command reference below). `<dir>` may be the prior harness root
+>   containing `mddocs/projects/` (current layout) or `projects/` (legacy), or a
+>   direct `projects/` directory. `--target` is the BASE project name; the `.01`
+>   suffix is appended (pass `my-project`, not `my-project.01`). Migration is
+>   Flow A only; it cannot be combined with `--flow rehome` or `--regen`.
+> - **After adoption:** ask your agent in the new harness to run the
 >   `ac-project-context-migration` skill against the prior harness. The script's
 >   destination is implicit - the harness containing it (`mddocs/projects/`);
 >   there is no `--destination` flag.
 >
-> Either way the adopt flow preflights coverage and destination gates
-> (metadata/link/anchor/privacy checks) before writing; a blocking finding leaves
-> the target unchanged. Use `--report <path>` for the coverage/preflight report.
-> See [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055).
+> Either way the adopt flow uses **preserve/raw project import** (ADR-0049):
+> project-context files copy byte-for-byte with hash verification; framework-doc
+> metadata/link/em-dash/nav/non-secret privacy findings are advisory counts; only
+> secrets/credentials/CUI block; migration provenance is recorded in
+> `mddocs/projects/migration-manifest.yaml` plus per-context sidecars. References
+> outside `mddocs/` are opaque and not verified/rewritten. Use `--report <path>`
+> for the migration report. See
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055).
 
 > **Give the base project name; the `.01` suffix is appended automatically.** `--target`
 > is your *base* project name (e.g. `~/dev/my-project`, or `~/dev/myproject.v0.01`). The
@@ -358,7 +363,8 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --dry-run            Report only - zero side effects (skips confirmation prompt)
   --force              Override the Flow B dirty-tree guard ONLY
   --migrate-projects <dir>  Flow A only: carry project contexts from a prior
-                       harness into the adopter's projects/ plane (AC-0023, SH-0055)
+                       harness into the adopter's projects/ plane in preserve/raw
+                       mode with provenance (ADR-0049; AC-0023, SH-0055)
   -y, --yes            Skip the --target confirmation prompt (scripted use)
 ```
 
@@ -369,7 +375,7 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
 | `--slug <SLUG>` | Only in non-interactive mode | Uppercase ASCII only; prompted interactively otherwise |
 | `--dry-run` | No | Report-only preview; guarantees zero side effects (D-7.4); skips confirmation |
 | `--force` | No | Overrides the Flow B dirty-tree guard (D-7.2) **only** - see below |
-| `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane and rewire the nav (AC-0023, SH-0055). Ignored in Flow B. |
+| `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane in preserve/raw mode (byte-for-byte copy, advisory findings, secrets/CUI block, migration provenance ledger; ADR-0049) and rewire the nav (AC-0023, SH-0055). Not for Flow B. |
 | `-y, --yes` | No | Skips the `--target` confirmation prompt for scripted/non-interactive adoption |
 
 ### Exit codes
@@ -654,6 +660,7 @@ here, not the customer's ignore rules.)
 ## Related
 
 - [ADR-0015: Framework Distribution and Adoption Model](../../../adr/adr-0015-framework-distribution-adoption-model.md) - D-1, D-5, D-7 (binding spec for this runbook)
+- [ADR-0049: Project-Plane Preserve Import and Reference Policy](../../governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md) - preserve import and migration provenance
 - [Adopter Reconciliation Model](adopter-reconciliation.md) - how framework improvements reach adopters after initial adoption
 - `mddocs/scripts/export-framework.sh` - the script this runbook documents
 - `mddocs/scripts/test-export-framework-severance.sh` - the confidentiality-assertion test harness (D-7.3 / D-7.5 proof)

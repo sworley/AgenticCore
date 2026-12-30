@@ -6,30 +6,39 @@ At a fresh adoption (export-framework.sh Flow A), carry the prior harness's
 `projects/<context>/` documentation into this harness's `projects/` plane
 (ADR-0029 Q5) and rewire the navigation so the taxonomy is followed.
 
-This is a documentation-plane operation (the "Adopt a Project Context" runbook):
-it moves **harness-owned documentation about** a context. It never copies
-customer work product (ADR-0006 / ADR-0042), which stays in the customer's own
-repo. Boundary classification is a HIL decision; this script does the
-deterministic mechanics and is fail-closed on bad input.
+This is a documentation-plane operation (the "Adopt a Project Context" runbook).
+The customer-source boundary is repository-level (ADR-0049): a customer Git
+repository/checkout is excluded, while project-context documentation and
+activity artifacts (scripts, patches, dashboards, snapshots, images, session
+DBs) are project knowledge. Preserve import copies those byte-for-byte and
+blocks only secrets/credentials/CUI. Boundary/scope approval is a HIL decision;
+this script does the deterministic mechanics and is fail-closed on bad input.
 
-Two modes:
+Three modes:
 
-* `adopt` (default) - the fresh-adoption flow. Copies each whole
-  `projects/<context>/` into `mddocs/projects/` and rewires the registry + nav.
+* `preserve` - the recommended raw project-import flow (ADR-0049). Copies
+  project-context files byte-for-byte, keeps structural CTX/registry/nav
+  checks, records migration provenance in `mddocs/projects/migration-manifest.yaml`
+  (plus per-context sidecars), reports framework-doc metadata/link/privacy
+  findings as advisory, and blocks only secrets/credentials/CUI.
+* `adopt` (default) - the original strict fresh-adoption flow. Copies each whole
+  `projects/<context>/` into `mddocs/projects/` and rewires the registry + nav,
+  blocking on framework metadata/link/privacy findings.
 * `recover` - an **additive recovery** flow for an already-populated adopter
   release. It copies missing files **inside** an already-existing project
   context, per file, and records a machine-checked **disposition contract** for
   every source path so genuine policy boundaries escalate to the HIL (ADR-0043
   D5) instead of being guessed and refused at a category level.
 
-Per adopted context the `adopt` flow:
-  1. Copies `projects/<context>/` into `mddocs/projects/` (idempotent).
-  2. Repairs `<context>/index.md` front-matter to the ADR-0031 contract
+Per adopted context the `adopt`/`preserve` flows:
+  1. Copy `projects/<context>/` into `mddocs/projects/` (idempotent).
+  2. Repair `<context>/index.md` front-matter to the ADR-0031 contract
      (schema_version, id: CTX-<slug>, kind: context, title, purpose, status).
-  3. Registers the context in `projects/index.md` -> "Current contexts".
-  4. Wires it into the Projects Plane node of `nav.yaml` and regenerates
+  3. Register the context in `projects/index.md` -> "Current contexts".
+  4. Wire it into the Projects Plane node of `nav.yaml` and regenerate
      `SUMMARY.md` (via generate-summary.py, SH-0054).
-  5. Verifies links across the migrated set.
+  5. In `preserve`, record migration provenance and treat non-secret findings
+     as advisory.
 
 The `recover` flow:
   1. Pins the source and target revisions.
@@ -52,6 +61,8 @@ The `recover` flow:
 Usage:
   python3 mddocs/scripts/migrate-projects.py --source <dir> \
       [--exclude <glob>] [--report <path>] [--yes]
+  python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
+      [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
   python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
       [--source-rev <rev>] [--target-rev <rev>] \
       [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
@@ -63,12 +74,16 @@ Usage:
   --source <dir>   Prior harness root containing `mddocs/projects/` or
                    `projects/`, or directly a `projects/` directory. The source
                    tree is read-only - never written.
-  --mode <m>       adopt (default) | recover.
+  --mode <m>       preserve | adopt (default) | recover.
   --yes            Apply the changes. Without it, this is a dry run.
   --source-rev     Pin the source revision (default: git HEAD in the source, else
-                   "unversioned"). In `recover` mode.
+                   "unversioned"). In `recover`/`preserve` mode.
   --target-rev     Pin the target revision (default: git HEAD of this repo).
-                   In `recover` mode.
+                   In `recover`/`preserve` mode.
+  --relink-mddocs  Preserve mode only: opt in to rewriting project-doc links
+                   that point at management-plane redirect stubs under
+                   `mddocs/` to their canonical targets. Default off; project
+                   content is otherwise copied byte-for-byte.
   --exclude <glob> Exclude a source path from scope (may repeat; adopt + recover).
   --hold <glob>    Hold a source path for pending inspection (may repeat).
   --approve <p>    Accept a held / differing path so its source is copied (may repeat).
@@ -98,6 +113,13 @@ re-adjudication) only when its context index.md carries an `assurance` block wit
 `security-reviewer` / `HIL`, AND the path's sha256 matches the context's
 `assurance.manifest.yaml`. Otherwise it is verify-before-trust (surfaced to the
 HIL). A content change invalidates the certification.
+
+Preserve mode (ADR-0049) is intentionally different: it is a project-plane
+adopter-internal import. Project content is copied byte-for-byte; framework
+documentation gates (metadata vocabulary, em-dash, link/anchor, nav, non-secret
+privacy) are advisory only, and only secrets/credentials/CUI block. Migration
+provenance is recorded in `mddocs/projects/migration-manifest.yaml` and per
+context in `migration.manifest.yaml`; it is not certification.
 """
 
 import argparse
@@ -130,6 +152,12 @@ DISPOSITIONS = (
 
 # Names never considered project content (never copied / inventoried).
 IGNORE_NAMES = {".git", "__pycache__", ".DS_Store", ".idea", ".vscode"}
+# Migration provenance records (ADR-0049). Destination-owned, never copied as
+# project content; the top-level ledger is the "previously migrated" marker.
+MIGRATION_MANIFEST = "migration-manifest.yaml"
+CONTEXT_MIGRATION_MANIFEST = "migration.manifest.yaml"
+RESERVED_PROVENANCE = {MIGRATION_MANIFEST, CONTEXT_MIGRATION_MANIFEST}
+BLOCKING_CATEGORIES = {"secret", "credential", "cui"}
 # File extensions treated as "asset" references for the download / runnable-tool
 # reference check (the recover flow checks these in addition to Markdown links).
 ASSET_EXT = (".pdf", ".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx",
@@ -179,6 +207,9 @@ SECRET_PATTERNS = (
     ("GitHub fine-grained token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
     ("Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
     ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("CUI/classification marking", re.compile(
+        r"(?:\bCONTROLLED UNCLASSIFIED INFORMATION\b|CUI//|"
+        r"\b(?:TOP SECRET|SECRET|CONFIDENTIAL|CLASSIFIED)//)")),
 )
 FRONTMATTER_RE = re.compile(r"\A(?:\ufeff)?---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)(.*)\Z", re.S)
 FENCE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.S)
@@ -276,6 +307,204 @@ def git_rev(path, fallback="unversioned"):
     except Exception:
         pass
     return fallback
+
+
+def is_within(path, root):
+    """True when `path` resolves inside `root` (both normalized absolute)."""
+    p = os.path.abspath(path)
+    r = os.path.abspath(root)
+    try:
+        return os.path.commonpath([p, r]) == r
+    except ValueError:
+        return False
+
+
+def finding_counts(findings):
+    counts = {}
+    for f in findings:
+        cat = f.get("category", "finding")
+        counts[cat] = counts.get(cat, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def blocking_findings(findings, preserve):
+    if not preserve:
+        return list(findings)
+    return [f for f in findings if f.get("category") in BLOCKING_CATEGORIES]
+
+
+def format_counts(counts):
+    return ", ".join(f"{k}={v}" for k, v in counts.items()) or "none"
+
+
+def load_migration_ledger():
+    """Load the top-level project-plane migration provenance ledger."""
+    path = os.path.join(PROJECTS, MIGRATION_MANIFEST)
+    data = {}
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = yaml.safe_load(f.read()) or {}
+        except (OSError, yaml.YAMLError):
+            data = {}
+    if not isinstance(data, dict):
+        data = {}
+    data.setdefault("schema_version", "1.0")
+    data.setdefault("kind", "project-plane-migrations")
+    if not isinstance(data.get("migrations"), list):
+        data["migrations"] = []
+    return data
+
+
+def _snapshot_sha256(entries):
+    lines = sorted(f"{e['rel']}:{e['src_hash']}" for e in entries)
+    return sha256_text("\n".join(lines))
+
+
+def _redirect_target(target_abs, planned_paths, planned_contents):
+    """Resolve a management-plane Markdown redirect stub to its canonical target."""
+    if not target_abs.endswith(".md"):
+        return None
+    if target_abs not in planned_paths and not os.path.isfile(target_abs):
+        return None
+    text = planned_contents.get(target_abs)
+    if text is None:
+        text = _decode_text(target_abs) or ""
+    fm, _body, state = parse_frontmatter_strict(text)
+    if state != "ok":
+        return None
+    redirect = str((fm or {}).get("redirect", "")).strip()
+    if not redirect or redirect.startswith(("http://", "https://")):
+        return None
+    cand = os.path.normpath(os.path.join(os.path.dirname(target_abs), redirect))
+    if os.path.isdir(cand):
+        for index_name in ("index.md", "README.md"):
+            idx = os.path.join(cand, index_name)
+            if idx in planned_paths or os.path.isfile(idx):
+                return idx
+        return None
+    if cand in planned_paths or os.path.isfile(cand):
+        return cand
+    return None
+
+
+def _relink_management_links(text, rel, dest_abs, planned_paths, planned_contents,
+                             findings):
+    """Opt-in rewrite of links into management-plane redirect stubs."""
+    out = []
+    in_fence = False
+    changed = 0
+    pattern = re.compile(r"(!?\[[^\]]*\]\()([^)]+)(\))")
+
+    def repl(match):
+        nonlocal changed
+        opener, raw_target, closer = match.group(1), match.group(2), match.group(3)
+        target = raw_target.strip()
+        if target.startswith(("#", "http://", "https://")) or SCHEME_RE.match(target):
+            return match.group(0)
+        path_part, sep, frag = target.partition("#")
+        if not path_part:
+            return match.group(0)
+        if path_part.endswith(".html"):
+            path_part = path_part[:-5] + ".md"
+        if path_part.startswith("/"):
+            target_abs = os.path.normpath(os.path.join(REPO_ROOT, path_part.lstrip("/")))
+        else:
+            target_abs = os.path.normpath(os.path.join(os.path.dirname(dest_abs), path_part))
+        if not is_within(target_abs, MDDOCS) or is_within(target_abs, PROJECTS):
+            return match.group(0)
+        resolved = _redirect_target(target_abs, planned_paths, planned_contents)
+        if not resolved or not is_within(resolved, MDDOCS):
+            return match.group(0)
+        new_path = os.path.relpath(resolved, os.path.dirname(dest_abs)).replace(os.sep, "/")
+        new_target = new_path + (("#" + frag) if sep else "")
+        changed += 1
+        findings.append({
+            "category": "relink", "path": rel,
+            "message": f"relinked management target {target} -> {new_target}",
+        })
+        return f"{opener}{new_target}{closer}"
+
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            out.append(line)
+            continue
+        if in_fence:
+            out.append(line)
+            continue
+        out.append(pattern.sub(repl, line))
+    return "".join(out), changed
+
+
+def _check_preserved_markdown(rel, text, dest_abs, planned_paths, planned_contents,
+                              doc_types, categories, findings, relink_mddocs=False):
+    """Advisory-only project-plane checks for preserve mode (ADR-0049).
+
+    Only links whose target resolves inside `mddocs/` are inspected. Project
+    targets are never rewritten; management targets may be relinked only when
+    `relink_mddocs` is explicitly enabled. Targets outside `mddocs/` are opaque
+    and not verified.
+    """
+    fm, _body, state = parse_frontmatter_strict(text)
+    if state == "malformed":
+        findings.append({"category": "metadata", "path": rel,
+                         "message": "malformed YAML frontmatter (advisory; copied as-is)"})
+    elif state == "ok":
+        dt = str(fm.get("document_type", "")).strip()
+        if dt and dt not in doc_types:
+            findings.append({"category": "metadata", "path": rel,
+                             "message": f"document_type {dt!r} is not in the governed vocabulary (advisory)"})
+        cat = str(fm.get("category", "")).strip()
+        if cat and cat not in categories:
+            findings.append({"category": "metadata", "path": rel,
+                             "message": f"category {cat!r} is not in the governed category vocabulary (advisory)"})
+        if str(fm.get("primary", "")).strip().lower() == "true" and str(fm.get("redirect", "")).strip():
+            findings.append({"category": "metadata", "path": rel,
+                             "message": "primary: true with redirect (advisory; project content preserved)"})
+    if "\u2014" in text:
+        findings.append({"category": "em-dash", "path": rel,
+                         "message": f"{text.count(chr(0x2014))} em-dash(es) present (advisory)"})
+    for target in extract_markdown_links(text):
+        if target.startswith("#"):
+            path_part, frag = "", target[1:]
+        else:
+            path_part, sep, frag = target.partition("#")
+            frag = frag if sep else None
+        if not path_part and frag is None:
+            continue
+        if path_part and (SCHEME_RE.match(path_part) or path_part.startswith("//")):
+            continue
+        if path_part.endswith(".html"):
+            path_part = path_part[:-5] + ".md"
+        if path_part == "":
+            target_abs = os.path.normpath(dest_abs)
+        elif path_part.startswith("/"):
+            target_abs = os.path.normpath(os.path.join(REPO_ROOT, path_part.lstrip("/")))
+        else:
+            target_abs = os.path.normpath(os.path.join(os.path.dirname(dest_abs), path_part))
+        # ADR-0049: only targets under mddocs/ are in the harness's scope.
+        if not is_within(target_abs, MDDOCS):
+            continue
+        exists = target_abs in planned_paths or os.path.exists(target_abs)
+        if not exists:
+            category = "project-link" if is_within(target_abs, PROJECTS) else "management-link"
+            findings.append({"category": category, "path": rel,
+                             "message": f"unresolved {category} target (advisory): {target}"})
+            continue
+        if (not is_within(target_abs, PROJECTS)
+                and _redirect_target(target_abs, planned_paths, planned_contents)
+                and not relink_mddocs):
+            findings.append({"category": "management-link", "path": rel,
+                             "message": f"management target redirects (advisory; use --relink-mddocs to rewrite): {target}"})
+        if frag and target_abs.endswith(".md"):
+            target_text = planned_contents.get(target_abs)
+            if target_text is None:
+                target_text = _decode_text(target_abs) or ""
+            if frag.lower() not in collect_anchors(target_text):
+                findings.append({"category": "link", "path": rel,
+                                 "message": f"unresolved anchor (advisory): {target}"})
 
 
 def plan_context_index(raw, dir_name, rel_label):
@@ -796,8 +1025,96 @@ def _assurance_manifest_findings(ctx_name, base_src, entries, index_new_text,
     return findings
 
 
+def _collect_unscoped_entries(src_projects, abs_p, rel, exclude, tracked,
+                              excluded):
+    """Collect a top-level file/dir that is not a context (preserve mode).
+
+    The path is preserved under mddocs/projects/ at the same relative location;
+    uncovered entries are advisory in preserve mode, never blocking.
+    """
+    entries = []
+    dirs_planned = []
+
+    def add_file(f_abs, rel_proj):
+        if os.path.islink(f_abs):
+            excluded.append({"rel": rel_proj, "reason": "symlink not followed"})
+            return
+        if _matches(rel_proj, exclude):
+            excluded.append({"rel": rel_proj, "reason": "--exclude"})
+            return
+        if os.path.basename(f_abs) in RESERVED_PROVENANCE:
+            excluded.append({"rel": rel_proj, "reason": "migration provenance (destination-owned)"})
+            return
+        is_tracked = None
+        if tracked is not None:
+            is_tracked = rel_proj.replace(os.sep, "/") in tracked
+        entries.append({
+            "ctx": None, "rel": rel_proj, "rel_ctx": None,
+            "src_abs": f_abs,
+            "dest_abs": os.path.normpath(os.path.join(PROJECTS, rel_proj)),
+            "src_hash": sha256_file(f_abs),
+            "tracked": is_tracked, "is_index": False,
+        })
+
+    if os.path.isfile(abs_p):
+        add_file(abs_p, rel)
+        return entries, dirs_planned
+
+    for root_dir, dirs, files in os.walk(abs_p, topdown=True, followlinks=False):
+        kept = []
+        for d in sorted(dirs):
+            d_abs = os.path.join(root_dir, d)
+            rel_proj = os.path.relpath(d_abs, src_projects).replace(os.sep, "/")
+            if d in IGNORE_NAMES:
+                excluded.append({"rel": rel_proj, "reason": "ignored name"})
+                continue
+            if os.path.islink(d_abs):
+                excluded.append({"rel": rel_proj, "reason": "symlink not followed"})
+                continue
+            if os.path.exists(os.path.join(d_abs, ".git")):
+                excluded.append({"rel": rel_proj, "reason": "nested Git repository (ADR-0006/ADR-0042)"})
+                continue
+            if _matches(rel_proj, exclude):
+                excluded.append({"rel": rel_proj, "reason": "--exclude"})
+                continue
+            kept.append(d)
+            dirs_planned.append(rel_proj)
+        dirs[:] = kept
+        for fn in sorted(files):
+            f_abs = os.path.join(root_dir, fn)
+            rel_proj = os.path.relpath(f_abs, src_projects).replace(os.sep, "/")
+            add_file(f_abs, rel_proj)
+    return entries, dirs_planned
+
+
+def _prune_nav_children(children, planned_paths):
+    """Drop project-nav nodes whose targets do not exist/are not planned."""
+    kept_nodes = []
+    dropped = []
+    for node in children or []:
+        path = node.get("path")
+        if not path:
+            continue
+        target = os.path.normpath(os.path.join(MDDOCS, path))
+        if target not in planned_paths and not os.path.exists(target):
+            dropped.append(path)
+            continue
+        clone = _clone_nav(node)
+        if clone.get("children"):
+            child_kept, child_dropped = _prune_nav_children(clone["children"], planned_paths)
+            dropped.extend(child_dropped)
+            if child_kept:
+                clone["children"] = child_kept
+            else:
+                clone.pop("children", None)
+        kept_nodes.append(clone)
+    return kept_nodes, dropped
+
+
 def build_adopt_plan(src_projects, args):
-    """Inventory and preflight the adopt flow without writing anything."""
+    """Inventory and preflight the adopt/preserve flow without writing anything."""
+    preserve = getattr(args, "mode", "adopt") == "preserve"
+    relink_mddocs = bool(getattr(args, "relink_mddocs", False))
     exclude = getattr(args, "exclude", None) or []
     errors = []
     excluded = []
@@ -805,9 +1122,12 @@ def build_adopt_plan(src_projects, args):
     contexts = []
     findings = []
     warnings = []
+    unscoped_entries = []
+    unscoped_dirs = []
 
     root, prefix = source_git_prefix(src_projects)
     tracked = tracked_paths(src_projects, root, prefix)
+    ledger = load_migration_ledger() if preserve else {"migrations": []}
 
     existing_meta = {}
     if os.path.isdir(PROJECTS):
@@ -825,6 +1145,9 @@ def build_adopt_plan(src_projects, args):
         if name in IGNORE_NAMES:
             excluded.append({"rel": rel, "reason": "ignored name"})
             continue
+        if name in RESERVED_PROVENANCE:
+            excluded.append({"rel": rel, "reason": "migration provenance (destination-owned)"})
+            continue
         if os.path.islink(abs_p):
             excluded.append({"rel": rel, "reason": "symlink not followed"})
             continue
@@ -836,6 +1159,11 @@ def build_adopt_plan(src_projects, args):
                 source_index_present = True
             else:
                 uncovered.append({"rel": rel, "kind": "top-level file (not a context)"})
+                if preserve:
+                    entries, dirs = _collect_unscoped_entries(
+                        src_projects, abs_p, rel, exclude, tracked, excluded)
+                    unscoped_entries.extend(entries)
+                    unscoped_dirs.extend(dirs)
             continue
         if not os.path.isdir(abs_p):
             continue
@@ -845,6 +1173,11 @@ def build_adopt_plan(src_projects, args):
         idx_path = os.path.join(abs_p, "index.md")
         if not os.path.isfile(idx_path):
             uncovered.append({"rel": rel + "/", "kind": "directory without index.md"})
+            if preserve:
+                entries, dirs = _collect_unscoped_entries(
+                    src_projects, abs_p, rel, exclude, tracked, excluded)
+                unscoped_entries.extend(entries)
+                unscoped_dirs.extend(dirs)
             continue
 
         dest_dir = os.path.join(PROJECTS, name)
@@ -894,6 +1227,9 @@ def build_adopt_plan(src_projects, args):
                     if fn in IGNORE_NAMES:
                         excluded.append({"rel": rel_proj, "reason": "ignored name"})
                         continue
+                    if fn in RESERVED_PROVENANCE:
+                        excluded.append({"rel": rel_proj, "reason": "migration provenance (destination-owned)"})
+                        continue
                     if os.path.islink(f_abs):
                         excluded.append({"rel": rel_proj, "reason": "symlink not followed"})
                         continue
@@ -918,6 +1254,13 @@ def build_adopt_plan(src_projects, args):
         errors.extend(ctx_errors)
         fm = idx_plan["fm"]
         meta = context_meta_from_fm(name, fm)
+        previous_migrations = []
+        if preserve:
+            for record in ledger.get("migrations", []):
+                for rec_ctx in record.get("contexts", []) or []:
+                    if rec_ctx.get("name") == name or rec_ctx.get("id") == meta["id"]:
+                        previous_migrations.append(record.get("id"))
+                        break
         # Stable existing id preserved; if missing/invalid use directory fallback for display.
         ctx = dict(meta)
         ctx.update({
@@ -931,6 +1274,7 @@ def build_adopt_plan(src_projects, args):
             "index_errors": idx_plan["errors"],
             "index_warnings": idx_plan["warnings"],
             "source_index_present": source_index_present,
+            "previous_migrations": previous_migrations,
         })
         contexts.append(ctx)
 
@@ -945,7 +1289,9 @@ def build_adopt_plan(src_projects, args):
     for rel, desc in ((u["rel"], u["kind"]) for u in uncovered):
         findings.append({
             "category": "coverage", "path": rel,
-            "message": f"uncovered {desc}: not a context; decide with HIL (add index.md or --exclude)",
+            "message": (f"uncovered {desc}: preserved as unscoped project content (advisory)"
+                        if preserve else
+                        f"uncovered {desc}: not a context; decide with HIL (add index.md or --exclude)"),
         })
 
     # Build the merged destination context set (existing + source).
@@ -970,6 +1316,13 @@ def build_adopt_plan(src_projects, args):
                 content = _decode_text(e["src_abs"])
             if content is not None:
                 planned_contents[dest_abs] = content
+    for e in unscoped_entries:
+        dest_abs = os.path.normpath(e["dest_abs"])
+        planned_paths.add(dest_abs)
+        source_files_to_copy.append(e)
+        content = _decode_text(e["src_abs"])
+        if content is not None:
+            planned_contents[dest_abs] = content
 
     doc_types, categories = load_metadata_vocab()
     for ctx in contexts:
@@ -980,25 +1333,73 @@ def build_adopt_plan(src_projects, args):
             text = planned_contents.get(dest_abs)
             if text is None:
                 continue
+            if preserve and relink_mddocs and (e["rel"].endswith(".md") or e["is_index"]):
+                new_text, relinked = _relink_management_links(
+                    text, e["rel"], dest_abs, planned_paths, planned_contents,
+                    findings)
+                if relinked:
+                    text = new_text
+                    planned_contents[dest_abs] = text
+                    if e["is_index"]:
+                        ctx["index_new_text"] = text
+                        ctx["index_changed"] = True
+                        ctx["index_changes"].append("relinked management links")
+                    else:
+                        e["dest_text"] = text
             for f in scan_privacy_secrets(text):
                 findings.append({
                     "category": f["category"], "path": e["rel"],
                     "message": f"line {f['line']}: {f['message']}",
                 })
             if e["rel"].endswith(".md") or e["is_index"]:
-                _check_planned_markdown(
-                    e["rel"], text, dest_abs, planned_paths, planned_contents,
-                    doc_types, categories, findings)
+                if preserve:
+                    _check_preserved_markdown(
+                        e["rel"], text, dest_abs, planned_paths, planned_contents,
+                        doc_types, categories, findings, relink_mddocs=relink_mddocs)
+                else:
+                    _check_planned_markdown(
+                        e["rel"], text, dest_abs, planned_paths, planned_contents,
+                        doc_types, categories, findings)
+    for e in unscoped_entries:
+        dest_abs = os.path.normpath(e["dest_abs"])
+        text = planned_contents.get(dest_abs)
+        if text is None:
+            continue
+        if relink_mddocs and e["rel"].endswith(".md"):
+            new_text, relinked = _relink_management_links(
+                text, e["rel"], dest_abs, planned_paths, planned_contents, findings)
+            if relinked:
+                text = new_text
+                planned_contents[dest_abs] = text
+                e["dest_text"] = text
+        for f in scan_privacy_secrets(text):
+            findings.append({
+                "category": f["category"], "path": e["rel"],
+                "message": f"line {f['line']}: {f['message']}",
+            })
+        if e["rel"].endswith(".md"):
+            _check_preserved_markdown(
+                e["rel"], text, dest_abs, planned_paths, planned_contents,
+                doc_types, categories, findings, relink_mddocs=relink_mddocs)
 
     source_mdocs = find_source_mdocs(src_projects)
     source_nav_children = read_source_project_nav(source_mdocs)
+    if preserve:
+        source_nav_children, dropped_nav = _prune_nav_children(source_nav_children, planned_paths)
+        for path in dropped_nav:
+            findings.append({"category": "nav", "path": path,
+                             "message": "dropped stale project nav target (advisory)"})
     nav_plan = plan_nav_update(list(all_contexts.values()), source_nav_children)
     errors.extend(nav_plan["errors"])
     for path in _nav_paths(nav_plan.get("children") or []):
         target = os.path.normpath(os.path.join(MDDOCS, path))
         if target not in planned_paths and not os.path.exists(target):
-            findings.append({"category": "nav", "path": path,
-                             "message": "nav target is missing at the destination"})
+            if preserve:
+                findings.append({"category": "nav", "path": path,
+                                 "message": "nav target is missing (advisory)"})
+            else:
+                findings.append({"category": "nav", "path": path,
+                                 "message": "nav target is missing at the destination"})
 
     index_plan = plan_projects_index_update(list(all_contexts.values()))
     errors.extend(index_plan["errors"])
@@ -1009,6 +1410,8 @@ def build_adopt_plan(src_projects, args):
         "all_contexts": sorted(all_contexts.values(), key=lambda c: c["id"]),
         "excluded": sorted(excluded, key=lambda x: x["rel"]),
         "uncovered": sorted(uncovered, key=lambda x: x["rel"]),
+        "unscoped_entries": unscoped_entries,
+        "unscoped_dirs": unscoped_dirs,
         "findings": findings,
         "errors": errors,
         "warnings": warnings,
@@ -1019,6 +1422,7 @@ def build_adopt_plan(src_projects, args):
         "index_plan": index_plan,
         "source_mdocs": source_mdocs,
         "source_nav_children": source_nav_children,
+        "preserve": preserve,
     }
 
 
@@ -1031,12 +1435,18 @@ def _nav_paths(children):
 
 
 def _adopt_report(plan, args, applied, copied):
+    preserve = bool(plan.get("preserve"))
+    findings = plan["findings"]
+    blocking = blocking_findings(findings, preserve)
     lines = ["# Project Context Adoption Report", ""]
-    lines.append("- **Mode:** adopt (fresh adoption)" + ("" if applied else " - DRY-RUN / not applied"))
+    lines.append("- **Mode:** " + ("preserve (raw project import)" if preserve else "adopt (fresh adoption)")
+                 + ("" if applied else " - DRY-RUN / not applied"))
     lines.append(f"- **Source (read-only):** `{os.path.abspath(plan['src_projects'])}`")
     lines.append(f"- **Target:** `{os.path.abspath(REPO_ROOT)}`")
     lines.append(f"- **Status:** {'applied' if applied else 'preflight only / not applied'}")
     lines.append(f"- **Source projects/index.md:** {'present (harness-owned; not copied)' if plan['source_index_present'] else 'absent'}")
+    if preserve:
+        lines.append(f"- **Migration provenance ledger:** `mddocs/projects/{MIGRATION_MANIFEST}`")
     lines.append("")
     lines.append("## Coverage inventory")
     lines.append("")
@@ -1047,7 +1457,8 @@ def _adopt_report(plan, args, applied, copied):
     lines.append(f"- **Files planned for copy:** {total_files} (tracked={tracked}, local-only={local_only}, unknown={total_files - tracked - local_only})")
     lines.append(f"- **Copied (hash verified):** {copied}")
     lines.append(f"- **Excluded/ignored paths:** {len(plan['excluded'])}")
-    lines.append(f"- **Uncovered (need HIL decision):** {len(plan['uncovered'])}")
+    lines.append(f"- **Uncovered:** {len(plan['uncovered'])}"
+                 + (" (preserved as unscoped content; advisory)" if preserve else " (need HIL decision)"))
     lines.append("")
     for c in plan["contexts"]:
         lines.append(f"### Context `{c['name']}`")
@@ -1055,6 +1466,8 @@ def _adopt_report(plan, args, applied, copied):
         lines.append(f"- **ID:** `{c['id']}` | **Title:** {c['title']} | **Purpose:** {c['purpose']} | **Status:** {c['status']}")
         lines.append(f"- **Destination:** {'existing (left intact; use --mode recover for missing files)' if c['existing'] else 'new copy'}")
         lines.append(f"- **Files:** {len(c['entries'])} | **Index repair:** {'yes (' + ', '.join(c['index_changes']) + ')' if c['index_changed'] else 'none'}")
+        if c.get("previous_migrations"):
+            lines.append(f"- **Previously migrated:** {', '.join(str(x) for x in c['previous_migrations'])}")
         for w in c["index_warnings"]:
             lines.append(f"- **Warning:** {w}")
         for e in c["index_errors"]:
@@ -1067,7 +1480,7 @@ def _adopt_report(plan, args, applied, copied):
             lines.append(f"- `{e['rel']}` - {e['reason']}")
         lines.append("")
     if plan["uncovered"]:
-        lines.append("### Uncovered paths (blocking until HIL decides)")
+        lines.append("### Uncovered paths" + (" (preserved; advisory)" if preserve else " (blocking until HIL decides)"))
         lines.append("")
         for u in plan["uncovered"]:
             lines.append(f"- `{u['rel']}` - {u['kind']}")
@@ -1076,7 +1489,11 @@ def _adopt_report(plan, args, applied, copied):
     lines.append("")
     lines.append("- Only context `index.md` files are repaired (ADR-0031 contract); stable existing CTX IDs are preserved.")
     lines.append("- All other documents are copied byte-for-byte with frontmatter untouched.")
-    lines.append("- Destination gates checked below: document_type/category vocabulary, redirect contract, em-dash, links and anchors, privacy/secret patterns, nav targets, assurance manifest hashes.")
+    if preserve:
+        lines.append("- Project-plane checks are advisory: metadata vocabulary, redirect contract, em-dash, project/management links, non-secret privacy, nav, assurance. Only secrets/credentials/CUI block.")
+        lines.append("- References resolving outside `mddocs/` are opaque and are not verified or rewritten; management links may be relinked only with `--relink-mddocs`.")
+    else:
+        lines.append("- Destination gates checked below: document_type/category vocabulary, redirect contract, em-dash, links and anchors, privacy/secret patterns, nav targets, assurance manifest hashes.")
     lines.append("")
     if plan["warnings"]:
         lines.append("### Warnings")
@@ -1084,17 +1501,28 @@ def _adopt_report(plan, args, applied, copied):
         for w in plan["warnings"]:
             lines.append(f"- {w}")
         lines.append("")
-    lines.append("## Preflight findings (destination gates)")
+    lines.append("## Findings")
     lines.append("")
-    if not plan["findings"] and not plan["errors"]:
+    if not findings and not plan["errors"]:
         lines.append("None - preflight clean.")
     else:
         for err in plan["errors"]:
             lines.append(f"- **Error:** {err}")
-        for f in plan["findings"]:
-            path = f.get("path")
-            prefix = f"`{path}`: " if path else ""
-            lines.append(f"- **{f.get('category', 'finding')}:** {prefix}{f.get('message', '')}")
+        if preserve:
+            counts = finding_counts(findings)
+            if counts:
+                lines.append(f"- **Advisory counts (non-blocking):** {format_counts(counts)}")
+            if not blocking:
+                lines.append("- **Blocking findings:** none")
+            for f in blocking:
+                path = f.get("path")
+                prefix = f"`{path}`: " if path else ""
+                lines.append(f"- **BLOCKING {f.get('category', 'finding')}:** {prefix}{f.get('message', '')}")
+        else:
+            for f in findings:
+                path = f.get("path")
+                prefix = f"`{path}`: " if path else ""
+                lines.append(f"- **{f.get('category', 'finding')}:** {prefix}{f.get('message', '')}")
     lines.append("")
     lines.append("## Navigation and SUMMARY merge")
     lines.append("")
@@ -1105,11 +1533,93 @@ def _adopt_report(plan, args, applied, copied):
     lines.append("")
     lines.append("## Result")
     lines.append("")
-    lines.append(f"- **Preflight:** {'FAILED / blocked (target unchanged)' if (plan['errors'] or plan['findings']) else 'PASS'}")
+    passed = not plan["errors"] and not blocking
+    lines.append(f"- **Preflight:** {'FAILED / blocked (target unchanged)' if not passed else 'PASS'}")
+    if preserve:
+        lines.append(f"- **Advisory findings:** {format_counts(finding_counts(findings))}")
     lines.append(f"- **Read-only source guard:** source/destination disjoint; source was never written.")
-    lines.append("- **Next gate:** run `mddocs/scripts/validate-docs.sh` after apply.")
+    lines.append("- **Next gate:** run `mddocs/scripts/validate-docs.sh` after apply (management-plane gates are scoped away from project-context content per ADR-0049).")
     lines.append("")
     return "\n".join(lines)
+
+
+def _write_yaml(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(data, f, sort_keys=False, allow_unicode=True)
+
+
+def write_preserve_provenance(plan, args, copied):
+    """Write the top-level migration ledger + per-context manifests (ADR-0049)."""
+    if not plan["source_files_to_copy"] and not any(c["index_changed"] for c in plan["contexts"]):
+        print("[migration] no new project files; provenance unchanged")
+        return None
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    source_rev = getattr(args, "source_rev", None) or git_rev(plan["src_projects"])
+    target_rev = getattr(args, "target_rev", None) or git_rev(REPO_ROOT)
+    all_entries = list(plan.get("source_files_to_copy") or [])
+    snapshot = _snapshot_sha256(all_entries)
+    migration_id = "MIG-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + snapshot[:8]
+    ledger = load_migration_ledger()
+    context_records = []
+    for ctx in plan["contexts"]:
+        prior = ctx.get("previous_migrations") or []
+        rec = {
+            "name": ctx["name"],
+            "id": ctx["id"],
+            "status": "existing" if ctx["existing"] else "imported",
+            "files": 0 if ctx["existing"] else len(ctx["entries"]),
+            "index_repair": ctx["index_changes"] if ctx["index_changed"] else [],
+        }
+        if prior:
+            rec["previous_migrations"] = prior
+        if not ctx["existing"]:
+            files = {}
+            for e in ctx["entries"]:
+                dest = e["dest_abs"]
+                files[e["rel_ctx"]] = {
+                    "source_sha256": e["src_hash"],
+                    "destination_sha256": sha256_file(dest) if os.path.isfile(dest) else None,
+                }
+            sidecar = {
+                "schema_version": "1.0",
+                "kind": "project-migration-manifest",
+                "migration_id": migration_id,
+                "mode": "preserve",
+                "context": ctx["id"],
+                "imported_at": now,
+                "source_rev": source_rev,
+                "source_snapshot_sha256": _snapshot_sha256(ctx["entries"]),
+                "files": files,
+            }
+            sidecar_path = os.path.join(PROJECTS, ctx["name"], CONTEXT_MIGRATION_MANIFEST)
+            _write_yaml(sidecar_path, sidecar)
+            rec["manifest"] = f"{ctx['name']}/{CONTEXT_MIGRATION_MANIFEST}"
+        context_records.append(rec)
+    record = {
+        "id": migration_id,
+        "mode": "preserve",
+        "tool": "migrate-projects.py",
+        "imported_at": now,
+        "source_root": os.path.abspath(plan["src_projects"]),
+        "source_rev": source_rev,
+        "target_rev": target_rev,
+        "source_snapshot_sha256": snapshot,
+        "copied_files": copied,
+        "contexts": context_records,
+        "unscoped": [
+            {"path": e["rel"], "sha256": e["src_hash"]}
+            for e in plan.get("unscoped_entries") or []
+        ],
+        "excluded": plan.get("excluded") or [],
+        "advisory": finding_counts(plan.get("findings") or []),
+        "blocking": [],
+    }
+    if getattr(args, "report", None):
+        record["report"] = os.path.abspath(args.report)
+    ledger["migrations"].append(record)
+    _write_yaml(os.path.join(PROJECTS, MIGRATION_MANIFEST), ledger)
+    return migration_id
 
 
 def apply_adopt(plan):
@@ -1132,32 +1642,59 @@ def apply_adopt(plan):
                 if os.path.exists(e["src_abs"]):
                     shutil.copystat(e["src_abs"], dest)
                 expected = sha256_text(ctx["index_new_text"])
+            elif e.get("dest_text") is not None:
+                with open(dest, "w", encoding="utf-8") as f:
+                    f.write(e["dest_text"])
+                if os.path.exists(e["src_abs"]):
+                    shutil.copystat(e["src_abs"], dest)
+                expected = sha256_text(e["dest_text"])
             else:
                 shutil.copy2(e["src_abs"], dest)
                 expected = e["src_hash"]
             if sha256_file(dest) != expected:
                 die(f"copy hash mismatch for {e['rel']}: expected={expected} dest={sha256_file(dest)}")
             copied += 1
+    for rel_dir in plan.get("unscoped_dirs") or []:
+        os.makedirs(os.path.join(PROJECTS, rel_dir), exist_ok=True)
+    for e in plan.get("unscoped_entries") or []:
+        dest = e["dest_abs"]
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        if e.get("dest_text") is not None:
+            with open(dest, "w", encoding="utf-8") as f:
+                f.write(e["dest_text"])
+            if os.path.exists(e["src_abs"]):
+                shutil.copystat(e["src_abs"], dest)
+            expected = sha256_text(e["dest_text"])
+        else:
+            shutil.copy2(e["src_abs"], dest)
+            expected = e["src_hash"]
+        if sha256_file(dest) != expected:
+            die(f"copy hash mismatch for {e['rel']}: expected={expected} dest={sha256_file(dest)}")
+        copied += 1
     return copied
 
 
 def run_adopt(args):
-    """Fresh-adoption flow with preflight coverage, safe frontmatter repair,
-    merge semantics, and destination gate validation."""
+    """Fresh-adoption (strict) / preserve (raw project-plane import) flow."""
     apply = args.yes
+    preserve = getattr(args, "mode", "adopt") == "preserve"
     src_projects = resolve_source_projects(args.source)
     check_source_target_separation(src_projects)
     plan = build_adopt_plan(src_projects, args)
+    mode_label = "preserve mode (raw project import)" if preserve else "adopt mode"
 
-    print(f"migrate-projects: adopt mode{' (DRY-RUN - pass --yes to apply)' if not apply else ''}")
+    print(f"migrate-projects: {mode_label}{' (DRY-RUN - pass --yes to apply)' if not apply else ''}")
     print(f"[source] {os.path.abspath(src_projects)} (read-only)")
     print(f"[coverage] {len(plan['contexts'])} context(s), {len(plan['source_files_to_copy'])} file(s) planned, "
           f"{len(plan['excluded'])} excluded, {len(plan['uncovered'])} uncovered")
     for e in plan["excluded"]:
         print(f"[excluded] {e['rel']} ({e['reason']})")
     for u in plan["uncovered"]:
-        print(f"[uncovered] {u['rel']} ({u['kind']}) - HIL decision required")
+        suffix = " (advisory; preserved as unscoped)" if preserve else " - HIL decision required"
+        print(f"[uncovered] {u['rel']} ({u['kind']}){suffix}")
     for c in plan["contexts"]:
+        if c.get("previous_migrations"):
+            print(f"[migration] {c['id']} previously migrated: {', '.join(str(x) for x in c['previous_migrations'])}")
         if c["existing"]:
             print(f"[existing] {c['id']} already present; left intact (use --mode recover for missing files)")
         else:
@@ -1169,10 +1706,19 @@ def run_adopt(args):
         for err in c["index_errors"]:
             print(f"[error] {err}")
 
-    blocking = bool(plan["errors"] or plan["findings"])
-    for f in plan["findings"]:
-        path = f" ({f.get('path')})" if f.get("path") else ""
-        print(f"[preflight:{f.get('category', 'finding')}] {f.get('message', '')}{path}")
+    blocking_list = blocking_findings(plan["findings"], preserve)
+    blocking = bool(plan["errors"] or blocking_list)
+    if preserve:
+        counts = finding_counts(plan["findings"])
+        if counts:
+            print(f"[advisory] {sum(counts.values())} finding(s) (non-blocking): {format_counts(counts)}")
+        for f in blocking_list:
+            path = f" ({f.get('path')})" if f.get("path") else ""
+            print(f"[blocking:{f.get('category', 'finding')}] {f.get('message', '')}{path}")
+    else:
+        for f in plan["findings"]:
+            path = f" ({f.get('path')})" if f.get("path") else ""
+            print(f"[preflight:{f.get('category', 'finding')}] {f.get('message', '')}{path}")
     for err in plan["errors"]:
         print(f"[preflight:error] {err}")
 
@@ -1182,7 +1728,7 @@ def run_adopt(args):
         print(f"[report] written: {args.report}")
 
     if blocking:
-        die(f"preflight failed with {len(plan['errors'])} error(s) and {len(plan['findings'])} finding(s); "
+        die(f"preflight failed with {len(plan['errors'])} error(s) and {len(blocking_list)} blocking finding(s); "
             "target unchanged (re-run with --report for details)")
 
     print("[registry] " + ("would update" if not apply else "updating") + f" Current contexts -> {len(plan['all_contexts'])} context(s)")
@@ -1190,6 +1736,8 @@ def run_adopt(args):
     if not apply:
         print("[dry-run] no writes; no file(s) copied")
         print("[dry-run] SUMMARY.md would be regenerated via generate-summary.py")
+        if preserve:
+            print(f"[dry-run] migration provenance would be recorded in mddocs/projects/{MIGRATION_MANIFEST}")
         print("migrate-projects: DRY-RUN complete")
         return {"plan": plan, "copied": 0, "applied": False}
 
@@ -1206,6 +1754,10 @@ def run_adopt(args):
         else:
             print("[nav] no change")
         print(regenerate(True))
+        if preserve:
+            migration_id = write_preserve_provenance(plan, args, copied)
+            if migration_id:
+                print(f"[provenance] recorded {migration_id} in mddocs/projects/{MIGRATION_MANIFEST}")
         if args.report:
             with open(args.report, "w", encoding="utf-8") as f:
                 f.write(_adopt_report(plan, args, applied=True, copied=copied))
@@ -1412,7 +1964,7 @@ def inventory_scope(src_projects, contexts, args, src_rev):
                 kept.append(d)
             dirs[:] = kept
             for fn in sorted(files):
-                if fn in IGNORE_NAMES:
+                if fn in IGNORE_NAMES or fn in RESERVED_PROVENANCE:
                     continue
                 abs_path = os.path.join(root_dir, fn)
                 rel_ctx = os.path.relpath(abs_path, base).replace(os.sep, "/")
@@ -1491,7 +2043,7 @@ def certify_bundle(contexts, args):
         for root, dirs, files in os.walk(ctx_dest):
             dirs[:] = [d for d in dirs if d not in IGNORE_NAMES]
             for fn in files:
-                if fn in IGNORE_NAMES or fn == ASSURANCE_MANIFEST:
+                if fn in IGNORE_NAMES or fn == ASSURANCE_MANIFEST or fn in RESERVED_PROVENANCE:
                     continue
                 p = os.path.join(root, fn)
                 rel = os.path.relpath(p, ctx_dest).replace(os.sep, "/")
@@ -1771,8 +2323,10 @@ def main():
     ap = argparse.ArgumentParser(description="Migrate project contexts into the projects plane")
     ap.add_argument("--source", required=True,
                     help="prior harness root containing mddocs/projects/ or projects/, or a projects/ dir")
-    ap.add_argument("--mode", choices=("adopt", "recover"), default="adopt",
-                    help="adopt (fresh, default) | recover (additive)")
+    ap.add_argument("--mode", choices=("preserve", "adopt", "recover"), default="adopt",
+                    help="preserve (raw project import, ADR-0049) | adopt (strict, default) | recover (additive)")
+    ap.add_argument("--relink-mddocs", action="store_true",
+                    help="preserve mode: opt in to rewriting links to management-plane redirect stubs")
     ap.add_argument("--yes", action="store_true", help="apply changes (default is dry run)")
     ap.add_argument("--source-rev", default=None, help="pin the source revision (recover mode)")
     ap.add_argument("--target-rev", default=None, help="pin the target revision (recover mode)")

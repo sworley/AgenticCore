@@ -5,6 +5,7 @@ category: Governance
 # ADR-0047: MCP Server Manifest and Portable Per-Runtime Wiring
 
 **Date:** 2026-12-29
+**Revised:** 2026-12-30 (pre-release: rag-docs also marked required; adopt.sh preflights every manifest MCP server's initialize handshake via --check-servers)
 **Status:** accepted
 **Supersedes:** ADR-0040
 **Superseded by:** -
@@ -50,8 +51,12 @@ servers, and render it into each runtime's config shape with a generator
   previous codex "reference" adapter (README-only) with a real, machine-generated
   wiring and keeps paths relocation-safe.
 
-All MCP server paths are workspace-relative, never absolute. The review-ledger
-instances are marked `required` so a non-ready governance server is surfaced.
+All MCP server paths are workspace-relative, never absolute. All framework MCP
+servers (`rag-docs` and both review-ledger instances) are marked `required` so a
+non-ready server is surfaced instead of being silently omitted. `adopt.sh` Step 7
+runs `mcp-config.py --check-servers` to start every manifest server and verify the
+MCP initialize handshake at adoption (warming each server's dependency environment
+and catching a non-starting server before the first agent session).
 
 `check-env.sh` validates the active runtimes against the manifest:
 

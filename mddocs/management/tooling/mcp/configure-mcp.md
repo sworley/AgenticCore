@@ -31,6 +31,12 @@ OpenCode; no `.mcp.json` generation step is needed):
 The `review-ledger` server is launched as two instances, each bound to a dedicated
 backing path and ID/run prefix.
 
+**Adoption preflight:** `adopt.sh` Step 7 runs `python3 mcp/mcp-config.py
+--check-servers` in the new `.01` harness, starting every manifest server (including
+`rag-docs`) and verifying the MCP initialize handshake before the first session.
+For a standalone clone, run the same command from the repo root to verify all
+manifest servers initialize.
+
 See [ADR-0002](../../../adr/adr-0002-mcp-rag-docs.md), the
 [review-ledger runbook](../../../operations/runbooks/review-ledger-runbook.md), and
 [ADR-0003](../../../adr/adr-0003-mcp-stdio-architecture.md) for the stdio architecture rationale.

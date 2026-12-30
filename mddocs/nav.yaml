@@ -167,6 +167,12 @@ nav:
         title: 'ADR-0045: AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement'
       - path: management/governance/decisions/adr-0046-session-state-working-files-contract.md
         title: 'ADR-0046: Session State and Working-Files Contract'
+      - path: management/governance/decisions/adr-0047-mcp-manifest-portable-codex-wiring.md
+        title: 'ADR-0047: MCP Server Manifest and Portable Per-Runtime Wiring'
+      - path: management/governance/decisions/adr-0048-adoption-hil-workspace-provisioning-upgrade.md
+        title: 'ADR-0048: Adoption-Time HIL Workspace Provisioning and Upgrade Preservation'
+      - path: management/governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md
+        title: 'ADR-0049: Project-Plane Preserve Import and Reference Policy'
       - path: management/governance/decisions/knowledge-map.md
         title: Knowledge Map (derived)
     - path: adr/index.md

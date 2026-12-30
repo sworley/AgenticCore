@@ -139,6 +139,10 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
                        Carry project contexts from a prior harness root
                        (mddocs/projects/ or projects/) or a projects/ directory
                        into the new adopter's projects plane (Flow A only).
+                       Uses preserve/raw import mode (ADR-0049): byte-for-byte
+                       copy, advisory framework-doc findings, secrets block,
+                       and migration provenance recorded in
+                       mddocs/projects/migration-manifest.yaml.
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
 
@@ -1027,6 +1031,12 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # reference (.tmp/README.md) IS seeded to adopters by seed_adopter_state()
   # below, so only the README reaches an adopter - never scratch files.
   ".tmp"
+  # .envrc is gitignored and never committed (ADR-0045 D2 / ADR-0021 D-4).
+  # The tar walk would otherwise carry the framework's placeholder .envrc and
+  # Flow B's manifest-scoped `git add -f` would force-track it in the adopter.
+  # adopt.sh builds .envrc from .envrc.template after export.
+  ".envrc"
+  ".envrc.local"
   # .codex/config.toml + README.md are GENERATED at adoption (tool-adapter.sh
   # --tool codex) from mcp/manifest.json; never ship a static or machine-generated
   # copy (a stale absolute-path config caused the v1.0.0 codex MCP failure).
@@ -1441,7 +1451,7 @@ do_flow_empty() {
     seed_adopter_state "$target" "$SLUG" "$export_date"
     swap_adopter_root_agent "$target"
     if [ -n "$MIGRATE_PROJECTS" ]; then
-      dry_note "would migrate project contexts from $MIGRATE_PROJECTS into $target/mddocs/projects/"
+      dry_note "would migrate project contexts (preserve mode, ADR-0049) from $MIGRATE_PROJECTS into $target/mddocs/projects/"
     fi
     dry_note "would run: git init in $target"
     dry_note "would write framework-version.txt (release=$version, exported=$export_date)"
@@ -1462,8 +1472,8 @@ do_flow_empty() {
 
   # Optional: carry project contexts from a prior harness (AC-0023). Fail-closed.
   if [ -n "$MIGRATE_PROJECTS" ]; then
-    log "==> Migrating project contexts from $MIGRATE_PROJECTS"
-    python3 "$target/mddocs/scripts/migrate-projects.py" --source "$MIGRATE_PROJECTS" --yes
+    log "==> Migrating project contexts from $MIGRATE_PROJECTS (preserve mode, ADR-0049)"
+    python3 "$target/mddocs/scripts/migrate-projects.py" --source "$MIGRATE_PROJECTS" --mode preserve --yes
   fi
 
   # D-7.3 / D-7.5 run before the initial commit too - a fresh git init has

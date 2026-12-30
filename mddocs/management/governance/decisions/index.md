@@ -40,5 +40,6 @@ category: Governance
 | [ADR-0046](adr-0046-session-state-working-files-contract.md) | Session State and Working-Files Contract | accepted | 2026-12-28 |
 | [ADR-0047](adr-0047-mcp-manifest-portable-codex-wiring.md) | MCP Server Manifest and Portable Per-Runtime Wiring | accepted | 2026-12-29 |
 | [ADR-0048](adr-0048-adoption-hil-workspace-provisioning-upgrade.md) | Adoption-Time HIL Workspace Provisioning and Upgrade Preservation | accepted | 2026-12-30 |
+| [ADR-0049](adr-0049-project-plane-preserve-import-and-reference-policy.md) | Project-Plane Preserve Import and Reference Policy | accepted | 2026-12-30 |
 
 → [Historical ADR index](../../../adr/)

@@ -6,6 +6,8 @@
 # home-lab / cluster hostnames. Deployer-neutral by design - it does not encode a
 # specific maintainer's identity, so it is safe to ship to adopters or run in any
 # repo. Vendor/minified and build artifacts are skipped, as is this scanner.
+# Project-plane content (mddocs/projects/** except projects/index.md) is
+# adopter-internal (ADR-0042 D5 / ADR-0049) and is skipped.
 #
 # Usage:
 #   ./mddocs/scripts/check-privacy.sh
@@ -34,6 +36,8 @@ tmp_out="$(mktemp)"
 git ls-files | while IFS= read -r f; do
   case "$f" in
     mddocs/book/*|mddocs/mermaid.min.js|mddocs/scripts/check-privacy.sh|mddocs/scripts/check-privacy.sh.meta.yaml) continue ;;
+    mddocs/projects/index.md) : ;;
+    mddocs/projects/*) continue ;;
   esac
   if grep -niE "$PATTERNS" "$f" 2>/dev/null | grep -q .; then
     echo "check-privacy: personal/private value in $f" >> "$tmp_out"

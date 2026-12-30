@@ -72,11 +72,14 @@ TOOL_SET=0    # 1 when --tool was supplied explicitly (vs. prompt-default)
 PROFILE="openai-medium"   # declarative model profile (profiles.yaml); see ADR for the 4-layer split
 PROFILE_SET=0            # 1 when --profile was supplied explicitly
 REGEN=0       # 1 when --regen: regenerate agents/models (skip export on existing tree)
+MIGRATE_PROJECTS=""       # optional: prior harness root / projects dir to migrate (Flow A)
+MIGRATE_SOURCE_DESC=""    # validated source shape, for confirmation display
 
 usage() {
   cat >&2 << 'EOF'
 Usage: adopt.sh [--target <dir>] [--slug <SLUG>] [--flow empty|rehome]
                 [--tool none|opencode|codex] [--profile <name>]
+                [--migrate-projects <dir>]
                 [--regen] [--dry-run] [--force] [-y|--yes]
 
 Single-command adopter onboarding wrapper. Runs the post-clone stages:
@@ -110,6 +113,21 @@ framework and opening an agentic session remain manual.
                           OpenCode/Codex model or provider; configure the runtime
                           model separately (opencode.json, opencode.json.local,
                           global opencode config, or opencode run -m).
+  --migrate-projects <dir>
+                          Carry project contexts from a prior harness root
+                          (mddocs/projects/ or projects/) or a projects/
+                          directory into the new .01 target's mddocs/projects/
+                          plane using preserve/raw import mode (ADR-0049):
+                          byte-for-byte copy, advisory framework-doc findings,
+                          secrets/credentials/CUI block, and migration
+                          provenance recorded in mddocs/projects/
+                          migration-manifest.yaml. Flow A only; passed to
+                          export-framework.sh. The source is validated before
+                          any mutation and shown in the target confirmation for
+                          acknowledgment; it is read-only. Cannot be combined
+                          with --flow rehome or --regen (use the
+                          ac-project-context-migration skill for existing
+                          harnesses). Destination is implicit.
   --regen                 Force-regenerate the agent adapter and re-apply the
                           model distribution, refreshing the framework's
                           canonical agent source + setup scripts into the
@@ -136,11 +154,13 @@ Examples:
   adopt.sh --target ~/dev/my-project --slug ACME --tool opencode   # generate opencode adapter
   adopt.sh --target ~/dev/my-project --slug ACME --tool codex      # generate codex adapter
   adopt.sh --target ~/dev/my-project --slug ACME --tool opencode --profile openai-reasoning
+  adopt.sh --target ~/dev/my-project --slug ACME --migrate-projects ../prior-harness
   adopt.sh --target ~/dev/my-project --tool opencode --regen       # refresh agents/models in place
   # --target is the base name; .01 is appended -> <name>.01
-  # Carrying existing project contexts from a prior harness? After adoption,
+  # Carrying existing project contexts from a prior harness? Add
+  # --migrate-projects <prior-harness> during fresh adoption, or after adoption
   # ask your agent to run the ac-project-context-migration skill in the new
-  # harness (see mddocs/scripts/migrate-projects.md). No adopt.sh flag is needed.
+  # harness (see mddocs/scripts/migrate-projects.md).
 
 This script orchestrates existing tooling only:
   export-framework.sh    - the export/adoption logic (ADR-0015 D-7)
@@ -161,6 +181,7 @@ while [ $# -gt 0 ]; do
     --flow)                 FLOW="$2"; shift 2 ;;
     --tool)                 TOOL="$2"; TOOL_SET=1; shift 2 ;;
     --profile)              PROFILE="$2"; PROFILE_SET=1; shift 2 ;;
+    --migrate-projects)     MIGRATE_PROJECTS="$2"; shift 2 ;;
     --regen)                 REGEN=1; shift ;;
     --dry-run)               DRY_RUN=1; shift ;;
     --force)                 FORCE=1; shift ;;
@@ -169,6 +190,42 @@ while [ $# -gt 0 ]; do
     *) err "unknown argument: $1"; usage; exit 1 ;;
   esac
 done
+
+# ---------------------------------------------------------------------------
+# --migrate-projects validation (before any mutation).
+#
+# Source must exist and match a shape migrate-projects.py accepts: a prior
+# harness root with mddocs/projects/, a legacy root with projects/, or a direct
+# projects/ directory. Migration is Flow A only (source overlaps / Flow B have
+# no migration target); reject --regen and --flow rehome combinations rather
+# than silently ignoring the flag. Resolve to an absolute path for pass-through.
+# ---------------------------------------------------------------------------
+if [ -n "$MIGRATE_PROJECTS" ]; then
+  if [ "$REGEN" -eq 1 ]; then
+    err "--migrate-projects cannot be combined with --regen (use the ac-project-context-migration skill in the existing harness)"
+    exit 1
+  fi
+  if [ "$FLOW" = "rehome" ]; then
+    err "--migrate-projects is supported only for Flow A (empty-dir adoption); cannot combine with --flow rehome"
+    exit 1
+  fi
+  if [ ! -d "$MIGRATE_PROJECTS" ]; then
+    err "--migrate-projects source not found or not a directory: $MIGRATE_PROJECTS"
+    exit 1
+  fi
+  MIGRATE_PROJECTS="$(cd "$MIGRATE_PROJECTS" && pwd -P)"
+  if [ -d "$MIGRATE_PROJECTS/mddocs/projects" ]; then
+    MIGRATE_SOURCE_DESC="harness root (mddocs/projects/)"
+  elif [ -d "$MIGRATE_PROJECTS/projects" ]; then
+    MIGRATE_SOURCE_DESC="harness root (projects/)"
+  elif [ "$(basename "$MIGRATE_PROJECTS")" = "projects" ]; then
+    MIGRATE_SOURCE_DESC="projects/ directory"
+  else
+    err "--migrate-projects source is not a valid prior harness: $MIGRATE_PROJECTS"
+    err "expected a harness root with mddocs/projects/ or projects/, or a projects/ directory"
+    exit 1
+  fi
+fi
 
 # ---------------------------------------------------------------------------
 # AP-085: --target prompt / confirm decision point
@@ -226,6 +283,11 @@ confirm_target() {
   # Called whether --target came from a flag or a prompt.
   printf '\n' >&2
   printf 'Target directory:   %s\n' "$TARGET" >&2
+  if [ -n "$MIGRATE_PROJECTS" ]; then
+    printf 'Migrate projects:   %s\n' "$MIGRATE_PROJECTS" >&2
+    printf '                    (%s -> %s/mddocs/projects/; preserve mode; source is read-only)\n' \
+      "$MIGRATE_SOURCE_DESC" "$TARGET" >&2
+  fi
   printf '\n' >&2
   printf 'This directory will be created (mkdir -p) and populated with the\n' >&2
   printf 'framework export. Confirm? [y/N] ' >&2
@@ -354,6 +416,14 @@ fi
 # confirmation / mkdir / Steps 6-7 bookkeeping.
 BASE_TARGET="$TARGET"
 normalize_target_plane
+
+# --migrate-projects is Flow A only. An existing git repo at the normalized
+# target is a Flow B (rehome) target; reject rather than letting
+# export-framework ignore the migration flag in Flow B.
+if [ -n "$MIGRATE_PROJECTS" ] && [ -e "$TARGET/.git" ]; then
+  err "--migrate-projects is supported only for Flow A (empty-dir adoption); target is an existing git repo: $TARGET"
+  exit 1
+fi
 
 # --regen against an existing framework export: refresh agent source + setup
 # scripts and regenerate the adapter/models in place. Skip the full re-export,
@@ -493,6 +563,7 @@ EXPORT_ARGS=(--target "$BASE_TARGET" --slug "$SLUG")
 [ -n "$FLOW" ] && EXPORT_ARGS+=(--flow "$FLOW")
 [ "$DRY_RUN" -eq 1 ] && EXPORT_ARGS+=(--dry-run)
 [ "$FORCE" -eq 1 ] && EXPORT_ARGS+=(--force)
+[ -n "$MIGRATE_PROJECTS" ] && EXPORT_ARGS+=(--migrate-projects "$MIGRATE_PROJECTS")
 # AP-085: adopt.sh already confirmed --target above (or was given --yes).
 # Always pass --yes to export-framework.sh so it does not prompt a second
 # time for the same path that was already confirmed at this level.
@@ -521,7 +592,7 @@ log "==> Step 4 complete: export-framework.sh exited 0"
 if [ "$DRY_RUN" -eq 1 ]; then
   dry_note "would run Step 5 python env (python-env.sh + build .envrc) in $TARGET"
   dry_note "would run Step 6 toolchain check (toolchain.sh --check) in $TARGET"
-  dry_note "would run Step 7 validation (check-env.sh + mdbook build) in $TARGET"
+  dry_note "would run Step 7 validation (check-env.sh + mdbook build + MCP server initialize check) in $TARGET"
   dry_note "would run Step 8 (tool adapter) in $TARGET for --tool $TOOL (profile $PROFILE)"
   dry_note "would run Step 9 (.00 HIL workspace provisioning: provision-bench.sh --pattern h in $TARGET)"
   log ""
@@ -563,10 +634,10 @@ else
 fi
 
 # Build .envrc from the template so the venv is sourced on cd. Always rebuild
-# at adoption: the export can carry the framework's own gitignored placeholder
-# .envrc (which predates `layout python`), so refreshing from the canonical
-# .envrc.template guarantees both the venv source and the adopter credential
-# scaffold are present. The adopter fills in their real values afterward.
+# at adoption from the canonical .envrc.template (the export excludes .envrc,
+# which is gitignored/never committed) so both the venv source and the adopter
+# credential scaffold are present. The adopter fills in their real values
+# afterward.
 if [ -f "$TARGET/.envrc.template" ]; then
   log "    building .envrc from .envrc.template"
   cp "$TARGET/.envrc.template" "$TARGET/.envrc"
@@ -671,6 +742,22 @@ else
   validation_failed=1
 fi
 
+# AC-0049: verify every manifest MCP server actually starts and completes the
+# initialize handshake at adoption (including rag-docs). This warms each
+# server's dependency environment/cache and catches a non-starting server
+# before the first agent session.
+mcp_check="$TARGET/mcp/mcp-config.py"
+if [ -f "$mcp_check" ] && command -v python3 >/dev/null 2>&1; then
+  log "    checking MCP servers initialize (mcp-config.py --check-servers)"
+  if ! ( cd "$TARGET" && python3 mcp/mcp-config.py --check-servers ); then
+    warn "one or more manifest MCP servers failed the initialize handshake in $TARGET"
+    validation_failed=1
+  fi
+else
+  warn "mcp/mcp-config.py not found at $mcp_check - skipping MCP server startup check"
+  validation_failed=1
+fi
+
 if [ "$validation_failed" -eq 1 ]; then
   err "Step 7 validation reported failure(s) - see warnings above."
   err "The target has already been created by export-framework.sh; this failure is"
@@ -714,6 +801,9 @@ fi
 # Refuse to overwrite an existing sibling .00. Only record .00 in
 # bench-registry.yaml after provisioning succeeds; failure is post-export
 # validation failure (exit 8), leaving .00 absent and unrecorded.
+# Finally, commit adoption-managed tracked changes in .01 (registry append +
+# adapter outputs) with git add -u on managed paths only, leaving untracked
+# customer files untouched and the .01 working tree clean after adoption.
 # ---------------------------------------------------------------------------
 hil_bench_dir=""
 log "==> Step 9: provisioning .00 HIL workspace"
@@ -755,6 +845,36 @@ else
         printf '    created: "%s"\n' "$adopt_date"
         printf '    notes: "HIL workspace - never tear down"\n'
       } >> "$hil_registry"
+    fi
+
+    # Working-tree cleanup: commit adoption-generated tracked changes in .01
+    # (registry .00 append + adapter outputs) so fresh adoption ends clean.
+    # Stage ONLY adoption-managed tracked paths (git add -u); never stage
+    # untracked/customer files (Flow B customer files stay untouched).
+    cleanup_paths=()
+    for _cp in bench-registry.yaml start-opencode.sh start-codex.sh .opencode/agents .codex/agents; do
+      [ -e "$TARGET/$_cp" ] && cleanup_paths+=("$_cp")
+    done
+    if [ "${#cleanup_paths[@]}" -gt 0 ] \
+       && [ -n "$(git -C "$TARGET" status --porcelain -- "${cleanup_paths[@]}" 2>/dev/null)" ]; then
+      if git -C "$TARGET" add -u -- "${cleanup_paths[@]}"; then
+        if git -C "$TARGET" diff --cached --quiet; then
+          log "    no adoption-generated tracked changes to commit"
+        else
+          adopt_commit_msg="chore: register .00 HIL workspace and finalize adopter setup"
+          [ -n "${SLUG:-}" ] && adopt_commit_msg="$adopt_commit_msg [$SLUG]"
+          log "    committing adoption-generated .01 changes: $adopt_commit_msg"
+          if git -C "$TARGET" commit -q -m "$adopt_commit_msg"; then
+            log "    .01 working tree cleaned (adoption changes committed)"
+          else
+            warn "could not commit adoption-generated .01 changes; commit them manually in $TARGET"
+            validation_failed=1
+          fi
+        fi
+      else
+        warn "could not stage adoption-generated .01 changes; commit them manually in $TARGET"
+        validation_failed=1
+      fi
     fi
   fi
 fi

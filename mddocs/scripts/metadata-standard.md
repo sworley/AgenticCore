@@ -476,3 +476,27 @@ over a change).
   (ADR-0042 D6 / ADR-0016).
 - The customer's canonical source repo stays out of scope (ADR-0042 D1); this
   contract governs the curated reference / artifact content about a context.
+
+---
+
+## 12. Project-plane migration provenance (ADR-0049)
+
+Bulk project-plane imports in preserve/raw mode do not require per-document
+framework metadata or ADR-0044 assurance. Instead, migration provenance lives
+at the projects-plane top level:
+
+- `mddocs/projects/migration-manifest.yaml` is the tracked, append-only ledger.
+  It records migration id, mode, timestamp, source root/revision, source
+  snapshot SHA-256, target revision, contexts, unscoped/excluded paths, advisory
+  counts, and blocking results. It is the durable "previously migrated" marker.
+- `mddocs/projects/<context>/migration.manifest.yaml` is the per-context sidecar
+  with per-file `source_sha256` and `destination_sha256` digests.
+
+Provenance records are not certification and do not replace ADR-0044 assurance.
+Project-plane content (`mddocs/projects/**` except framework-owned
+`projects/index.md`) is excluded from management-plane
+metadata/category/redirect reconciliation, link/em-dash, and privacy gates;
+`projects/index.md` and management docs remain gated. Only secrets/credentials/CUI
+block a preserve import (ADR-0042 D6 / ADR-0016). See ADR-0049 for the reference
+policy: only links resolving under `mddocs/` are inspected, and references
+outside `mddocs/` are opaque.

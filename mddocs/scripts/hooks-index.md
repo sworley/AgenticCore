@@ -56,19 +56,21 @@ skill (agent activity); this script is its deterministic mechanics. The
 destination is implicit (the harness containing the script; no `--destination`
 flag) - run the copy in the target harness from its repo root. `--source` accepts a
 harness root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory;
-the source is read-only. The adopt flow preflights full coverage (tracked/local-only,
-excluded/nested-repo/symlink, uncovered paths), safely repairs context `index.md`
-front-matter minimally (ADR-0031, preserving stable CTX IDs, fail-closed on malformed
-YAML, reporting assurance manifest invalidation), merges existing destination
-contexts/nav and old project sub-pages, validates destination gates (metadata, links,
-anchors, em-dash, privacy/secret, nav targets) before writing, registers the context in
-`projects/index.md` -> "Current contexts", wires it into the Projects Plane node of
-`nav.yaml`, and regenerates `SUMMARY.md`. Dry-run by default; `--yes` to apply;
-`--report <path>` for the coverage/preflight report. It moves harness-owned
-documentation about a context only - never customer work product. `--mode recover` is the
-additive recovery flow for an already-populated adopter release: it copies missing files
-per file into an existing context and records a per-path disposition contract (`verified
-copy` | `already present` | `explicitly excluded` | `pending inspection` | `HIL decision
-required`), escalating genuine policy boundaries to the HIL (ADR-0043 D5). Run from the
-target harness repository root: `python3 mddocs/scripts/migrate-projects.py --source <dir> --yes`, or
+the source is read-only. Preserve/raw import (`--mode preserve`, ADR-0049; selected by
+`adopt.sh`/`export-framework.sh --migrate-projects`) preflights full coverage
+(tracked/local-only, excluded/nested-repo/symlink, uncovered paths), minimally repairs
+context `index.md` (ADR-0031, preserving stable CTX IDs, fail-closed on malformed YAML),
+copies project files byte-for-byte with SHA-256 verification, records provenance in
+`mddocs/projects/migration-manifest.yaml` plus per-context `migration.manifest.yaml`
+sidecars, and treats metadata/link/anchor/em-dash/nav/non-secret privacy/assurance
+findings as advisory. Only secrets/credentials/CUI block; links outside `mddocs/` are
+opaque and not verified/rewritten. It still merges destination contexts/nav, prunes
+stale project-nav targets, registers contexts in `projects/index.md`, and regenerates
+`SUMMARY.md`. Dry-run by default; `--yes` to apply; `--report <path>` for the report.
+`--mode recover` is the additive recovery flow for an already-populated adopter release:
+it copies missing files per file into an existing context and records a per-path
+disposition contract (`verified copy` | `already present` | `explicitly excluded` |
+`pending inspection` | `HIL decision required`), escalating genuine policy boundaries
+to the HIL (ADR-0043 D5). Run from the target harness repository root:
+`python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve --yes`, or
 `python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover --yes`.

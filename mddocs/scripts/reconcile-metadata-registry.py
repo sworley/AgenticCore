@@ -71,6 +71,22 @@ ANNOTATION_ROOTS = (
     (TOOLING_DIR, MDDOCS),
 )
 
+
+def is_project_context_path(path):
+    """True for project-plane context content under mddocs/projects/<ctx>/.
+
+    ADR-0049: framework management-plane metadata gates do not govern imported
+    project-context content. `mddocs/projects/index.md` remains framework-owned
+    and is still scanned.
+    """
+    try:
+        rel = path.relative_to(MDDOCS)
+    except ValueError:
+        return False
+    parts = rel.parts
+    return len(parts) >= 2 and parts[0] == "projects" and parts[1] != "index.md"
+
+
 ROW_RE = re.compile(
     r'^\|\s*(SH-\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*([a-zA-Z-]+)\s*\|\s*'
     r'(true|false)\s*\|\s*([^|]+?)\s*\|\s*$'
@@ -203,7 +219,7 @@ def scan_classification_ids():
     """
     ids = {}
     for f in sorted(MDDOCS.rglob("*.md")):
-        if "book" in f.parts:
+        if "book" in f.parts or is_project_context_path(f):
             continue
         meta = parse_frontmatter(f)
         cid = str(meta.get("id", "")).strip()
@@ -216,6 +232,8 @@ def scan_classification_ids():
             "path": rel.as_posix(),
         }
     for f in sorted(MDDOCS.rglob("*.meta.yaml")):
+        if is_project_context_path(f):
+            continue
         meta = parse_meta(f)
         cid = str(meta.get("id", "")).strip()
         if not CLASS_ID_RE.fullmatch(cid):
@@ -313,11 +331,13 @@ def scan_document_types():
     companion under `mddocs/`, excluding the generated `book/` output."""
     recs = []
     for f in sorted(MDDOCS.rglob("*.md")):
-        if "book" in f.parts:
+        if "book" in f.parts or is_project_context_path(f):
             continue
         meta = parse_frontmatter(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("document_type", "")).strip()))
     for f in sorted(MDDOCS.rglob("*.meta.yaml")):
+        if is_project_context_path(f):
+            continue
         meta = parse_meta(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("document_type", "")).strip()))
     return recs
@@ -328,12 +348,12 @@ def scan_categories():
     companion under `mddocs/`, excluding the generated `book/` output."""
     recs = []
     for f in sorted(MDDOCS.rglob("*.md")):
-        if "book" in f.parts:
+        if "book" in f.parts or is_project_context_path(f):
             continue
         meta = parse_frontmatter(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
     for f in sorted(MDDOCS.rglob("*.meta.yaml")):
-        if "book" in f.parts:
+        if "book" in f.parts or is_project_context_path(f):
             continue
         meta = parse_meta(f)
         recs.append((f.relative_to(MDDOCS).as_posix(), str(meta.get("category", "")).strip()))
@@ -456,7 +476,7 @@ def check_redirect_contract():
     """
     advice = []
     for f in sorted(MDDOCS.rglob("*.md")):
-        if "book" in f.parts:
+        if "book" in f.parts or is_project_context_path(f):
             continue
         meta = parse_frontmatter(f)
         if not str(meta.get("redirect", "")).strip():

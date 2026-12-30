@@ -142,9 +142,23 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 >
 > **The `.00` HIL workspace is provisioned for you (Step 9).** After the `.01`
 > repository/initial commit exists, `adopt.sh` creates the sibling `.00` worktree
-> (`workspace/owner`, Pattern H, `hil-assistant`, `locked: true`) and adds its
-> bench-registry entry with the real created date. Agents never auto-provision `.00`;
-> HIL-directed provisioning uses the same `provision-bench.sh --pattern h` command.
+> (`workspace/owner`, Pattern H, `hil-assistant`, `locked: true`), adds its
+> bench-registry entry with the real created date, and commits adoption-generated
+> tracked changes in `.01` (registry + adapter outputs) so the working tree is clean
+> after adoption (untracked/customer files are never staged). Agents never
+> auto-provision `.00`; HIL-directed provisioning uses the same
+> `provision-bench.sh --pattern h` command.
+
+> **Carrying existing project contexts?** Add `--migrate-projects <prior-harness>`
+> to `adopt.sh` during Flow A adoption (validated pass-through to
+> `export-framework.sh`; source is read-only and shown in the target confirmation).
+> It uses preserve/raw import (ADR-0049): project-context files and activity
+> artifacts copy byte-for-byte, framework-doc findings are advisory, only
+> secrets/credentials/CUI block, and migration provenance is recorded in
+> `mddocs/projects/migration-manifest.yaml`. Customer source repositories stay in
+> `.00`; references outside `mddocs/` are not verified or rewritten. Use the
+> `ac-project-context-migration` skill for an already-adopted harness. See
+> [migrate-projects.md](mddocs/scripts/migrate-projects.md).
 
 > **The harness doesn't prescribe an agent runtime.** The core is tool-agnostic
 > (roles, process, benches, MCP servers). `--tool` selects an optional adapter -

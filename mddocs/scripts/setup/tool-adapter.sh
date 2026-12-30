@@ -241,7 +241,7 @@ the Codex project-scoped agent surface.
 
 | Server | Required | Purpose |
 |---|---|---|
-| `rag-docs` | no | BM25 search over `mddocs/` |
+| `rag-docs` | yes | BM25 search over `mddocs/` |
 | `review-ledger-security` | yes | Security findings/review ledger (`SF`/`SR`) |
 | `review-ledger-reviews` | yes | Review ledger (`RF`/`RR`) |
 

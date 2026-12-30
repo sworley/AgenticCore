@@ -28,16 +28,19 @@ docs-engineer (executes), docs-reviewer (gate).
 > context from a prior harness into a fresh or already-adopted harness, the HIL
 > asks the lead-engineer to run the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
-> skill (still HIL-gated on the boundary classification in Step 0). The skill
-> owns the judgment half and invokes
-> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) for
-> the deterministic coverage preflight + copy + minimal frontmatter repair +
-> registry/nav merge (including project sub-pages). The HIL does not run the
-> script by hand. `--source` accepts a prior harness root with
-> `mddocs/projects/` or `projects/`, or a direct `projects/` directory; the
-> source is read-only, and the destination is implicit (the harness containing
-> the script; no `--destination` flag). Blocking preflight findings leave the
-> target unchanged. Use `--report <path>` for the preflight report.
+> skill (one HIL scope approval in Step 0, per ADR-0049). The skill owns the
+> judgment half and invokes
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) in
+> **preserve/raw project-import mode** (`--mode preserve`) for deterministic
+> coverage + byte-for-byte hash-verified copy + minimal context-index repair +
+> registry/nav merge + migration provenance (`mddocs/projects/migration-manifest.yaml`
+> plus per-context `migration.manifest.yaml` sidecars). Framework-doc metadata,
+> link, em-dash, nav, and non-secret privacy findings are advisory counts; only
+> secrets/credentials/CUI block. The HIL does not run the script by hand.
+> `--source` accepts a prior harness root with `mddocs/projects/` or `projects/`,
+> or a direct `projects/` directory; the source is read-only, and the destination
+> is implicit (the harness containing the script; no `--destination` flag).
+> Use `--report <path>` for the migration report.
 
 > **Additive recovery into an already-populated release.** A second migration
 > cannot add **missing files** inside an existing context with the fresh-adoption
@@ -71,26 +74,31 @@ Do **not** use this to:
   `--flow empty|rehome`). If you're adopting the framework into an existing
   customer repo *and* seeding its docs, **compose the two** - run the framework
   adoption first, then this runbook.
-- Move **customer work product**. Customer source/tools stay in the customer's
-  own Git repo (cloned under `.00`, gitignored by `.01` - ADR-0006, ADR-0028).
-  This runbook moves *harness-owned documentation about* the context only.
+- Copy a **customer Git repository/checkout**. Customer source repositories stay
+  in the customer's own Git repo (cloned under `.00`, gitignored by `.01` -
+  ADR-0006, ADR-0028) and nested Git repos are mechanically excluded. Project
+  activity artifacts (scripts, patches, dashboards, investigation snapshots,
+  images, session DBs) are project knowledge and copy as-is under preserve
+  import (ADR-0049).
 
-## Step 0 - Classify the boundary (HIL decision)
+## Step 0 - One HIL scope approval (ADR-0049)
 
-Before anything moves, the HIL decides what each piece of content is. This is the
-step that removes the friction: the content that sparked this whole issue sat on
-the seam between "customer work product" and "harness-owned docs about the
-context." Make the call explicitly.
+Before anything moves, the HIL approves the import **scope** once. This is not a
+per-file ownership or provenance exercise.
 
 | Content is... | Goes to | Nope, it stays... |
 |---|---|---|
-| **Harness-owned documentation** about the context (activity records, project decisions, durable artifacts, references, evidence) | `projects/<context>/` | - |
-| **Customer work product** (source code, customer repo, tools the customer owns) | the customer's own Git repo (in `.00`) | `.01` is gitignored; never copied into the harness repo (ADR-0006) |
+| **Project-context documentation and activity artifacts** (indexes, activities, artifacts, decisions, evidence, references, scripts, patches, dashboards, snapshots, images, session DBs) | `projects/<context>/` | - |
+| **Customer source repository/checkout** (a nested Git repo in `.00`) | the customer's own Git repo (in `.00`) | `.01` is gitignored; never copied as a nested repo (ADR-0006 / ADR-0042) |
 | **Harness internals** (framework scripts, governance, runbooks, ADRs) | `management/` | - (unchanged) |
 
-**Rule of thumb:** the harness repo versions *knowledge about* the context, not
-*the context's code*. Reference customer code by source location / commit SHA /
-links - never copy its files in.
+**Rule of thumb:** the boundary is **repository-level**, not file-type-level.
+Project activity code snippets/patches/scripts are project artifacts and copy
+as-is; the harness does not replace them with references by default. Secrets,
+credentials, tokens, and CUI/classification-marked data never belong in any
+plane and are the only blocking findings (ADR-0042 D6 / ADR-0016). References
+outside `mddocs/` (customer code, external URLs, host paths) are HIL-owned and
+are not verified or rewritten by the harness.
 
 ## Step 1 - Confirm the source is `projects/`-eligible and `.00`-governed
 
@@ -138,12 +146,17 @@ Required structure (ADR-0031):
 Route to `docs-engineer` for the actual file moves:
 
 1. **Tracked sources** → `git mv` into the destination sub-tree. Preserve history.
-2. **References** → record links, not copies (a referenced authority keeps its
-   canonical home; don't duplicate the body).
+2. **Project activity artifacts** → preserve patches, scripts, dashboards,
+   investigation snapshots, images, and references in place as project knowledge
+   (ADR-0049). Preserve-mode bulk import copies them byte-for-byte; links outside
+   `mddocs/` are not verified or rewritten by the harness.
 3. **Activity records** → carry `source_ticket: AC-XXXX` (activities tie to `AC`
    tickets; the `ACT-` namespace is retired). Project-activity scripts carry
    `source_ticket` too (ADR-0043).
-4. **Never** copy customer source, secrets, or bulky/sensitive outputs.
+4. **Never** copy a customer Git repository/checkout as a nested repo, secrets,
+   credentials, CUI/classification-marked data, or generated build output.
+   Customer repositories stay in `.00`; preserve-mode bulk import records
+   provenance in `projects/migration-manifest.yaml`.
 
 ## Step 5 - Review (docs-reviewer + HIL LGTM - no bench session)
 
@@ -159,8 +172,12 @@ Route to `docs-engineer` for the actual file moves:
 ## Step 6 - Register and close
 
 - Add the context to `projects/index.md` → **Current contexts** (`CTX-<SLUG>`).
-- Confirm the harness repo boundary holds (no customer code, no secrets, no
-  generated build output, no duplicated authorities).
+- Confirm the repository-level boundary holds: no customer Git repository/source
+  checkout copied as a nested repo, no secrets/credentials/CUI, no generated
+  build output, no duplicated authorities. Project activity artifacts are
+  preserved.
+- For bulk imports confirm `projects/migration-manifest.yaml` and per-context
+  `migration.manifest.yaml` provenance exist.
 - Commit (`[AC-NNNN]` or `[CTX-<SLUG>]`), push, and open/advance the PR for HIL
   acceptance.
 
@@ -179,3 +196,4 @@ Route to `docs-engineer` for the actual file moves:
 - [Projects Plane](../../../projects/index.md) - the `projects/<context>/` contract and repository boundary
 - [ADR-0031](../../governance/decisions/adr-0031-project-contexts-ctx-identifiers.md) - context contract and `CTX-` identity
 - [ADR-0033](../../governance/decisions/adr-0033-project-context-adoption-q5-seeding.md) - the governing decision for this operation
+- [ADR-0049](../../governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md) - preserve import, provenance ledger, and reference policy

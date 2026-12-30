@@ -41,9 +41,11 @@ mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
   There is **no `--destination` flag**. Run the copy in the **target** harness,
   never the prior harness's copy.
 - **Run from the target harness root:**
-  `python3 mddocs/scripts/migrate-projects.py --source ../prior-harness ...`.
-  `--source` is the read-only prior harness (or its `projects/` dir); source and
-  destination must not overlap.
+  `.venv/bin/python mddocs/scripts/migrate-projects.py --source ../prior-harness ...`.
+  The script imports PyYAML; use the target `.venv` (created at adoption or via
+  `mddocs/scripts/setup/python-env.sh`) rather than an unprovisioned system
+  `python3`. `--source` is the read-only prior harness (or its `projects/` dir);
+  source and destination must not overlap.
 - **Dry-run first.** The default prints the plan; `--report <path>` writes the
   coverage and preflight report; `--yes` applies.
 
@@ -59,21 +61,21 @@ mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
 
 ```
 # Preserve/raw project import (recommended; ADR-0049) - from the TARGET root
-python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
     [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
 
 # Strict fresh adoption (legacy curated mode; default when --mode omitted)
-python3 mddocs/scripts/migrate-projects.py --source <dir> \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> \
     [--exclude <glob>] [--report <path>] [--yes]
 
 # Additive recovery into an already-populated adopter release
-python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
     [--source-rev <rev>] [--target-rev <rev>] \
     [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
     [--report <path>] [--yes]
 
 # Hybrid backfill: certify a known-good destination bundle (ADR-0044)
-python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
+.venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
     --certify-bundle [--assurance-verification <v>] [--certified-by <who>] \
     [--security-scan <s>] [--review-ref <ref>] [--provenance-ticket <AC-XXXX>] --yes
 ```
@@ -319,7 +321,7 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    ```
 2. **Dry-run** (no writes):
    ```sh
-   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior \
+   .venv/bin/python mddocs/scripts/migrate-projects.py --source /tmp/prior --mode preserve \
      --report /tmp/prior-adopt-report.md
    ```
    Expect it to report `[copy]`, `[repair]`, `[registry]`, `[nav]`, preflight
@@ -327,7 +329,7 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    current-layout harness root containing `mddocs/projects/`.
 3. **Apply in a scratch checkout:**
    ```sh
-   python3 mddocs/scripts/migrate-projects.py --source /tmp/prior --yes
+   .venv/bin/python mddocs/scripts/migrate-projects.py --source /tmp/prior --mode preserve --yes
    ```
 4. **Verify:**
    ```sh

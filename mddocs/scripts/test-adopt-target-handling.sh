@@ -389,6 +389,7 @@ EOF
      && cmp -s "$G10_PRIOR/projects/acme/legacy.md" "$G10_BASE.01/mddocs/projects/acme/legacy.md" \
      && [ -f "$G10_BASE.01/mddocs/projects/migration-manifest.yaml" ] \
      && [ -f "$G10_BASE.01/mddocs/projects/acme/migration.manifest.yaml" ] \
+     && grep -q 'Preparing target Python environment for project migration' "$WORKDIR/g10_adopt.out" 2>/dev/null \
      && grep -q 'Acme Project' "$G10_BASE.01/mddocs/projects/index.md" 2>/dev/null \
      && [ -d "$G10_BASE.00" ] \
      && [ -z "$(git -C "$G10_BASE.01" status --porcelain 2>/dev/null)" ]; then

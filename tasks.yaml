@@ -2101,3 +2101,40 @@ tasks:
     updated: "2026-12-30"
     started_at: "2026-12-30T21:48:52"
     completed_at: "2026-12-30T21:48:52"
+
+  - id: AC-0052
+    title: "Fix --migrate-projects PyYAML failure during adoption"
+    description: |
+      A fresh adoption with --migrate-projects failed in export-framework.sh
+      because migrate-projects.py ran under the host python3 before adopt.sh
+      Step 5 created the target .venv; the host python lacked PyYAML
+      (ModuleNotFoundError: No module named 'yaml'). Additionally,
+      export-framework.sh's working-tree tar copy did not exclude the
+      gitignored framework .venv, so a framework venv could leak into the
+      adopter target with machine-local absolute symlinks. Fix: exclude .venv
+      from export; bootstrap the target Python env via python-env.sh before
+      migration and run migrate-projects.py (and its generate-summary.py
+      child) with target .venv/bin/python; keep Step 5 idempotent; update docs
+      and skill commands to use .venv/bin/python.
+    acceptance_criteria:
+      - "export-framework.sh excludes .venv from the adopter tree (no framework venv leak)"
+      - "with --migrate-projects, export bootstraps target .venv via python-env.sh before migration and runs migrate-projects.py with target .venv/bin/python"
+      - "fresh adoption with --migrate-projects succeeds when system python3 lacks PyYAML; no host PyYAML dependency"
+      - "adopt.sh Step 5 reuses/validates the same .venv idempotently"
+      - "docs/skill/hooks-index commands point at .venv/bin/python and explain why"
+      - "tests cover venv bootstrap/migration interpreter and exclusion; shell Group10 passes"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0048, ADR-0049]
+    priority: P1
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/AC-0052-adopt-migrate-pyyaml"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T23:25:32"
+    completed_at: "2026-12-30T23:25:32"

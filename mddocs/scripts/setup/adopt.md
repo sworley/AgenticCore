@@ -75,12 +75,15 @@ Key behaviors:
   **preserve/raw import** (ADR-0049): byte-for-byte hash-verified copy, advisory
   framework-doc metadata/link/em-dash/nav/non-secret privacy findings, only
   secrets/credentials/CUI blocking, and migration provenance recorded in
-  `mddocs/projects/migration-manifest.yaml` plus per-context sidecars. The source
-  is resolved/validated before any mutation (exists + accepted shape) and shown in
-  the target confirmation for acknowledgment; it is read-only. Passed through to
-  `export-framework.sh --migrate-projects` (destination implicit). Rejected with
-  `--flow rehome` or `--regen`; use the `ac-project-context-migration` skill for
-  existing harnesses.
+  `mddocs/projects/migration-manifest.yaml` plus per-context sidecars. Migration
+  bootstraps the target `.venv` through `mddocs/scripts/setup/python-env.sh`
+  before running so `migrate-projects.py` and `generate-summary.py` have pinned
+  PyYAML even when the host `python3` lacks it; Step 5 then reuses/validates that
+  environment. The source is resolved/validated before any mutation (exists +
+  accepted shape) and shown in the target confirmation for acknowledgment; it is
+  read-only. Passed through to `export-framework.sh --migrate-projects`
+  (destination implicit). Rejected with `--flow rehome` or `--regen`; use the
+  `ac-project-context-migration` skill for existing harnesses.
 - **MCP servers are preflighted (Step 7).** `adopt.sh` runs
   `mcp-config.py --check-servers` in the target: every manifest MCP server
   (`rag-docs`, `review-ledger-security`, `review-ledger-reviews`) is started and

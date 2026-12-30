@@ -121,7 +121,9 @@ framework and opening an agentic session remain manual.
                           byte-for-byte copy, advisory framework-doc findings,
                           secrets/credentials/CUI block, and migration
                           provenance recorded in mddocs/projects/
-                          migration-manifest.yaml. Flow A only; passed to
+                          migration-manifest.yaml. Migration bootstraps the
+                          target .venv via python-env.sh so PyYAML is
+                          available; Step 5 reuses it. Flow A only; passed to
                           export-framework.sh. The source is validated before
                           any mutation and shown in the target confirmation for
                           acknowledgment; it is read-only. Cannot be combined
@@ -609,7 +611,9 @@ fi
 # idempotent. It also builds .envrc from .envrc.template (if absent) so the
 # venv is sourced on cd via direnv's `layout python`. Set up here (post-export)
 # because the target tree - including requirements.txt and python-env.sh - must
-# exist first.
+# exist first. If --migrate-projects was used, Step 4 already bootstrapped
+# .venv with python-env.sh so migration could import PyYAML; this step reuses
+# it (idempotent) and builds/validates .envrc.
 # ---------------------------------------------------------------------------
 log "==> Step 5: provisioning Python environment"
 

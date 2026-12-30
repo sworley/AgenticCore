@@ -50,11 +50,13 @@ shape so the runtime configs cannot drift:
 
 `mcp-config.py` modes: `--opencode` (print the opencode `mcp` object), `--codex`
 (print the codex `mcp_servers` TOML), `--check-opencode <path>` (validate an
-`opencode.json` against the manifest; exits 1 on drift), and `--check-codex <path>`
+`opencode.json` against the manifest; exits 1 on drift), `--check-codex <path>`
 (validate a Codex `mcp_servers` TOML against the manifest; also flags any
 workspace-absolute `command`/`args` path, which is the v1.0.0 codex MCP failure,
 and any explicit server `cwd`, which Codex resolves against the app-server
-process cwd rather than the project thread cwd).
+process cwd rather than the project thread cwd), and `--check-servers` (start every
+manifest server and verify the MCP initialize handshake; adopted by `adopt.sh`
+Step 7 so all servers including `rag-docs` are confirmed startable at adoption).
 
 Use the gitignored `opencode.json.local` for machine-specific overrides. See
 [Configure MCP Servers](configure-mcp.md) for setup,

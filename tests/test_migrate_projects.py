@@ -395,8 +395,11 @@ ADOPT_ACTIVITY = (
 )
 
 
-def _adopt_args(source, yes=False, exclude=None, report=None):
-    return SimpleNamespace(source=source, yes=yes, mode="adopt",
+def _adopt_args(source, yes=False, exclude=None, report=None, mode="adopt",
+                relink_mddocs=False, source_rev=None, target_rev=None):
+    return SimpleNamespace(source=source, yes=yes, mode=mode,
+                           relink_mddocs=relink_mddocs,
+                           source_rev=source_rev, target_rev=target_rev,
                            exclude=exclude or [], report=report)
 
 
@@ -728,6 +731,121 @@ class AdoptTests(unittest.TestCase):
         # Also refuse running with the destination as --source.
         with self.assertRaises(SystemExit):
             self._run_adopt(self.target, yes=True)
+
+    def test_preserve_mode_copies_raw_reports_advisory_and_records_provenance(self):
+        files = {
+            "bad-meta.md": "---\ndocument_type: activity\ncategory: Reference\n---\n# Bad meta\n",
+            "em.md": "---\ndocument_type: reference\ncategory: Reference\n---\n\n# Em\n\nThis has an em dash \u2014 here.\n",
+            "privacy.md": "Path " + "/home" + "/" + "alice/internal.txt\n",
+            "session.db": b"\x00\x01\x02SQLite format\x00opaque\xff",
+        }
+        src = self._make_source(files=files)
+        report = os.path.join(self.base, "preserve-report.md")
+        res = self._run_adopt(src, yes=True, mode="preserve", report=report)
+        self.assertTrue(res["applied"])
+        # Project files are copied byte-for-byte; no metadata rewriting.
+        for rel, content in files.items():
+            dest = os.path.join(MP.PROJECTS, "acme", rel)
+            mode = "rb" if isinstance(content, bytes) else "r"
+            with open(dest, mode) as f:
+                self.assertEqual(f.read(), content)
+        # Migration provenance: top-level ledger + per-context sidecar.
+        ledger_path = os.path.join(MP.PROJECTS, "migration-manifest.yaml")
+        sidecar_path = os.path.join(MP.PROJECTS, "acme", "migration.manifest.yaml")
+        self.assertTrue(os.path.isfile(ledger_path))
+        self.assertTrue(os.path.isfile(sidecar_path))
+        ledger = yaml.safe_load(open(ledger_path, encoding="utf-8").read())
+        self.assertEqual(ledger["kind"], "project-plane-migrations")
+        migration = ledger["migrations"][0]
+        self.assertEqual(migration["mode"], "preserve")
+        self.assertEqual(migration["contexts"][0]["id"], "CTX-ACME")
+        self.assertIn("metadata", migration["advisory"])
+        self.assertIn("em-dash", migration["advisory"])
+        self.assertIn("privacy", migration["advisory"])
+        sidecar = yaml.safe_load(open(sidecar_path, encoding="utf-8").read())
+        self.assertEqual(sidecar["context"], "CTX-ACME")
+        self.assertIn("session.db", sidecar["files"])
+        self.assertEqual(sidecar["files"]["session.db"]["source_sha256"],
+                         sidecar["files"]["session.db"]["destination_sha256"])
+        report_text = open(report, encoding="utf-8").read()
+        self.assertIn("preserve (raw project import)", report_text)
+        self.assertIn("Advisory counts (non-blocking)", report_text)
+        # A later run detects the prior migration from the ledger.
+        plan = MP.build_adopt_plan(MP.resolve_source_projects(src),
+                                   _adopt_args(src, mode="preserve"))
+        acme = next(c for c in plan["contexts"] if c["name"] == "acme")
+        self.assertIn(migration["id"], acme["previous_migrations"])
+
+    def test_preserve_mode_blocks_secret_until_excluded(self):
+        files = {"secret.md": "TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX\n"}
+        src = self._make_source(files=files)
+        report = os.path.join(self.base, "secret-report.md")
+        with self.assertRaises(SystemExit):
+            self._run_adopt(src, yes=True, mode="preserve", report=report)
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "acme")))
+        report_text = open(report, encoding="utf-8").read()
+        self.assertIn("BLOCKING secret", report_text)
+        # Excluding the secret path lets the preserve import proceed.
+        res = self._run_adopt(src, yes=True, mode="preserve", exclude=["acme/secret.md"])
+        self.assertTrue(res["applied"])
+        self.assertFalse(os.path.exists(os.path.join(MP.PROJECTS, "acme", "secret.md")))
+
+    def test_preserve_mode_link_policy_only_inspects_mddocs_targets(self):
+        files = {
+            "links.md": (
+                "# Links\n\n"
+                "[project](missing-in-project.md)\n"
+                "[management](../../management/missing.md)\n"
+                "[outside](../../../../customer/code.py)\n"
+                "[external](https://example.com/x)\n"
+            ),
+        }
+        src = self._make_source(files=files)
+        args = _adopt_args(src, mode="preserve")
+        plan = MP.build_adopt_plan(MP.resolve_source_projects(src), args)
+        cats = {f["category"] for f in plan["findings"]}
+        self.assertIn("project-link", cats)
+        self.assertIn("management-link", cats)
+        messages = " ".join(f["message"] for f in plan["findings"])
+        self.assertNotIn("customer/code.py", messages)
+        self.assertNotIn("example.com", messages)
+        res = self._run_adopt(src, yes=True, mode="preserve")
+        self.assertTrue(res["applied"])
+        self.assertTrue(os.path.isfile(os.path.join(MP.PROJECTS, "acme", "links.md")))
+
+    def test_preserve_mode_preserves_unscoped_content_and_prunes_stale_nav(self):
+        summary = (
+            "# Summary\n\n"
+            "- [Projects Plane](projects/index.md)\n"
+            "  - [Acme Project](projects/acme/index.md)\n"
+            "    - [Missing](projects/acme/missing.md)\n"
+        )
+        src = self._make_source(summary=summary)
+        _write(os.path.join(src, "mddocs", "projects", "notes.md"), "# Unscoped notes\n")
+        res = self._run_adopt(src, yes=True, mode="preserve")
+        self.assertTrue(res["applied"])
+        self.assertEqual(open(os.path.join(MP.PROJECTS, "notes.md"), encoding="utf-8").read(),
+                         "# Unscoped notes\n")
+        nav = open(MP.NAV_YAML, encoding="utf-8").read()
+        self.assertNotIn("projects/acme/missing.md", nav)
+        ledger = yaml.safe_load(open(os.path.join(MP.PROJECTS, "migration-manifest.yaml"),
+                                     encoding="utf-8").read())
+        migration = ledger["migrations"][0]
+        self.assertEqual([u["path"] for u in migration["unscoped"]], ["notes.md"])
+        self.assertGreaterEqual(migration["advisory"].get("nav", 0), 1)
+
+    def test_preserve_mode_opt_in_relinks_management_redirects_only(self):
+        _write(os.path.join(self.mddocs, "management", "new.md"),
+               "---\ndocument_type: reference\ncategory: Reference\n---\n\n# New\n")
+        _write(os.path.join(self.mddocs, "management", "old.md"),
+               "---\ndocument_type: reference\ncategory: Reference\nredirect: new.md\n---\n\n# Old\n")
+        files = {"ref.md": "# Ref\n\n[mgmt](../../management/old.md)\n"}
+        src = self._make_source(files=files)
+        res = self._run_adopt(src, yes=True, mode="preserve", relink_mddocs=True)
+        self.assertTrue(res["applied"])
+        text = open(os.path.join(MP.PROJECTS, "acme", "ref.md"), encoding="utf-8").read()
+        self.assertIn("[mgmt](../../management/new.md)", text)
+        self.assertNotIn("management/old.md", text)
 
     def test_recover_main_exits_nonzero_on_unresolved_holds(self):
         orig = MP.run_recover

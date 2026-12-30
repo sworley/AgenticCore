@@ -66,6 +66,12 @@ content was reviewed / verified / security-scanned, so it can be migrated or
 re-adopted as a **trusted bundle** (verify-before-trust). See
 [`metadata-standard.md`](../scripts/metadata-standard.md) section 11.
 
+Bulk project imports use **preserve/raw import** (ADR-0049): project files copy
+byte-for-byte and migration provenance is recorded at the top level in
+`projects/migration-manifest.yaml` plus per-context `migration.manifest.yaml`
+sidecars. The ledger is the durable "previously migrated" marker; it is
+provenance, not ADR-0044 certification.
+
 ## Repository boundary - what belongs in the harness Git repo
 
 The harness repository is the **management layer**: it versions the framework's
@@ -79,8 +85,8 @@ first, before moving anything:
 
 | Content | Plane | Why |
 |---|---|---|
-| Customer source code & customer-owned tools | `.00` (customer repo, gitignored by `.01`) | ADR-0006 hard boundary; never copied into the harness repo |
-| Harness-owned documentation **about** a context | `projects/<context>/` | ADR-0031; reference the customer repo, never copy it |
+| Customer source **repository/checkout** (nested Git repo, customer-owned tools repo) | `.00` (customer repo, gitignored by `.01`) | ADR-0006 / ADR-0042 hard boundary; never copied as a nested repo |
+| Project-context documentation and activity artifacts (scripts, patches, dashboards, snapshots, images, session DBs) | `projects/<context>/` | ADR-0031 / ADR-0049; project knowledge copied as-is under preserve import |
 | Harness internals (framework, governance, runbooks, ADRs) | `management/` | The harness's own knowledge |
 
 > **Bringing in existing project data?** Use the
@@ -103,10 +109,13 @@ first, before moving anything:
 
 **Does NOT belong in the harness Git repo:**
 
-- **Customer source code.** A customer checkout (e.g. `MyCode/`) is an
-  independently owned Git repository, excluded from harness version control.
-  Reference it by source location / commit SHA / links - **never** copy its files
-  into the harness index.
+- **Customer source repository/checkout.** A customer checkout (e.g. `MyCode/`)
+  is an independently owned Git repository, excluded from harness version
+  control; nested Git repos are never copied. Project activity artifacts that
+  belong to a context (patches, deployment scripts, dashboards, investigation
+  snapshots) are project knowledge and may live under `projects/<context>/` as
+  preserved artifacts (ADR-0049); references outside `mddocs/` are not verified
+  or rewritten by the harness.
 - **Secrets and credentials.** Never commit credentials, private keys, or
   restricted content (ADR-0016; see the secret-guard runbook). Reference the
   secure store instead.

@@ -12,7 +12,7 @@
         "mddocs"
       ],
       "entrypoint": "mddocs/mcp/mcp-rag-docs/server.py",
-      "required": false
+      "required": true
     },
     {
       "id": "review-ledger-security",

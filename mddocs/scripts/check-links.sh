@@ -14,6 +14,10 @@
 #   --verbose       Print every link checked, not just failures
 #   --external      Also report external URLs found (no HTTP check performed)
 #   --summary-only  Print only the final pass/fail count line
+#   --exclude-project-contexts
+#                   Skip mddocs/projects/** content except projects/index.md
+#                   (ADR-0049 project-plane policy). Management docs and
+#                   projects/index.md are still scanned.
 #   -h, --help      Show this help and exit
 #
 # Exit codes:
@@ -27,6 +31,7 @@ SCAN_DIR="mddocs"
 VERBOSE=0
 EXTERNAL=0
 SUMMARY_ONLY=0
+EXCLUDE_PROJECT_CONTEXTS=0
 
 # --- Argument parsing ---
 while [ $# -gt 0 ]; do
@@ -35,8 +40,9 @@ while [ $# -gt 0 ]; do
     --verbose)  VERBOSE=1; shift ;;
     --external) EXTERNAL=1; shift ;;
     --summary-only) SUMMARY_ONLY=1; shift ;;
+    --exclude-project-contexts) EXCLUDE_PROJECT_CONTEXTS=1; shift ;;
     -h|--help)
-      sed -n '2,20p' "$0" | sed 's/^# \{0,2\}//'
+      sed -n '2,24p' "$0" | sed 's/^# \{0,2\}//'
       exit 0 ;;
     *)
       printf "Unknown option: %s\n" "$1" >&2; exit 1 ;;
@@ -62,6 +68,12 @@ trap 'rm -f "$RESULTS" "$EMRESULTS"' EXIT
 # --- Process each .md file ---
 find "$SCAN_ABS" -name "*.md" | sort | while IFS= read -r mdfile; do
   rel_file="${mdfile#$REPO_ROOT/}"
+  if [ "$EXCLUDE_PROJECT_CONTEXTS" -eq 1 ]; then
+    case "$rel_file" in
+      mddocs/projects/index.md) : ;;
+      mddocs/projects/*) continue ;;
+    esac
+  fi
   dir="$(dirname "$mdfile")"
 
   # Extract all markdown link targets from this file
@@ -143,8 +155,14 @@ external=$(grep -c "^external$" "$RESULTS" 2>/dev/null); external=${external:-0}
 EMDASH=$(printf '\342\200\224')
 EMRESULTS="$(mktemp "${TMPDIR:-/tmp}/check-links-emdash.XXXXXX")"
 find "$SCAN_ABS" -name "*.md" | sort | while IFS= read -r mdfile; do
+  rel="${mdfile#$REPO_ROOT/}"
+  if [ "$EXCLUDE_PROJECT_CONTEXTS" -eq 1 ]; then
+    case "$rel" in
+      mddocs/projects/index.md) : ;;
+      mddocs/projects/*) continue ;;
+    esac
+  fi
   if grep -q "$EMDASH" "$mdfile" 2>/dev/null; then
-    rel="${mdfile#$REPO_ROOT/}"
     c=$(grep -o "$EMDASH" "$mdfile" 2>/dev/null | wc -l)
     printf "%s\t%s\n" "$rel" "$c" >> "$EMRESULTS"
   fi

@@ -5,6 +5,7 @@ category: Governance
 # ADR-0048: Adoption-Time HIL Workspace Provisioning and Upgrade Preservation
 
 **Date:** 2026-12-30
+**Revised:** 2026-12-30 (pre-release addition to D1: Step 9 commits adoption-generated tracked changes in .01 to leave the working tree clean; untracked customer files are left untouched)
 **Status:** accepted
 **Supersedes:** -
 **Superseded by:** -
@@ -50,6 +51,18 @@ then provisions the `.00` HIL workspace as a post-export adoption step (Step 9):
   date) only on success;
 - dry-run has zero side effects; failure is a post-export validation failure
   (exit 8) and leaves `.00` absent and unrecorded.
+
+After the registry append, Step 9 cleans the `.01` working tree by committing
+adoption-generated tracked changes: it stages only the adoption-managed paths
+(`bench-registry.yaml`, `start-opencode.sh`, `start-codex.sh`,
+`.opencode/agents`, `.codex/agents`) with `git add -u` (never `git add -A`), so
+untracked/customer files - especially Flow B pre-existing customer files - are
+never staged. The commit is skipped when there are no tracked changes; commit
+failure surfaces as a warning + post-export validation failure. The commit uses
+a clear adoption message (`chore: register .00 HIL workspace and finalize
+adopter setup [<SLUG>]`). Export also excludes the gitignored
+`.envrc`/`.envrc.local` from its tar/manifest copy so Flow B cannot force-track
+`.envrc`; `adopt.sh` builds it from `.envrc.template`.
 
 The seed `bench-registry.yaml` records only `.01`, with the real adoption date
 (`__EXPORT_DATE__` substituted at export), and `.00` is added only when

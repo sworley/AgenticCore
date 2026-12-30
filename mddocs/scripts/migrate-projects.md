@@ -15,6 +15,7 @@ related:
     - ../projects/index.md
     - ../nav.yaml
     - ../management/reference/adoption/adopt-project-context.md
+    - ../management/governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md
 ---
 
 # migrate-projects.py - Project Context Migration
@@ -31,9 +32,9 @@ runbook - a documentation-plane operation, not a feature-task flow.
 Carrying project contexts is an **agent activity**, not a manual HIL script run.
 In the target harness, the HIL asks the lead-engineer to run the
 [`ac-project-context-migration`](../../.agents/skills/ac-project-context-migration/SKILL.md)
-skill against the prior harness. The skill owns the judgment half (boundary
-classification with the HIL, CTX slug, review/gate); `migrate-projects.py` is
-its deterministic mechanics.
+skill against the prior harness. The skill owns the judgment half (one HIL scope
+approval, CTX slug, review/gate); `migrate-projects.py` is its deterministic
+mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
 
 - **Destination is implicit.** The script targets the harness repo that contains
   it: `<target-harness>/mddocs/projects/` and `<target-harness>/mddocs/nav.yaml`.
@@ -46,15 +47,22 @@ its deterministic mechanics.
 - **Dry-run first.** The default prints the plan; `--report <path>` writes the
   coverage and preflight report; `--yes` applies.
 
-> **Boundary.** It migrates **harness-owned documentation about** a context. It
-> never copies customer work product (source, customer repo, secrets) - that
-> stays in the customer's own repo (ADR-0006 / ADR-0042). Boundary classification
-> is a HIL decision made before running the script.
+> **Boundary (ADR-0049).** The customer-source boundary is repository-level: a
+> customer Git repository/checkout (a nested Git repo in `.00`) stays out of the
+> harness repo and is excluded, never copied. Project-context documentation and
+> activity artifacts (scripts, patches, dashboards, investigation snapshots,
+> images, session databases) are project knowledge and copy as-is under preserve
+> import. Secrets/credentials/CUI are always excluded. The harness does not
+> verify or rewrite references outside `mddocs/`.
 
 ## Usage (CLI mechanics)
 
 ```
-# Fresh adoption (default) - run from the TARGET harness repo root
+# Preserve/raw project import (recommended; ADR-0049) - from the TARGET root
+python3 mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
+    [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
+
+# Strict fresh adoption (legacy curated mode; default when --mode omitted)
 python3 mddocs/scripts/migrate-projects.py --source <dir> \
     [--exclude <glob>] [--report <path>] [--yes]
 
@@ -76,15 +84,21 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
   source that overlaps the destination projects plane (same path, or one inside
   the other). There is no `--destination`: the destination is this harness
   (`<target-harness>/mddocs/projects/`), resolved from the script's location.
-- `--mode <m>` - `adopt` (default, fresh adoption) or `recover` (additive
-  recovery). See [Additive recovery mode](#additive-recovery-mode).
+- `--mode <m>` - `preserve` (recommended raw project import, ADR-0049), `adopt`
+  (strict legacy fresh adoption, default when omitted), or `recover` (additive
+  recovery). `export-framework.sh --migrate-projects` and `adopt.sh
+  --migrate-projects` select preserve mode.
+- `--relink-mddocs` - preserve-mode opt-in: rewrite project-doc links that point
+  at management-plane redirect stubs under `mddocs/` to their canonical
+  targets. Default off; project content is otherwise byte-for-byte.
 - `--yes` - apply the changes. Without it, the tool is a **dry run** (shows what
   would change, writes nothing).
 - `--source-rev` / `--target-rev` - pin the source and target revisions
-  (`recover` mode; default is git `HEAD` of each side, else `unversioned`).
-- `--exclude <glob>` - exclude a source path from scope (adopt + recover,
-  repeatable). In `adopt`, use it to explicitly resolve an uncovered path (for
-  example a non-context top-level file or a directory without `index.md`).
+  (`recover`/`preserve` mode; default is git `HEAD` of each side, else
+  `unversioned`).
+- `--exclude <glob>` - exclude a source path from scope (all modes, repeatable).
+  In preserve mode, uncovered non-context paths are otherwise preserved as
+  unscoped content and recorded advisory.
 - `--hold <glob>` - hold a source path for pending inspection (`recover` mode,
   repeatable).
 - `--approve <path>` - accept a held / differing source path so its source is
@@ -103,7 +117,10 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
   / none). Only `docs-reviewer` / `security-reviewer` / `HIL` verdicts are a
   framework trust anchor (ADR-0044 D5).
 
-## What it does (adopt flow)
+## What it does (strict adopt flow)
+
+The legacy `adopt` mode keeps the strict framework-document gates below. For
+normal bulk imports use preserve mode.
 
 1. **Resolve and guard the source.** Accept a current-layout harness root
    (`mddocs/projects/`), a legacy root (`projects/`), or a direct `projects/`
@@ -148,7 +165,44 @@ python3 mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
 
 Exit codes: `0` ok, `1` error / blocking preflight findings / unresolved
 recovery. Run the docs gates after applying (`validate-docs.sh`).
-Regression tests: `tests/test_migrate_projects.py` (adopt + recover).
+Regression tests: `tests/test_migrate_projects.py` (preserve + adopt + recover).
+
+## Preserve / raw project import (ADR-0049)
+
+Normal bulk migration uses `--mode preserve` (selected by `adopt.sh
+--migrate-projects` and `export-framework.sh --migrate-projects`):
+
+1. **Structural gates block:** source validation, overlap guard, path
+   containment, symlink/nested-Git-repo exclusion, minimal ADR-0031 context
+   `index.md` repair (malformed YAML fails closed; stable CTX IDs preserved), and
+   registry/nav merge.
+2. **Copy byte-for-byte with SHA-256 verification:** all project context files,
+   assets, images, binaries, and session databases copy as opaque artifacts (no
+   OCR or per-file provenance review). Uncovered top-level files/directories are
+   preserved in place as unscoped content and recorded advisory.
+3. **Advisory framework gates:** metadata vocabulary, redirect contract,
+   em-dash, project/management links and anchors, stale nav targets, non-secret
+   privacy patterns, and assurance manifest mismatches are counted as advisory
+   findings, never blockers. Stale source project-nav targets are pruned so
+   generated nav stays valid.
+4. **Only secrets/credentials/CUI block:** exact path/line is reported; exclude
+   or redact before apply (target unchanged until resolved).
+5. **Reference policy:** links resolving inside `mddocs/projects/` stay
+   unchanged; links resolving into the `mddocs/` management plane may be
+   verified and suggested for relinking (`--relink-mddocs` opts in to rewriting
+   redirect stubs); references resolving outside `mddocs/` are opaque and are
+   not verified, rewritten, or counted as broken.
+6. **Provenance:** apply writes `mddocs/projects/migration-manifest.yaml` (top-
+   level append-only ledger: migration id, source root/revision/snapshot,
+   contexts, unscoped/excluded paths, advisory counts) plus
+   `mddocs/projects/<context>/migration.manifest.yaml` sidecars (per-file
+   source/destination SHA-256). Existing destination contexts are left intact;
+   prior migration entries are detected and reported. Provenance is not ADR-0044
+   certification.
+
+`validate-docs.sh` runs management-plane metadata/link/privacy gates with
+project-context content excluded (ADR-0049); `mddocs/projects/index.md` and
+generated nav remain checked.
 
 ## Additive recovery mode
 
@@ -283,9 +337,14 @@ Dry-run by default, so you can validate the mechanics without touching the repo:
    Projects Plane node of `nav.yaml` now list the context (with frontmatter
    labels and any project sub-pages merged).
 
-**End-to-end via adoption** (Flow A `export-framework.sh` flag `--migrate-projects`;
-`--target` is the BASE project name and the `.01` suffix is appended):
+**End-to-end via adoption** (Flow A `--migrate-projects` on `adopt.sh` or
+`export-framework.sh`; `--target` is the BASE project name and the `.01` suffix is
+appended):
 ```sh
+# Recommended: adopt.sh validates the source, provisions env/adapter/.00, cleans up
+mddocs/scripts/setup/adopt.sh --target /tmp/adopt \
+  --slug ACME --migrate-projects /tmp/prior --yes
+# Or directly via export-framework.sh (same pass-through):
 mddocs/scripts/export-framework.sh --flow empty --target /tmp/adopt \
   --slug ACME --migrate-projects /tmp/prior --yes
 # then validate in the created `.01` layer:
@@ -294,11 +353,14 @@ cd /tmp/adopt.01 && bash mddocs/scripts/validate-docs.sh
 
 `--migrate-projects` accepts the same source shapes as `--source`: a harness
 root with `mddocs/projects/` or `projects/`, or a direct `projects/` directory.
-It is the one-shot initial-adoption wiring on `export-framework.sh` only;
-`adopt.sh` does not expose a migrate flag. After `adopt.sh` has created the
-harness, use the skill inside that harness (no re-adoption). Do not pass an
-already-suffixed base target (e.g. `my-project.01` -> `my-project.01.01`); pass
-the base (`my-project`) so the created `.01` layer is `my-project.01`.
+`adopt.sh` accepts it as a validated pass-through (Flow A only; source existence
+and shape are checked before mutation, and the source is shown in the target
+confirmation for acknowledgment; it cannot be combined with `--flow rehome` or
+`--regen`). After `adopt.sh` has created the harness, the
+`ac-project-context-migration` skill can also be used inside that harness (no
+re-adoption). Do not pass an already-suffixed base target (e.g. `my-project.01`
+-> `my-project.01.01`); pass the base (`my-project`) so the created `.01` layer
+is `my-project.01`.
 
 ## See also
 

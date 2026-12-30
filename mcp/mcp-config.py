@@ -17,6 +17,10 @@ Modes (exactly one required):
                         ALSO catches workspace-absolute paths (the v1.0.0 failure)
                         and explicit server cwd (Codex resolves it against the
                         app-server process cwd, not the project thread cwd).
+  --check-servers       Start each manifest MCP server and verify the MCP
+                        initialize handshake responds; exit 1 if any fails.
+                        Used by adopt.sh preflight to ensure all manifest servers
+                        (including rag-docs) actually start and initialize.
 
 Exit codes: 0 success; 1 drift/usage/error.
 
@@ -27,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -80,6 +85,63 @@ def codex_toml(manifest: dict) -> str:
         lines.append(f'required = {"true" if s.get("required") else "false"}')
         lines.append("")
     return "\n".join(lines)
+
+
+def check_servers(manifest: dict) -> tuple[list[str], int]:
+    """Start each manifest server and verify the MCP initialize handshake.
+
+    Returns (failures, initialized_count). Each server is spawned from the
+    caller's working directory with its manifest command/args, sent one
+    JSON-RPC initialize request, and expected to return a JSON-RPC result with
+    serverInfo. The server process is closed via stdin EOF after responding.
+    """
+    init = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "mcp-config-healthcheck", "version": "0.1.0"},
+        },
+    }
+    failures: list[str] = []
+    initialized = 0
+    for s in manifest["servers"]:
+        sid = str(s["id"])
+        cmd = [s["command"]] + list(s.get("args", []))
+        try:
+            proc = subprocess.run(
+                cmd,
+                input=json.dumps(init) + "\n",
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        except Exception as e:
+            failures.append(f"{sid}: failed to start: {e}")
+            continue
+        response = None
+        for line in proc.stdout.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict) and obj.get("id") == 1 and "result" in obj:
+                response = obj
+                break
+        if response is None:
+            detail_lines = (proc.stderr or proc.stdout or "").strip().splitlines()
+            detail = " | ".join(detail_lines[:3])[-300:] if detail_lines else "no initialize response"
+            failures.append(f"{sid}: initialize handshake failed (rc={proc.returncode}): {detail}")
+            continue
+        info = (response.get("result") or {}).get("serverInfo") or {}
+        print(f"  [ok] {sid} ({info.get('name', '?')} {info.get('version', '?')})")
+        initialized += 1
+    return failures, initialized
 
 
 def check_opencode(manifest: dict, opencode_path: Path) -> list[str]:
@@ -148,6 +210,7 @@ def main() -> int:
     group.add_argument("--codex", action="store_true", help="print the Codex 'mcp_servers' TOML block")
     group.add_argument("--check-opencode", action="store_true", help="validate opencode.json vs the manifest")
     group.add_argument("--check-codex", action="store_true", help="validate a Codex mcp_servers TOML vs the manifest")
+    group.add_argument("--check-servers", action="store_true", help="start each manifest MCP server and verify initialize handshake")
     ap.add_argument("--manifest", default=str(MANIFEST), help="path to the manifest (default: mcp/manifest.json)")
     ap.add_argument(
         "path",
@@ -169,6 +232,16 @@ def main() -> int:
 
     if args.codex:
         print(codex_toml(manifest))
+        return 0
+
+    if args.check_servers:
+        failures, initialized = check_servers(manifest)
+        if failures:
+            for f in failures:
+                print(f"  [FAIL] {f}", file=sys.stderr)
+            print(f"mcp-config: {len(failures)} MCP server(s) failed initialize handshake", file=sys.stderr)
+            return 1
+        print(f"mcp-config: {initialized} MCP server(s) initialized successfully")
         return 0
 
     if args.check_codex:

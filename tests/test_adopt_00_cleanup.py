@@ -64,6 +64,16 @@ class Adopt00CleanupTests(unittest.TestCase):
         self.assertLess(adopt.index("Step 4 complete"), step9)
         self.assertLess(adopt.index("Step 8: configuring tool adapter"), step9)
 
+    def test_adopt_step9_cleanup_commits_managed_paths_only(self):
+        adopt = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.sh").read_text(encoding="utf-8")
+        self.assertIn("git -C \"$TARGET\" add -u --", adopt)
+        self.assertIn("chore: register .00 HIL workspace and finalize adopter setup", adopt)
+        for path in ("bench-registry.yaml", "start-opencode.sh", "start-codex.sh", ".opencode/agents", ".codex/agents"):
+            self.assertIn(path, adopt)
+        self.assertNotIn("git -C \"$TARGET\" add -A", adopt)
+        self.assertNotIn("git add -A", adopt)
+        self.assertIn("untracked/customer files", adopt)
+
     def test_export_framework_substitutes_export_date_in_seed(self):
         export = (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8")
         self.assertIn("__EXPORT_DATE__", export)
@@ -81,10 +91,69 @@ class Adopt00CleanupTests(unittest.TestCase):
         self.assertIn("pair intact for rollback", gate)
         self.assertIn("never copy customer repos into the new .00 automatically", gate)
 
+    def test_adopt_preflights_all_manifest_mcp_servers(self):
+        adopt = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.sh").read_text(encoding="utf-8")
+        self.assertIn("--check-servers", adopt)
+        # Must run during validation (before Step 8 adapter) and before Step 9.
+        mcp_check = adopt.index("--check-servers")
+        self.assertLess(adopt.index("Step 7: validating exported target"), mcp_check)
+        self.assertLess(mcp_check, adopt.index("Step 8: configuring tool adapter"))
+        self.assertLess(mcp_check, adopt.index('log "==> Step 9: provisioning'))
+        import json
+        manifest = json.loads((REPO_ROOT / "mcp" / "manifest.json").read_text(encoding="utf-8"))
+        for s in manifest["servers"]:
+            self.assertTrue(s.get("required"), f"{s['id']} must be required")
+        adr47 = (REPO_ROOT / "mddocs" / "management" / "governance" / "decisions" / "adr-0047-mcp-manifest-portable-codex-wiring.md").read_text(encoding="utf-8")
+        self.assertIn("--check-servers", adr47)
+        self.assertIn("**Revised:**", adr47)
+
+    def test_adopt_migrate_projects_passthrough_validation_and_confirmation(self):
+        adopt = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.sh").read_text(encoding="utf-8")
+        self.assertIn("--migrate-projects", adopt)
+        self.assertIn('MIGRATE_PROJECTS=""', adopt)
+        self.assertIn('EXPORT_ARGS+=(--migrate-projects "$MIGRATE_PROJECTS")', adopt)
+        self.assertIn("source is not a valid prior harness", adopt)
+        self.assertIn("cannot be combined with --regen", adopt)
+        self.assertIn("cannot combine with --flow rehome", adopt)
+        self.assertIn("Migrate projects:", adopt)
+        self.assertIn("target is an existing git repo", adopt)
+        self.assertIn("would migrate project contexts", (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8"))
+        skill = (REPO_ROOT / ".agents" / "skills" / "ac-project-context-migration" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("--migrate-projects", skill)
+
+    def test_preserve_import_policy_gate_scope_and_adr_0049(self):
+        migrate = (REPO_ROOT / "mddocs" / "scripts" / "migrate-projects.py").read_text(encoding="utf-8")
+        for needle in ("--mode preserve", "migration-manifest.yaml", "migration.manifest.yaml",
+                       "BLOCKING_CATEGORIES", "_check_preserved_markdown",
+                       "--relink-mddocs"):
+            self.assertIn(needle, migrate)
+        export = (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8")
+        self.assertIn("--mode preserve --yes", export)
+        links = (REPO_ROOT / "mddocs" / "scripts" / "check-links.sh").read_text(encoding="utf-8")
+        self.assertIn("--exclude-project-contexts", links)
+        self.assertIn("mddocs/projects/*", links)
+        validate = (REPO_ROOT / "mddocs" / "scripts" / "validate-docs.sh").read_text(encoding="utf-8")
+        self.assertIn("--exclude-project-contexts", validate)
+        privacy = (REPO_ROOT / "mddocs" / "scripts" / "check-privacy.sh").read_text(encoding="utf-8")
+        self.assertIn("mddocs/projects/*", privacy)
+        reconcile = (REPO_ROOT / "mddocs" / "scripts" / "reconcile-metadata-registry.py").read_text(encoding="utf-8")
+        self.assertIn("is_project_context_path", reconcile)
+        adr = (REPO_ROOT / "mddocs" / "management" / "governance" / "decisions" / "adr-0049-project-plane-preserve-import-and-reference-policy.md").read_text(encoding="utf-8")
+        for needle in ("Preserve Import", "**Status:** accepted", "migration-manifest.yaml",
+                       "outside `mddocs/`", "secrets, credentials, tokens"):
+            self.assertIn(needle, adr)
+        idx = (REPO_ROOT / "mddocs" / "management" / "governance" / "decisions" / "index.md").read_text(encoding="utf-8")
+        self.assertRegex(idx, r"\[ADR-0049\].*accepted")
+        skill = (REPO_ROOT / ".agents" / "skills" / "ac-project-context-migration" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("--mode preserve", skill)
+        self.assertIn("migration-manifest.yaml", skill)
+
     def test_adr_0048_present_and_indexed(self):
         adr = (REPO_ROOT / "mddocs" / "management" / "governance" / "decisions" / "adr-0048-adoption-hil-workspace-provisioning-upgrade.md").read_text(encoding="utf-8")
         self.assertIn("Adoption-Time HIL Workspace Provisioning and Upgrade Preservation", adr)
         self.assertIn("**Status:** accepted", adr)
+        self.assertIn("**Revised:**", adr)
+        self.assertIn("git add -u", adr)
         idx = (REPO_ROOT / "mddocs" / "management" / "governance" / "decisions" / "index.md").read_text(encoding="utf-8")
         self.assertRegex(idx, r"\[ADR-0048\].*accepted")
 

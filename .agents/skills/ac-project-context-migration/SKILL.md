@@ -1,6 +1,6 @@
 ---
 name: ac-project-context-migration
-description: Migrate a prior harness's project contexts (projects/<context>/) into a freshly adopted harness. Decide which content is harness-owned documentation about a context vs customer work product (boundary/HIL), allocate the CTX slug, seed the context index, wire the projects plane nav, and run the migrate-projects.py script. Use when carrying projects/ content into a new harness, after adopt.sh, or re-adopting existing contexts.
+description: Migrate a prior harness's project contexts (projects/<context>/) into a freshly adopted harness using preserve/raw import (ADR-0049): carry project knowledge byte-for-byte, record migration provenance, allocate the CTX slug, seed the context index, wire the projects plane nav, and run the migrate-projects.py script. Use when carrying projects/ content into a new harness, after adopt.sh, or re-adopting existing contexts.
 allowed_in_adopter_repos: true
 document_type: reference
 domain: Management
@@ -29,19 +29,29 @@ it.
 > ancestry-gated harness upgrade (management plane, `upgrade-check.sh`). It is a
 > copy + rewire of `projects/` content only.
 
-## Step 0 - Boundary classification (HIL decision, do first)
+## Step 0 - One HIL scope approval (do first)
 
-Decide what each piece of content **is** before anything moves. This is the
-highest-friction step and the one that removes friction:
+Decide the **scope** once, at the repository level (ADR-0049). Do not turn this
+into a per-file ownership or provenance exercise:
 
 | Content is... | Goes to | Stays... |
 |---|---|---|
-| Harness-owned documentation **about** a context (index, activities, artifacts, decisions, evidence, references) | `projects/<context>/` | - |
-| Customer work product (source, customer repo, tools) | the customer's own repo (`.00`) | never copied into the harness repo (ADR-0006 / ADR-0042) |
+| Project-context documentation and activity artifacts (indexes, activities, artifacts, decisions, evidence, references, scripts, patches, dashboards, investigation snapshots, images, session DBs) | `projects/<context>/` | copied as project knowledge under preserve import |
+| Customer source **repository/checkout** (a nested Git repo in `.00`) | the customer's own repo | excluded/referenced; never copied into the harness repo (ADR-0006 / ADR-0042) |
 | Harness internals (framework scripts, governance, runbooks, ADRs) | `management/` | unchanged |
 
-The harness repo versions *knowledge about* a context, not *the context's code*.
-Reference customer source by path/commit SHA/links - never copy files in.
+The boundary is **repository-level**, not file-type-level. Code snippets,
+patches, deployment scripts, dashboards, screenshots, and session databases in
+project activities are project artifacts and copy as-is; the harness does not
+replace them with references by default and does not ask the HIL to prove
+per-file ownership. Nested Git repositories and symlinks are excluded
+mechanically.
+
+Ask the HIL for **one approval of the import scope** (contexts/paths and any
+secret exclusion). Non-secret findings are advisory; only
+secrets/credentials/CUI block. References outside `mddocs/` (customer code,
+repo paths, host paths, external URLs) are HIL-owned and are neither verified
+nor rewritten by the harness.
 
 ## Step 1 - Source and eligibility
 
@@ -81,7 +91,7 @@ Run from the **target harness repo root**:
 
 ```
 python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir> \
-    [--exclude <glob>] [--report <path>] [--yes]
+    --mode preserve [--exclude <glob>] [--report <path>] [--yes]
 ```
 
 `--source` accepts a prior harness root containing `mddocs/projects/`
@@ -89,36 +99,45 @@ python3 mddocs/scripts/migrate-projects.py --source <prior-root-or-projects-dir>
 destination is this harness (`mddocs/projects/`); there is no `--destination`
 flag. The source is read-only; the script refuses a source/destination overlap.
 
-If the harness is being created now via `export-framework.sh`, the one-shot
-initial-adoption form is `--target <base> --migrate-projects <dir>` (the `.01`
-suffix is appended to the BASE target; do not pass an already-suffixed path).
-`adopt.sh` has no migrate flag - after it creates the harness, run this skill
-in-place in the created `.01` harness.
+If the harness is being created now, the one-shot initial-adoption form is
+`--migrate-projects <dir>` on `adopt.sh` (validated pass-through; source shown in
+the target confirmation; Flow A only - cannot be combined with `--flow rehome` or
+`--regen`) or on `export-framework.sh` directly (the `.01` suffix is appended to
+the BASE target; do not pass an already-suffixed path). After a harness already
+exists, run this skill in-place in the `.01` harness.
 
 Dry-run first (writes the coverage/preflight report with `--report`), then
-`--yes`. The adopt flow:
+`--yes`. Preserve import (ADR-0049):
 
 - **Preflights full coverage:** lists contexts, every file with tracked /
   local-only counts, excluded/ignored paths, nested Git repositories and
   symlinks (explicitly excluded, not copied per ADR-0006/ADR-0042), and
-  uncovered top-level files or directories without `index.md` (blocking until
-  HIL adds an index or `--exclude` is given).
+  uncovered top-level paths. Uncovered paths are preserved in place as unscoped
+  content and recorded as advisory, not blocking.
 - **Repairs minimally:** only writes a context `index.md` when a semantic
-  ADR-0031 field is missing; compliant files copy byte-for-byte; stable
-  `CTX-*` IDs are preserved; malformed YAML fails closed; assurance manifest
-  hash mismatches surface as blocking findings (ADR-0044 D3).
-- **Preflights destination gates before writing:** metadata vocabulary
-  (`document_type` / `category`), redirect contract, em-dash, links and
-  anchors (code fences stripped), privacy/secret patterns, nav targets, and
-  assurance manifests. Blocking findings leave the target unchanged; surface
-  them to the HIL or exclude an intentional legacy path.
+  ADR-0031 field is missing; all other files copy byte-for-byte; stable
+  `CTX-*` IDs are preserved; malformed YAML fails closed. Binary/image/session
+  DB artifacts are opaque SHA-256-verified copies (no OCR or per-file review).
+- **Reports framework-doc gates as advisory:** metadata vocabulary, redirect
+  contract, em-dash, project/management links and anchors, nav targets,
+  non-secret privacy patterns, and assurance-manifest mismatches are counted
+  in the ledger/report, not blocking. Only **secrets/credentials/CUI** block;
+  surface exact path/line and exclude or redact before apply.
+- **Link policy:** links inside `mddocs/projects/` stay unchanged; links into
+  the `mddocs/` management plane may be suggested for relinking (opt-in
+  `--relink-mddocs`); references outside `mddocs/` (customer code, external
+  URLs, host paths) are opaque and not verified or rewritten.
+- **Records provenance:** writes `mddocs/projects/migration-manifest.yaml` plus
+  per-context `migration.manifest.yaml` sidecars (source/destination hashes,
+  source snapshot, advisory counts). This is the durable "previously migrated"
+  marker; it is provenance, not ADR-0044 certification.
 - **Merges, does not replace:** existing destination contexts and nav are
   preserved; registry rows and nav labels come from frontmatter `id`, `title`,
-  `purpose`, `status`; the old project nav/`SUMMARY.md` subtree (including
-  sub-pages) is merged into the Projects Plane node; `SUMMARY.md` is
-  regenerated via `generate-summary.py`.
+  `purpose`, `status`; stale source project-nav targets are pruned; the old
+  project nav/`SUMMARY.md` subtree (including sub-pages) is merged into the
+  Projects Plane node; `SUMMARY.md` is regenerated via `generate-summary.py`.
 
-Exit `0` means clean; exit `1` means error, blocking preflight findings, or
+Exit `0` means success; exit `1` means error, blocking error/finding, or
 unresolved recovery holds.
 
 ## Step 5 - Review + gate (no bench session)
@@ -131,9 +150,14 @@ unresolved recovery holds.
 
 ## Step 6 - Validate + register + close
 
-- `validate-docs.sh` (reconcile + links + nav sync + mdbook build).
-- Confirm the harness-repo boundary holds (no customer code, no secrets, no
-  generated build output, no duplicated authorities).
+- `validate-docs.sh` (reconcile + links + nav sync + mdbook build). Project-plane
+  content is excluded from the management-plane metadata/link/privacy gates;
+  project findings live in the migration report/ledger as advisory.
+- Confirm the repository-level boundary: no customer Git repository/source tree
+  copied as a nested repo, no secrets/credentials/CUI, no generated build
+  output. Project activity artifacts are expected and preserved.
+- Confirm `mddocs/projects/migration-manifest.yaml` (and context sidecars were
+  written) records the migration and advisory counts.
 - Commit (`[AC-NNNN]` or `[CTX-<SLUG>]`), push, advance the PR.
 
 ## Additive recovery (already-populated adopter release)
@@ -178,10 +202,13 @@ Key rules for the judgment half:
   content coverage, and merge approval are separate outcomes; the tool writes a
   report (with `--report`) that keeps them apart, and it never merges.
 
-## Assurance / certification (verify-before-trust)
+## Assurance / certification (recover mode)
 
 Per ADR-0044, a certified, content-unchanged context is a **trusted bundle** that
-moves as-is, while anything uncertified or changed is surfaced to the HIL:
+moves as-is in `recover` mode, while anything uncertified or changed is surfaced
+to the HIL. Preserve import (ADR-0049) records provenance in the migration
+ledger/sidecars and does **not** treat this as certification or ask for per-file
+assurance review:
 
 - **Trusted bundle.** A source path is trusted when the context `index.md` has an
   `assurance` block with `verification: verified|reviewed` and a `reviewed_by` of
@@ -204,15 +231,22 @@ D1); this governs the curated reference / artifact content about a context.
 
 ## Gotchas
 
-- **Never** copy customer source/secrets/bulky/sensitive outputs. The adopt
-  preflight excludes nested Git repositories and symlinks and scans planned
-  content for privacy/secret patterns; fix or HIL-decide before applying.
-- Old project sub-documents are copied verbatim. If they use a legacy
-  `document_type` / `category`, an em-dash, or a broken link/anchor, the
-  preflight blocks; map/fix them to the new harness gates (or `--exclude` an
-  intentional path) rather than bypassing validation.
-- Uncovered paths (top-level files, directories without `index.md`) are a HIL
-  decision: add a context index or pass `--exclude <glob>` explicitly.
+- **Never** copy a customer Git repository/source tree, secrets, credentials,
+  CUI, or generated build output. Nested Git repositories and symlinks are
+  excluded mechanically; preserve mode scans planned text for secret patterns
+  (only secrets/credentials/CUI block). Project activity code/patches/
+  dashboards/snapshots/session DBs are expected project artifacts.
+- Old project sub-documents are copied verbatim. Legacy `document_type` /
+  `category`, em-dashes, broken project links, non-secret identifiers, nav
+  issues, and assurance mismatches are **advisory** in preserve mode and are
+  counted in the migration ledger/report. Do not force per-file remediation.
+- Uncovered top-level paths are preserved in place as unscoped content and
+  recorded as advisory (use `--exclude` only if the HIL wants to drop them).
+- Link references outside `mddocs/` are opaque and not verified/rewritten;
+  links into `mddocs/` may be relinked from redirect stubs only with
+  `--relink-mddocs`.
+- Preserve provenance lives in `mddocs/projects/migration-manifest.yaml` and
+  per-context `migration.manifest.yaml`; it is not ADR-0044 certification.
 - Don't leave two `primary: true` copies of a doc - use the `primary: false` +
   `redirect` compat stub for any legacy/duplicate location (metadata-standard
   §5.1).

@@ -60,11 +60,32 @@ Key behaviors:
   commit exists and the adapter step has run, `adopt.sh` creates the sibling `.00`
   worktree (`provision-bench.sh --pattern h`, branch `workspace/owner`, Pattern H,
   `hil-assistant`, `locked: true`) and adds its `bench-registry.yaml` entry with the
-  real created date. It refuses to overwrite an existing sibling `.00`; failure is a
-  post-export validation failure and `.00` is left absent/unrecorded. `--dry-run`
-  reports only. Agents never auto-provision `.00`; HIL-directed provisioning uses the
-  same command. See
+  real created date. It then commits adoption-generated tracked changes in `.01`
+  (`bench-registry.yaml`, adapter start scripts/agent outputs) using `git add -u` on
+  those managed paths only, so the `.01` working tree is clean after adoption; it
+  never stages untracked/customer files (Flow B customer files stay untouched).
+  It refuses to overwrite an existing sibling `.00`; failure is a post-export
+  validation failure and `.00` is left absent/unrecorded. `--dry-run` reports only.
+  Agents never auto-provision `.00`; HIL-directed provisioning uses the same command.
+  See
   [Pattern H](../../management/architecture/system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
+- **`--migrate-projects <dir>`** carries project contexts from a prior harness
+  root (`mddocs/projects/` or `projects/`) or a `projects/` directory into the new
+  `.01` target's `mddocs/projects/` plane during Flow A adoption using
+  **preserve/raw import** (ADR-0049): byte-for-byte hash-verified copy, advisory
+  framework-doc metadata/link/em-dash/nav/non-secret privacy findings, only
+  secrets/credentials/CUI blocking, and migration provenance recorded in
+  `mddocs/projects/migration-manifest.yaml` plus per-context sidecars. The source
+  is resolved/validated before any mutation (exists + accepted shape) and shown in
+  the target confirmation for acknowledgment; it is read-only. Passed through to
+  `export-framework.sh --migrate-projects` (destination implicit). Rejected with
+  `--flow rehome` or `--regen`; use the `ac-project-context-migration` skill for
+  existing harnesses.
+- **MCP servers are preflighted (Step 7).** `adopt.sh` runs
+  `mcp-config.py --check-servers` in the target: every manifest MCP server
+  (`rag-docs`, `review-ledger-security`, `review-ledger-reviews`) is started and
+  must complete the MCP initialize handshake. This warms each server's dependency
+  environment and catches a non-starting server before the first agent session.
 - **`--tool none|opencode|codex`** selects an agent-runtime adapter (default
   `none` = bring your own). Prompted interactively if omitted and stdin is a TTY.
   `opencode` generates local opencode config + `start-opencode.sh`; `codex` writes a

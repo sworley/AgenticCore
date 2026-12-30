@@ -1928,3 +1928,176 @@ tasks:
     updated: "2026-12-30"
     started_at: "2026-12-30T18:35:29"
     completed_at: "2026-12-30T18:35:29"
+
+  - id: AC-0048
+    title: "Add Step 9 working-tree cleanup: commit adoption-generated tracked changes in .01"
+    description: |
+      Fresh adopt.sh runs currently leave the .01 working tree dirty after
+      Step 9: bench-registry.yaml is modified by the .00 registry append after
+      the initial export commit, and adapter-generated tracked outputs (e.g.
+      start-opencode.sh/start-codex.sh when --profile differs from the exported
+      default) can also be modified. Add a working-tree cleanup at the end of
+      Step 9: stage ONLY adoption-managed tracked paths
+      (bench-registry.yaml, start-opencode.sh, start-codex.sh,
+      .opencode/agents, .codex/agents) with git add -u and commit them in .01
+      with a clear adoption commit message; never stage untracked/customer
+      files (Flow B customer files remain untouched); skip when there are no
+      tracked changes; report/validation-fail on commit failure. Also exclude
+      gitignored .envrc/.envrc.local from export-framework's tar/manifest copy
+      so Flow B's manifest force-add cannot track .envrc (adopt.sh builds it
+      from .envrc.template). Dry-run remains zero-side-effect. Update ADR-0048
+      D1 (pre-release revision), adopt docs, and tests (fresh adopt clean
+      working tree, registry in HEAD, profile-changed adapter output committed,
+      Flow B untracked customer files stay untracked, dry-run no side effects,
+      existing-.00 refusal preserved).
+    acceptance_criteria:
+      - "adopt.sh Step 9 commits adoption-managed tracked changes in .01 (bench-registry.yaml + adapter outputs) with git add -u on managed paths only; working tree is clean after fresh adoption"
+      - "untracked/customer files in Flow B remain untracked and untouched; no git add -A; gitignored .envrc/.envrc.local excluded from export so Flow B cannot force-track .envrc"
+      - "Step 9 cleanup is skipped when there are no tracked changes; dry-run remains zero-side-effect; existing-.00 refusal behavior unchanged"
+      - "ADR-0048 D1 revised plus adopt.md/README wording updated"
+      - "tests cover clean tree after adopt, registry committed in HEAD, profile-changed adapter output committed, Flow B untracked files untouched, dry-run, existing-.00 refusal; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0048]
+    priority: P2
+    size: S
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:06:35"
+    completed_at: "2026-12-30T20:06:35"
+
+  - id: AC-0049
+    title: "Ensure rag-docs MCP starts at adoption: require all manifest servers and preflight initialize handshake"
+    description: |
+      After adoption, rag-docs was seen not started while the two review-ledger
+      MCP servers started. rag-docs was marked required: false in mcp/manifest.json
+      (optional servers can be omitted/deferred at runtime startup), and
+      adopt.sh had no check that manifest MCP servers actually start and complete
+      the MCP initialize handshake at adoption (check-env only checked manifest/
+      entry points/wiring).
+
+      Changes: (1) mcp/manifest.json marks rag-docs required: true (all framework
+      MCP servers required; Codex/opencode generated configs then enforce/start
+      it). (2) mcp/mcp-config.py gains --check-servers: start each manifest server
+      with its manifest command/args, send an MCP initialize request, verify a
+      JSON-RPC result with serverInfo, print [ok]/[FAIL], exit 1 if any server
+      fails. (3) adopt.sh Step 7 runs mcp-config.py --check-servers in the target
+      (after mdbook build) so every server - including rag-docs - is verified to
+      start/initialize during adoption and each server's dependency environment
+      is warmed before the first agent session; failure marks post-export
+      validation failure. (4) tool-adapter Codex README table + MCP docs +
+      ADR-0047 (pre-release revision) updated; tests cover check-servers success/
+      failure, manifest required flags, and adopt output reporting all three MCP
+      servers initialize.
+    acceptance_criteria:
+      - "mcp/manifest.json marks rag-docs required: true; all framework MCP servers are required"
+      - "mcp/mcp-config.py --check-servers starts each manifest server, verifies MCP initialize result/serverInfo, prints [ok]/[FAIL], exits 0/1"
+      - "adopt.sh Step 7 runs --check-servers in .01 and fails validation if any server cannot initialize; output reports rag-docs and both review-ledger servers"
+      - "ADR-0047 revised; tool-adapter Codex README + MCP/adopt docs aligned"
+      - "tests cover check-servers pass/fail, required manifest flags, and adopt preflight; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0047, ADR-0048]
+    priority: P1
+    size: S
+    labels: [fix, adopter, mcp, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:25:52"
+    completed_at: "2026-12-30T20:25:52"
+
+  - id: AC-0050
+    title: "Add --migrate-projects pass-through to adopt.sh with source validation and confirmation"
+    description: |
+      adopt.sh had no --migrate-projects option even though export-framework.sh
+      supports it for Flow A initial adoption, so adopters using adopt.sh had to
+      run the migration separately (skill/post-adopt). Add optional
+      --migrate-projects <dir> to adopt.sh: parse and resolve source to absolute;
+      validate before any mutation that it exists and is an accepted prior-harness
+      shape (mddocs/projects/, projects/, or a direct projects/ directory); reject
+      combinations with --flow rehome, --regen, or an existing-git target (Flow B)
+      rather than silently ignoring; display source/shape in the target
+      confirmation for HIL acknowledgment (read-only source); pass through to
+      export-framework.sh --migrate-projects. Dry-run passes/reports without side
+      effects. Update adopt help/docs/README/bootstrap/SKILL.md/migrate-projects
+      docs (adopt.sh now accepts the flag; skill remains for existing harnesses).
+      Add regression tests for valid migration source, invalid source rejection,
+      source shown in confirmation, rehome/regen rejection, and dry-run.
+    acceptance_criteria:
+      - "adopt.sh accepts --migrate-projects <dir>, resolves/validates source shape before mutation, shows source in target confirmation, and passes it to export-framework.sh"
+      - "invalid/missing source fails with clear error before any mutation; --flow rehome, --regen, and existing-git Flow B target with --migrate-projects are rejected"
+      - "--dry-run reports would-migrate without creating target/.00 or writing source"
+      - "docs (adopt.md/README/bootstrap/migrate-projects.md/SKILL.md/adopt.sh help) state adopt.sh supports --migrate-projects (Flow A only; skill remains for existing harnesses)"
+      - "tests cover valid migrate, invalid source rejection, confirmation display, rehome/regen rejection, dry-run; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0029, ADR-0033]
+    priority: P2
+    size: S
+    labels: [feat, adopter, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:43:22"
+    completed_at: "2026-12-30T20:43:22"
+
+  - id: AC-0051
+    title: "Add project-plane preserve import, migration provenance, and scoped reference/gate policy"
+    description: |
+      Project migration applied framework management-plane gates to adopter-owned
+      project content, producing thousands of advisory findings, per-file
+      customer-source/ownership interrogation, and assurance friction. Add a
+      preserve/raw project-import mode (ADR-0049) and make adopt.sh/export-framework
+      --migrate-projects use it: copy project files byte-for-byte with SHA-256
+      verification, keep structural CTX/registry/nav checks, record migration
+      provenance in mddocs/projects/migration-manifest.yaml plus per-context
+      migration.manifest.yaml sidecars, treat metadata/em-dash/link/nav/non-secret
+      privacy/assurance findings as advisory counts, preserve uncovered paths as
+      unscoped content, treat binaries/session DBs as opaque artifacts, and block
+      only secrets/credentials/CUI. Implement the three-zone reference policy:
+      project-internal links unchanged; management-plane links under mddocs/
+      verified with opt-in --relink-mddocs for redirect stubs; references outside
+      mddocs/ opaque and never verified or rewritten. Simplify the migration skill
+      to one HIL scope approval and repository-level customer-source boundary.
+      Scope framework metadata/link/privacy gates away from project-context
+      content while keeping management docs, projects/index.md, and generated nav
+      gated. Update docs + ADR-0049 + knowledge map; add preserve/ledger/link/gate
+      tests.
+    acceptance_criteria:
+      - "migrate-projects.py --mode preserve copies project files byte-for-byte with hash verification, records top-level migration-manifest.yaml and per-context migration.manifest.yaml provenance, and reports non-secret findings as advisory"
+      - "preserve mode blocks only secrets/credentials/CUI; preserves uncovered paths and opaque binaries/session DBs; prunes stale nav targets; detects prior migration entries"
+      - "reference policy: links resolving outside mddocs/ are not verified/rewritten; project links unchanged; management redirect links relink only with opt-in --relink-mddocs"
+      - "export-framework.sh/adopt.sh --migrate-projects use preserve mode; skill asks one HIL scope approval and uses repository-level customer-source boundary"
+      - "reconcile-metadata-registry.py, check-links.sh/validate-docs.sh, and check-privacy.sh exclude project-context content while keeping management docs/projects/index.md gated"
+      - "ADR-0049 present and indexed; docs/metadata-standard/README/bootstrap/adopt-project-context/migrate-projects/SKILL updated"
+      - "tests cover preserve raw copy, advisory counts, secret blocking, link policy, unscoped/nav, opt-in relink, provenance/prior detection, gate scope; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0031, ADR-0042, ADR-0044, ADR-0049]
+    priority: P1
+    size: L
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T21:48:52"
+    completed_at: "2026-12-30T21:48:52"

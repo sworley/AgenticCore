@@ -1048,6 +1048,12 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # continue to ship (D-4/D-6).
   "tasks.yaml"
   ".core/agents/_context.md"
+  # AC-0046 - machine-local session-state notes (ADR-0046 D1: gitignored,
+  # never committed; may contain local absolute paths) must never reach an
+  # adopter. The tar copy walks the working tree and does not honor gitignore,
+  # so exclude them explicitly. .core/work/README.md and tracked PR drafts still
+  # ship; only session-state-*.md is excluded.
+  ".core/work/session-state-*.md"
   # SF-123 - bench-registry.yaml is the framework's own LIVE bench-provenance
   # record: it names internal AC-* ticket IDs, security/review finding IDs
   # (SF-*, RF-*), reviewer-run IDs (SR-*, RR-*), commit SHAs, and teardown

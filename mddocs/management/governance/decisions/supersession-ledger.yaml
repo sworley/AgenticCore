@@ -66,3 +66,12 @@ supersessions:
     outcome: "superseded by ADR-0045 - bootstrap architecture fully subsumed forward into the current decisions home; adds the workspace-root boundary (.01/<project>.01), the scratch-space .tmp boundary (no shared out-of-repo .tmp), a durable-vs-scratch distinction, the ephemeral-rule boundary intent, machine-enforced worktree-teardown (locked) enforcement, and a session-close scratch scrub with first-run baseline"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0040
+    superseding: ADR-0047
+    status: superseded
+    date: 2026-12-29
+    ticket: AC-0046
+    disposition: superseded
+    outcome: "superseded by ADR-0047 - carries forward the manifest single-source and per-runtime wiring; codex config omits explicit server cwd so Codex uses the project thread cwd (explicit cwd resolves against app-server process cwd and breaks required MCP startup when the app-server/daemon runs elsewhere)"
+    retired: false
+    retired_git_ref: null

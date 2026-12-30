@@ -5,7 +5,8 @@ category: Governance
 # ADR-0040: MCP Server Manifest and Per-Runtime Wiring
 
 **Date:** 2026-12-01
-**Status:** proposed
+**Status:** superseded
+**Superseded by:** ADR-0047
 
 ## Context
 

@@ -100,8 +100,12 @@ If you use Codex, generate the project-scoped MCP wiring from
 ```
 
 The generated `.codex/config.toml` registers the same three servers with
-workspace-relative `command`/`args` and `cwd = "."`, so they survive workspace
-relocation and do not reference a former absolute path.
+workspace-relative `command`/`args` and **no explicit server `cwd`**, so Codex
+uses the project thread cwd. (Do not set `cwd = "."`: Codex resolves an explicit
+server cwd against the app-server process cwd, so a daemon whose process cwd is
+elsewhere breaks the relative paths and required MCP startup fails with
+`connection closed: initialize response`.) Paths survive workspace relocation
+and never reference an absolute path.
 
 Codex loads project-scoped `.codex/config.toml` **only when the project is
 trusted**. Run `codex` in this repo and trust the project when prompted (or set

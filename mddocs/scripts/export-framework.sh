@@ -1236,13 +1236,15 @@ SEED_RELATIVE_PATHS=(
 )
 
 seed_adopter_state() {
-  local repo_dir="$1" slug="$2"
+  local repo_dir="$1" slug="$2" export_date="${3:-}"
   local seed_dir="$FRAMEWORK_ROOT/mddocs/scripts/seed"
-  local rel dest
+  local rel dest created_date
+  created_date="${export_date%%T*}"
+  [ -n "$created_date" ] || created_date="$(date -u +%Y-%m-%d)"
 
   if [ "$DRY_RUN" -eq 1 ]; then
     for rel in "${SEED_RELATIVE_PATHS[@]}"; do
-      dry_note "would seed $repo_dir/$rel from $seed_dir/$rel (placeholder __SLUG__ -> $slug)"
+      dry_note "would seed $repo_dir/$rel from $seed_dir/$rel (placeholder __SLUG__ -> $slug, __EXPORT_DATE__ -> $created_date)"
     done
     return 0
   fi
@@ -1254,7 +1256,7 @@ seed_adopter_state() {
     fi
     dest="$repo_dir/$rel"
     mkdir -p "$(dirname "$dest")"
-    sed "s/__SLUG__/$slug/g" "$seed_dir/$rel" > "$dest"
+    sed "s/__SLUG__/$slug/g; s/__EXPORT_DATE__/$created_date/g" "$seed_dir/$rel" > "$dest"
   done
 }
 
@@ -1436,7 +1438,7 @@ do_flow_empty() {
   if [ "$DRY_RUN" -eq 1 ]; then
     log "[dry-run] would create: $target"
     copy_framework_content "$target"
-    seed_adopter_state "$target" "$SLUG"
+    seed_adopter_state "$target" "$SLUG" "$export_date"
     swap_adopter_root_agent "$target"
     if [ -n "$MIGRATE_PROJECTS" ]; then
       dry_note "would migrate project contexts from $MIGRATE_PROJECTS into $target/mddocs/projects/"
@@ -1454,7 +1456,7 @@ do_flow_empty() {
   copy_framework_content "$target"
   git -C "$target" init -q
   write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
-  seed_adopter_state "$target" "$SLUG"
+  seed_adopter_state "$target" "$SLUG" "$export_date"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
 
@@ -1564,7 +1566,7 @@ do_flow_rehome() {
       sed 's/^/    /' "$dr_customer" >&2
     fi
     dry_note "would write .framework-rehome-report.txt listing the above for the operator (report-only; NOT written in dry-run)"
-    seed_adopter_state "$target" "$SLUG"
+    seed_adopter_state "$target" "$SLUG" "$export_date"
     swap_adopter_root_agent "$target"
     dry_note "would create a commit recording release $version, staged to framework manifest paths ONLY (never a blind 'git add -A')"
     assert_remote_severance "$target" || return $?
@@ -1627,7 +1629,7 @@ do_flow_rehome() {
   throwaway=""
 
   write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
-  seed_adopter_state "$target" "$SLUG"
+  seed_adopter_state "$target" "$SLUG" "$export_date"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
 

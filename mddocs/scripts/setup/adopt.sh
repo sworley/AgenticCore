@@ -15,6 +15,8 @@
 #   Step 7  validate the exported target (check-env.sh + mdbook build)
 #   Step 8  configure the tool adapter (tool-adapter.sh --tool/--profile)
 #           (--regen also re-applies agents/models in place)
+#   Step 9  provision the .00 HIL workspace (provision-bench.sh --pattern h)
+#           after the repo/initial commit exists; add its bench-registry entry
 # Steps 1-2 (clone/setup) and opening an agentic session remain manual.
 #
 # Run `adopt.sh --help` for the authoritative argument reference, defaults,
@@ -79,8 +81,9 @@ Usage: adopt.sh [--target <dir>] [--slug <SLUG>] [--flow empty|rehome]
 
 Single-command adopter onboarding wrapper. Runs the post-clone stages:
 create target, export-framework.sh, Python env + .envrc, toolchain check,
-validation (check-env.sh + mdbook build), and tool adapter configuration
-(--tool/--profile); --regen refreshes agents/models in place. Cloning the
+validation (check-env.sh + mdbook build), tool adapter configuration
+(--tool/--profile), and .00 HIL workspace provisioning (Pattern H, locked);
+--regen refreshes agents/models in place on an existing export. Cloning the
 framework and opening an agentic session remain manual.
 
   --target <dir>          Target directory (the adopter's BASE project name).
@@ -243,11 +246,12 @@ confirm_target() {
 # ALWAYS this base + `.01` (e.g. `myproject.v0.01` -> `myproject.v0.01.01`),
 # enforced onto the `.01` namespace that the agent runtime, bench provisioning,
 # and personae all key off. Benches are provisioned as siblings of that layer in
-# the SAME parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...), matching how
-# `.00` is auto-materialized as a sibling worktree. Always appended - even when
-# the base already ends in `.01`, so a base `myproject.v0.01` becomes the
-# management layer `myproject.v0.01.01`. Apply this BEFORE the confirmation
-# prompt so the adopter sees (and confirms) the real `.01` path.
+# the SAME parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...); Step 9 of
+# this script provisions `.00` as a sibling worktree after the repo exists.
+# Always appended - even when the base already ends in `.01`, so a base
+# `myproject.v0.01` becomes the management layer `myproject.v0.01.01`. Apply
+# this BEFORE the confirmation prompt so the adopter sees (and confirms) the
+# real `.01` path.
 # ---------------------------------------------------------------------------
 normalize_target_plane() {
   TARGET="${TARGET%/}"
@@ -519,6 +523,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
   dry_note "would run Step 6 toolchain check (toolchain.sh --check) in $TARGET"
   dry_note "would run Step 7 validation (check-env.sh + mdbook build) in $TARGET"
   dry_note "would run Step 8 (tool adapter) in $TARGET for --tool $TOOL (profile $PROFILE)"
+  dry_note "would run Step 9 (.00 HIL workspace provisioning: provision-bench.sh --pattern h in $TARGET)"
   log ""
   log "[dry-run] zero side effects - report only. Nothing was created or written."
   exit 0
@@ -699,9 +704,67 @@ if [ "$REGEN" -eq 1 ]; then
   regen_adapter
 fi
 
+# ---------------------------------------------------------------------------
+# Step 9 - provision the .00 HIL workspace (Pattern H).
+#
+# .00 is a git worktree of the .01 repo on branch workspace/owner, so it can
+# only be created after export-framework.sh has initialized the repo and made
+# the initial commit (and after the adapter is settled). HIL-run adopt.sh is
+# the explicit HIL action that creates it; agents never auto-provision .00.
+# Refuse to overwrite an existing sibling .00. Only record .00 in
+# bench-registry.yaml after provisioning succeeds; failure is post-export
+# validation failure (exit 8), leaving .00 absent and unrecorded.
+# ---------------------------------------------------------------------------
+hil_bench_dir=""
+log "==> Step 9: provisioning .00 HIL workspace"
+hil_provision="$TARGET/mddocs/scripts/provision-bench.sh"
+_tmp_target="${TARGET%/}"
+_target_base="$(basename "$_tmp_target")"
+_project_base="$(printf '%s' "$_target_base" | sed 's/\.[0-9]*$//')"
+hil_bench_dir="$(dirname "$_tmp_target")/${_project_base}.00"
+if [ -e "$hil_bench_dir" ]; then
+  warn ".00 HIL workspace already exists at: $hil_bench_dir - refusing to overwrite; leaving it untouched"
+  validation_failed=1
+elif [ ! -x "$hil_provision" ]; then
+  warn "provision-bench.sh not found or not executable at: $hil_provision - skipping .00 provisioning"
+  validation_failed=1
+else
+  log "    provisioning: $hil_provision --pattern h (from $TARGET)"
+  if ! ( cd "$TARGET" && "$hil_provision" --pattern h ); then
+    warn "provision-bench.sh --pattern h reported a failure in $TARGET - .00 not recorded in bench-registry.yaml"
+    hil_bench_dir=""
+    validation_failed=1
+  elif [ ! -d "$hil_bench_dir" ]; then
+    warn ".00 HIL workspace directory not found after provisioning: $hil_bench_dir"
+    hil_bench_dir=""
+    validation_failed=1
+  else
+    log "    .00 HIL workspace ready: $hil_bench_dir"
+    adopt_date="$(date -u +%Y-%m-%d)"
+    # Seed carries .01 only. Add .00 only after successful provisioning; keep
+    # comments intact by appending the entry rather than rewriting the file.
+    hil_registry="$TARGET/bench-registry.yaml"
+    if [ -f "$hil_registry" ] && ! grep -q '^  - id: "\.00"' "$hil_registry"; then
+      {
+        printf '\n  - id: ".00"\n'
+        printf '    pattern: H\n'
+        printf '    branch: workspace/owner\n'
+        printf '    ticket: ""\n'
+        printf '    status: active\n'
+        printf '    locked: true\n'
+        printf '    created: "%s"\n' "$adopt_date"
+        printf '    notes: "HIL workspace - never tear down"\n'
+      } >> "$hil_registry"
+    fi
+  fi
+fi
+
 log ""
 log "Adoption complete - adopter management plane ready"
 log "  Target:  $TARGET  (.01 management plane)"
+if [ -n "$hil_bench_dir" ] && [ -d "$hil_bench_dir" ]; then
+  log "  HIL:     $hil_bench_dir  (.00 HIL workspace, Pattern H, locked)"
+fi
 adopt_release="$(grep '^release:' "$TARGET/framework-version.txt" 2>/dev/null | cut -d' ' -f2- || true)"
 if [ -n "${adopt_release:-}" ]; then
   log "  Release: $adopt_release"

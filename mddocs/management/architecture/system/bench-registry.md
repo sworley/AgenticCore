@@ -51,6 +51,7 @@ benches:
 ## Rules
 
 - `.00` and `.01` are always `locked: true`
+- `.00` is provisioned by fresh adoption (`adopt.sh`) or explicit HIL direction; agents never auto-provision or modify `.00` (Invariant 7)
 - Never run `git worktree remove` on a bench with `locked: true` without written HIL instruction in the current conversation
 - Update status to `torn_down` immediately after `git worktree remove`
 - Keep historical entries - do not delete torn-down entries

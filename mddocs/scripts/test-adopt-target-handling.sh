@@ -183,6 +183,48 @@ if [ "$SKIP_E2E" -eq 0 ]; then
     tail -40 "$WORKDIR/g1_adopt.out" | sed 's/^/  /'
   fi
 
+  # AC-0047: fresh adoption provisions the sibling .00 HIL workspace (Step 9),
+  # records it in bench-registry.yaml with a real date, and writes the Pattern H
+  # overlay backup + SHA256 journal.
+  G1_HIL_TARGET="$G1_PARENT/my-project.00"
+  if [ -d "$G1_HIL_TARGET" ] \
+     && [ -f "$G1_HIL_TARGET/AGENT.md" ] \
+     && [ -f "$G1_HIL_TARGET/opencode.json" ] \
+     && grep -q 'hil-assistant' "$G1_HIL_TARGET/AGENT.md" 2>/dev/null \
+     && grep -q '"default_agent"[[:space:]]*:[[:space:]]*"hil-assistant"' "$G1_HIL_TARGET/opencode.json" 2>/dev/null \
+     && [ -f "$G1_HIL_TARGET/.bench/assignment.md" ]; then
+    pass_case "AC-0047 (Group1): adopt.sh provisions sibling .00 HIL workspace (Pattern H, hil-assistant, assignment)"
+  else
+    fail_case "AC-0047 (Group1): adopt.sh provisions sibling .00 HIL workspace (Pattern H, hil-assistant, assignment)"
+    grep -n -E 'Step 9|\.00|HIL|provision' "$WORKDIR/g1_adopt.out" | tail -30 | sed 's/^/  /'
+  fi
+
+  G1_REGISTRY="$G1_ABS_TARGET/bench-registry.yaml"
+  g1_00_created=""
+  if [ -f "$G1_REGISTRY" ]; then
+    g1_00_created="$(awk '/^  - id: "\.00"/{f=1; next} f && /^  - id:/{exit} f && /created:/{print $2; exit}' "$G1_REGISTRY" | tr -d '"' || true)"
+  fi
+  if [ -n "$g1_00_created" ] && printf '%s\n' "$g1_00_created" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' \
+     && grep -q '^  - id: "\.00"' "$G1_REGISTRY" \
+     && awk '/^  - id: "\.00"/{f=1; next} f && /^  - id:/{exit} f && /locked: true/{found=1} END{exit !found}' "$G1_REGISTRY" \
+     && ! grep -v '^[[:space:]]*#' "$G1_REGISTRY" | grep -q 'YYYY-MM-DD'; then
+    pass_case "AC-0047 (Group1): bench-registry.yaml records .00 locked:true with real created date (no placeholder)"
+  else
+    fail_case "AC-0047 (Group1): bench-registry.yaml records .00 locked:true with real created date (no placeholder)"
+    sed 's/^/  /' "$G1_REGISTRY" 2>/dev/null | tail -40
+  fi
+
+  if [ -f "$G1_HIL_TARGET/.bench/overlay-backup/AGENT.md.orig" ] \
+     && [ -f "$G1_HIL_TARGET/.bench/overlay-backup/opencode.json.orig" ] \
+     && [ -f "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS" ] \
+     && grep -q 'AGENT.md.orig' "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS" \
+     && grep -q 'opencode.json.orig' "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS"; then
+    pass_case "AC-0047 (Group1): Pattern H overlay backup + SHA256 journal present in .00/.bench/overlay-backup"
+  else
+    fail_case "AC-0047 (Group1): Pattern H overlay backup + SHA256 journal present in .00/.bench/overlay-backup"
+    ls -la "$G1_HIL_TARGET/.bench/overlay-backup" 2>&1 | sed 's/^/  /'
+  fi
+
   echo ""
   echo "-- Group 2: TC-084 - adopt.sh with ABSOLUTE --target (no regression) --"
 
@@ -208,6 +250,33 @@ if [ "$SKIP_E2E" -eq 0 ]; then
   else
     fail_case "TC-084 (Group2): ABSOLUTE --target: framework-version.txt present (export succeeded)"
     sed 's/^/  /' "$WORKDIR/g2_adopt.out"
+  fi
+
+  echo ""
+  echo "-- Group 8: AC-0047 - existing sibling .00 is refused without overwrite --"
+  G8_PARENT="$WORKDIR/g8_existing_00"
+  mkdir -p "$G8_PARENT/my-project.00"
+  G8_SENTINEL="$G8_PARENT/my-project.00/preexisting-sentinel.txt"
+  printf 'keep-me\n' > "$G8_SENTINEL"
+  g8_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G8_PARENT/my-project" --slug TESTEXIST --tool none --yes \
+    > "$WORKDIR/g8_adopt.out" 2>&1 || g8_rc=$?
+  if [ "$g8_rc" -eq 8 ] \
+     && grep -q 'already exists' "$WORKDIR/g8_adopt.out" \
+     && [ -f "$G8_SENTINEL" ] \
+     && [ "$(cat "$G8_SENTINEL")" = "keep-me" ] \
+     && [ ! -f "$G8_PARENT/my-project.00/.bench/assignment.md" ]; then
+    pass_case "AC-0047 (Group8): existing sibling .00 refused (exit 8), untouched, not provisioned"
+  else
+    fail_case "AC-0047 (Group8): existing sibling .00 refused (exit 8), untouched, not provisioned (rc=$g8_rc)"
+    tail -40 "$WORKDIR/g8_adopt.out" | sed 's/^/  /'
+  fi
+  G8_REGISTRY="$G8_PARENT/my-project.01/bench-registry.yaml"
+  if [ -f "$G8_REGISTRY" ] && ! grep -q '^  - id: "\.00"' "$G8_REGISTRY"; then
+    pass_case "AC-0047 (Group8): refused .00 not recorded in bench-registry.yaml"
+  else
+    fail_case "AC-0047 (Group8): refused .00 not recorded in bench-registry.yaml"
+    sed 's/^/  /' "$G8_REGISTRY" 2>/dev/null | tail -30
   fi
 else
   echo "-- Group 1-2: SKIPPED (--skip-e2e) --"
@@ -337,6 +406,14 @@ if [ "$g5_dryrun_only_rc" -eq 0 ]; then
 else
   fail_case "TC-085 adopt.sh: --dry-run alone (no --yes) exits 0 without confirmation (rc=$g5_dryrun_only_rc)"
   sed 's/^/  /' "$WORKDIR/g5_adopt_dryrun_nyes.out"
+fi
+
+# AC-0047: dry-run must not create the .00 sibling workspace (or .01 target).
+if [ ! -e "$WORKDIR/g5_dry_run_target.00" ] && [ ! -e "$WORKDIR/g5_dry_run_target.01" ]; then
+  pass_case "AC-0047 (Group5): adopt.sh --dry-run creates neither .01 target nor .00 HIL workspace"
+else
+  fail_case "AC-0047 (Group5): adopt.sh --dry-run creates neither .01 target nor .00 HIL workspace"
+  ls -ld "$WORKDIR"/g5_dry_run_target.* 2>&1 | sed 's/^/  /'
 fi
 
 # ---------------------------------------------------------------------------

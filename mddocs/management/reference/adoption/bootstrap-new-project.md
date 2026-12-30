@@ -120,9 +120,10 @@ explicitly.
 > the suffix - only the directory does. See the
 > [Bench Model](../../architecture/bench/bench-model.md) for the full `.00`/`.01`/`.02`+ hierarchy.
 >
-> `.00` (HIL) and `.02`+ (worker) benches are then provisioned as siblings of that layer
-> in the same parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...);
-> `provision-bench.sh` derives the base name by stripping the trailing `.NN` suffix.
+> A fresh adoption also provisions the `.00` HIL workspace as a sibling of that layer
+> in the same parent (`myproject.v0.01.00`); `.02`+ worker benches are provisioned later
+> as siblings (`myproject.v0.01.02`, ...). `provision-bench.sh` derives the base name by
+> stripping the trailing `.NN` suffix; agents never auto-provision or modify `.00`.
 
 ---
 

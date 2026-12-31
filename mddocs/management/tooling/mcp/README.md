@@ -29,8 +29,12 @@ ID/run prefix:
 | `review-ledger-security` | `.core/review-ledger/security` | `SF` / `SR` |
 | `review-ledger-reviews` | `.core/review-ledger/reviews` | `RF` / `RR` |
 
-`approve_finding_update` is wired **only** into the `hil-assistant` agent (ADR-0019
-D-3) - never into security-reviewer, docs-reviewer, or code-reviewer.
+`approve_finding_update` is wired **only** into the `hil-assistant` persona via the
+OpenCode adapter (it is the `.00` Lead-Engineer persona overlay; ADR-0050 extends the
+original ADR-0019 rule). Codex custom agents cannot override per-agent tool permissions
+in TOML; Codex must use server-side controls or a restricted session for equivalent
+HIL-only enforcement (ADR-0053). Never grant it to security-reviewer, docs-reviewer, or
+code-reviewer.
 
 `mcp-rag-docs` directory contains:
 - `server.py` - runtime implementation (launched via `uv run` at session start)

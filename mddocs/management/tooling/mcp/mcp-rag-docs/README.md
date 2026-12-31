@@ -19,8 +19,8 @@ purpose: Operations reference for the mcp-rag-docs MCP server
 ## Overview
 
 `mcp-rag-docs` is a local stdio MCP server that provides BM25 full-text search over
-the `mddocs/` corpus. It is launched by OpenCode and AI toolchain as a subprocess at
-session start via `uv run`. No always-on process is required.
+the `mddocs/` corpus. It is launched by the generated OpenCode and Codex adapters as a
+subprocess at session start via `uv run`. No always-on process is required.
 
 **Dependencies:** `fastmcp==3.4.10` only. BM25Okapi scoring is implemented inline
 using the Python standard library - no `numpy`, no `rank-bm25`.
@@ -97,13 +97,18 @@ Paths are relative to the workspace root. No absolute paths required.
 
 ---
 
-## AI toolchain Configuration
+## Codex Configuration
 
-Regenerate `.mcp.json` from the template after cloning:
+The server is declared once in `mcp/manifest.json`; generate the project-scoped Codex
+config with:
 
 ```bash
-COLLECTION_ROOT="$(pwd)" envsubst < .mcp.json.template > .mcp.json
+./mddocs/scripts/setup/tool-adapter.sh --tool codex
+# writes .codex/config.toml (workspace-relative paths, no explicit server cwd)
 ```
+
+See [Configure MCP Servers](../configure-mcp.md) and
+`mcp/mcp-config.py --check-codex`.
 
 ---
 

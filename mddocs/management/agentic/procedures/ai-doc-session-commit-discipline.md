@@ -11,36 +11,39 @@ purpose: Enforce AI-assisted session commit discipline
 # Procedure: AI-Assisted Session Commit Discipline
 
 **Category:** AI Tooling
-**Last Updated:** 2026-07-21
-**Owner:** Platform Engineering
+**Last Updated:** 2026-12-31
+**Owner:** baseline-steward (`.01`)
 
 ## Overview
 
-This runbook defines the required commit workflow for all agent sessions on an
-AgenticCore collection. It applies whether the session is fully agentic,
-human-assisted, or a mix of both.
+This runbook defines the required commit workflow for agent sessions on an
+AgenticCore harness. It applies whether the session is fully agentic, human-assisted,
+or a mix of both.
 
 Every change produced in an agent session must live on a branch, be reviewed by the
-lead human, and reach `main` only through a controlled merge sequence. This runbook
-codifies the branch naming convention, the security inspection gate, the human acceptance
-gate, and the merge and push sequence defined in `PROCESS.md`.
+HIL, and reach the integration branch through the controlled merge path. `.01`
+Lead-Engineer is the sole writer of `tasks.yaml` and the sole Git/worktree authority
+(ADR-0050/ADR-0051). In the framework repository, `dev` is the integration and
+durability surface and both `dev` and `main` are PR-only (ADR-0026/ADR-0036); a remote
+is optional and HIL-decided (ADR-0051).
 
-Use this runbook whenever:
+Use this runbook when:
 
 - Starting a new task that will produce file changes
 - Reviewing an agent's completed branch before merging
-- Executing the final merge+cleanup+push sequence after acceptance
+- Preparing the PR/merge path after acceptance
 - Recovering from an interrupted session where branch state is unclear
 
 ---
 
 ## Prerequisites
 
-- **Access:** Read/write access to the collection repository and its remote
+- **Access:** read/write access to the repository; remote access only if configured
 - **Tools:** `git` (any recent version)
-- **State:** Working tree is clean on `main`; no uncommitted changes
-- **Reference:** `PROCESS.md` (collection root) - read it before executing any step
-  in the merge sequence. It is the authoritative contract for agent workflow governance.
+- **State:** working tree clean on the repository integration branch (`dev` for this
+  framework repo, or the adopter's chosen branch)
+- **Reference:** `PROCESS.md` and `mddocs/AGENTICCORE_SPEC.md` - read them before
+  executing any step in the merge sequence
 
 ```bash
 # Confirm clean state before branching
@@ -48,7 +51,7 @@ git status
 git log --oneline -3
 ```
 
-Expected: `nothing to commit, working tree clean` on the `main` branch.
+Expected: `nothing to commit, working tree clean` on the integration branch.
 
 ---
 
@@ -56,11 +59,13 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
 
 ### Phase 1 - Branch Creation
 
-**Who:** Agent (docs-engineer, ops-engineer, etc.) or the human initiating the task.
+**Who:** `.01` Lead-Engineer (or an explicitly directed bench lead for its assigned
+ticket branch).
 
 1. Identify the backlog ticket ID and task type. All changes must trace to a ticket.
 
-2. Create the branch from `main` using the naming convention from `PROCESS.md`:
+2. Create the branch from the integration branch using the naming convention from
+   `PROCESS.md`:
 
    ```
    <type>/<ticket-id>-<short-slug>
@@ -82,8 +87,8 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
    ```
 
    ```bash
-   git checkout main
-   git pull origin main           # ensure local main is current
+   git checkout dev            # or the adopter's integration branch
+   # If a remote is configured: git pull --ff-only origin dev
    git checkout -b docs/TC-009-commit-discipline-runbook
    ```
 
@@ -101,8 +106,9 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
 
 **Who:** Agent or human.
 
-4. Perform all work on the branch. Do not commit directly to `main` - this is an absolute
-   prohibition defined in `PROCESS.md`.
+4. Perform all work on the branch. Do not commit directly to `dev` or `main` - both
+   are PR-only in this framework repository (ADR-0036), and `main` is append-only
+   (ADR-0004).
 
 5. Stage and commit changes with a conventional commit message:
 
@@ -114,12 +120,14 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
    Commit message format: `<type>(<scope>): <imperative description>`. Keep subject lines
    under 72 characters. No `Co-Authored-By` lines. No secrets, credentials, or tokens.
 
-6. If the session spans multiple working periods, push the branch to the remote to preserve
-   work-in-progress:
+6. If a remote is configured and the HIL approves the push, push the feature branch to
+   preserve work-in-progress and satisfy the durability rule (ADR-0026):
 
    ```bash
    git push origin docs/TC-009-commit-discipline-runbook
    ```
+
+   A remote is optional; never push directly to `dev` or `main`.
 
 ---
 
@@ -128,7 +136,7 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
 **Who:** lead-engineer, with security-engineer.
 
 7. If the work involved ingesting external content - fetched URLs, files from outside the
-   collection, user-supplied text treated as data, or third-party API responses - the
+   repository, user-supplied text treated as data, or third-party API responses - the
    security inspection gate is **mandatory** before any agent acts on that content.
 
    Protocol (from `PROCESS.md`):
@@ -154,18 +162,20 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
 
 ### Phase 4 - Human Review and Acceptance Gate
 
-**Who:** Human (lead reviewer). Agents present; the human decides.
+**Who:** Human (HIL). Agents present; the HIL decides.
 
-8. The agent marks the task `branch_ready` and surfaces a branch summary to the human.
-   The summary must include: files changed, what was done, and any decisions made.
+8. The bench relays `branch_ready` to `.01` Lead-Engineer; `.01` marks the task
+   `branch_ready` and surfaces a branch summary to the HIL. The summary must include:
+   files changed, what was done, and any decisions made. `branch_ready` means the
+   artifacts are committed on the bench branch; push is not a universal precondition.
 
-9. The human reviews the branch diff:
+9. The HIL reviews the branch diff:
 
    ```bash
-   git diff main...docs/TC-009-commit-discipline-runbook
+   git diff dev...docs/TC-009-commit-discipline-runbook
    ```
 
-10. Work is **not complete** until the human provides an explicit acceptance signal
+10. Work is **not complete** until the HIL provides an explicit acceptance signal
     (from `PROCESS.md`):
 
     Acceptable signals: "lgtm", "This looks good to merge", "Approved - go ahead"
@@ -178,95 +188,78 @@ Expected: `nothing to commit, working tree clean` on the `main` branch.
 
 ### Phase 5 - Merge Sequence
 
-**Who:** lead-engineer, executed only after explicit human acceptance.
+**Who:** HIL creates and merges the PR. `.01` supports and records the result.
 
-11. Check out `main` and ensure it is current:
+11. Surface the PR title, summary, and supporting details in one fenced block; the HIL
+    creates and merges the pull request (PR courtesy rule, `AGENT.md`). In this
+    framework, `dev` and `main` are PR-only (ADR-0036); never push directly to them.
 
-    ```bash
-    git checkout main
-    git pull origin main
-    ```
+    If the repository has no remote (remote optional, ADR-0051), `.01` performs the
+    HIL-approved local merge/integration under the repository policy.
 
-12. Merge using `--no-ff` to preserve branch history. No `--squash`, no `--ff-only`:
+12. Preserve branch history with a merge commit (`--no-ff`) where a local merge is
+    required; never squash or force-push shared history.
 
-    ```bash
-    git merge --no-ff docs/TC-009-commit-discipline-runbook \
-      -m "Merge branch 'docs/TC-009-commit-discipline-runbook' - add commit discipline runbook"
-    ```
+13. Retain the bench branch after the PR/merge (ADR-0051). Retire a branch only on
+    explicit HIL direction. Removing a worktree does not delete the branch.
 
-    Expected: a merge commit appears on `main` with the branch history intact.
-
-13. Delete the local branch:
+14. After the merge, update the local integration branch to the merged commit by the
+    normal sync path (do not rewrite history):
 
     ```bash
-    git branch -d docs/TC-009-commit-discipline-runbook
+    git checkout dev
+    git pull --ff-only origin dev    # if a remote is configured
     ```
 
-14. Push to the remote:
-
-    ```bash
-    git push origin main
-    ```
-
-15. Update the task queue:
-
-    ```bash
-    # In tasks.yaml, set the task status to 'merged'
-    # Update any iid or reference fields if applicable
-    ```
-
-    This keeps `tasks.yaml` accurate for future session-open checklists.
+15. Record the terminal state in `tasks.yaml` in the ticket's final PR (single-PR
+    finalization, ADR-0046): `status: merged`, `merged_to: <integration-branch>` (for
+    framework tickets, `dev`), and `completed_at`. Do not create a separate bookkeeping
+    PR solely to flip status.
 
 ---
 
 ## Validation
 
 ```bash
-# Confirm merge commit is on main
+# Confirm the merge landed on the integration branch
 git log --oneline -5
 
-# Confirm branch is deleted locally
-git branch | grep TC-009
+# Confirm the feature branch is retained (not deleted during teardown)
+git branch --list TC-009
 
-# Confirm push reached remote
-git log --oneline origin/main -3
+# If a remote is configured and approved, confirm the feature branch push
+git log --oneline origin/docs/TC-009-commit-discipline-runbook -3
 ```
 
 Expected:
 
-- `git log` shows a merge commit at the HEAD of `main` referencing the branch name.
-- `git branch | grep TC-009` returns no output.
-- `git log origin/main` shows the same HEAD as local `main`.
+- `git log` shows the integration merge/commit on `dev` (or the adopter branch).
+- The feature branch still exists unless the HIL explicitly retired it.
+- A remote push, if configured, contains the approved feature branch.
 
 ---
 
 ## Rollback
 
-If the merge produced an unexpected result and has not yet been pushed:
+If a merge produced an unexpected result and the HIL authorizes rollback, do not
+rewrite `main` or `dev` history. Create a forward fix branch, revert the merge there,
+and follow the normal review/PR sequence:
 
 ```bash
-# Undo the merge commit, keep the branch changes staged
-git reset --merge ORIG_HEAD
-```
-
-If the push to the remote already completed, do not force-push `main`. Open a new fix
-branch and revert the merge commit:
-
-```bash
+git checkout dev
 git checkout -b fix/AC-NNNN-revert-bad-merge
 git revert -m 1 <merge-commit-sha>
 git commit
-# Then follow the normal human review + merge sequence above
+# Follow the normal human review + merge sequence above
 ```
+
+Never force-push, reset, or rebase `main`/`dev` (ADR-0004/ADR-0036).
 
 ---
 
 ## Related
 
-- `PROCESS.md` (collection root) - authoritative agent workflow contract; defines
-  the human acceptance gate, security inspection gate, branch convention, and merge sequence
-- [Configure Agent Namespace](configure-agents.md) - namespace structure and MCP setup
-- [Agent Session Tracking](agent-session-tracking.md) - cross-session task continuity and audit log
-- `PROCESS.md` § *Security Gate* - full verdict table and escalation protocol
-- `PROCESS.md` § *Human Acceptance Gate* - acceptance signal examples and ambiguous response list
-- `tasks.yaml` (collection root) - task queue; update status to `merged` after landing
+- `PROCESS.md` - authoritative agent workflow contract
+- [Agent Authoring Workflow](agent-authoring-workflow.md) - agent namespace changes
+- [Agent Session Tracking](agent-session-tracking.md) - session state and continuity
+- `tasks.yaml` - task queue; `.01` records terminal state in the final PR

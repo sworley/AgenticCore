@@ -12,8 +12,8 @@ purpose: Consolidated gate between task execution and HIL approval
 
 **Trigger:** Before presenting any commit or push to the HIL for approval.
 
-**Agent:** baseline-steward (`.01`)
-**Defined by:** ADR-0019 D-7
+**Agent:** `.01` Lead-Engineer (`baseline-steward` persona in the framework repo)
+**Defined by:** ADR-0050 D6 (supersedes ADR-0019 reviewer-gate and sign-off rules)
 
 ---
 
@@ -31,8 +31,10 @@ redirect.
 ### Step 1 - Summarize the diff
 
 ```sh
-git diff main...HEAD --stat
-git diff main...HEAD
+# Use the repository integration branch: dev for this framework (ADR-0026),
+# or the adopter's integration branch.
+git diff dev...HEAD --stat
+git diff dev...HEAD
 ```
 
 Capture: which files changed, line counts, nature of changes (new file, edit, delete).

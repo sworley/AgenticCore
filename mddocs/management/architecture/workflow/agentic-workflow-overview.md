@@ -32,7 +32,7 @@ flowchart TD
     Bench -->|"branch_ready via relay"| L01
     L01 -->|"surface for review"| HIL
     HIL -->|"LGTM"| L01
-    L01 -->|"merge · push (HIL approved)"| Main[main]
+    L01 -->|"integrate via HIL-owned PR; push if remote configured"| Int[integration branch: dev (framework) / main (adopter)]
     L01 -->|"refresh worktrees when directed"| L00
 ```
 
@@ -52,7 +52,9 @@ flowchart TD
 
 The HIL is the owner and final authority. Gates that require HIL approval:
 
-- every merge to `main` (and integration/release actions per ADR-0026);
+- every merge to the integration/release branch through the HIL-owned PR flow
+  (`dev` is the framework integration branch; `main` receives curated releases per
+  ADR-0026);
 - every push when a remote is configured;
 - every worktree teardown;
 - every external-facing action (publish, deploy);

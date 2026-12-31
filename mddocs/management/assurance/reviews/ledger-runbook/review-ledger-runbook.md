@@ -6,7 +6,7 @@ primary: true
 assurance_category: review-governance
 category: Assurance
 governance_context:
-  - ADR-0019-D7
+  - ADR-0050-D6
 domain: Management
 purpose: Implement the sign-off package assembly procedure before HIL approval
 ---
@@ -15,7 +15,7 @@ purpose: Implement the sign-off package assembly procedure before HIL approval
 
 **Task:** TC-026  
 **Server path:** `mcp/review-ledger/server.py`  
-**ADR ref:** ADR-0019 (security-reviewer audit contract, D-1 through D-3)
+**ADR ref:** ADR-0050 D6 (reviewer gates/ledger and sign-off rules; supersedes ADR-0019 D-1 through D-7)
 
 ---
 
@@ -24,7 +24,7 @@ purpose: Implement the sign-off package assembly procedure before HIL approval
 `review-ledger` is a file-backed YAML ledger MCP server providing structured
 finding management for security and documentation/code reviews. It implements
 two separate server instances, each bound to a dedicated backing path, enforcing
-access tier separation at the process level (ADR-0019 D-1).
+access tier separation at the process level (ADR-0050 D6, carried from ADR-0019).
 
 ---
 
@@ -106,23 +106,25 @@ are relative to the repository root:
 | `request_finding_update` | Propose a status change (writes pending record only) |
 | `get_audit_report` | Aggregate report: severity/status counts, trend, velocity |
 
-### hil-assistant only
+### .00 Lead-Engineer (`hil-assistant` persona) only
 
 | Tool | Purpose |
 |---|---|
 | `approve_finding_update` | Apply a pending status change to a finding |
 
-`approve_finding_update` must be wired **only** into the hil-assistant MCP
-configuration. This implements ADR-0019 D-3: the request/approve split ensures
-no agent can unilaterally close or mitigate a finding. The HIL controls all
-finding status changes.
+`approve_finding_update` is wired **only** into the `hil-assistant` persona agent via the
+OpenCode adapter (the `.00` Lead-Engineer persona overlay; ADR-0050). This request/approve
+split ensures no agent can unilaterally close or mitigate a finding: the HIL controls all
+finding status changes. Codex custom agents cannot override per-agent tool restrictions
+in TOML, so Codex must use server-side controls or a restricted session for equivalent
+HIL-only enforcement (ADR-0053).
 
 **Never** wire `approve_finding_update` into security-reviewer, docs-reviewer,
-code-reviewer, lead-engineer, or attendant configs.
+code-reviewer, other lead-engineer contexts, or the retired `attendant` alias.
 
 ---
 
-## Concurrent Write Safety (ADR-0019 D-2)
+## Concurrent Write Safety (ADR-0050 D6, carried from ADR-0019 D-2)
 
 All writes use `fcntl` advisory file locking:
 

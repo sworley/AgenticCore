@@ -23,7 +23,7 @@ related:
 
 Single-command adopter onboarding - wraps README [Quick Start
 (Adopter)](../../../README.md#quick-start-adopter) steps 3-7 (create target, run
-`export-framework.sh`, validate, generate AI toolchain settings). Steps 2 (clone) and 8
+`export-framework.sh`, validate, generate runtime adapter settings). Steps 2 (clone) and 8
 (open an agentic session) remain manual.
 
 Key behaviors:

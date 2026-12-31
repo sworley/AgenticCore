@@ -79,14 +79,17 @@ flowchart TD
     D --> E[branch_ready - relayed to .01]
     E --> F[HIL review]
     F -->|LGTM| G[accepted]
-    G --> H[.01 reconciles/merges to main]
+    G --> H[.01 reconciles/integrates into the repository integration branch]
     H --> I[decommission workbench with HIL auth]
     I --> J[branch remains durable]
 ```
 
-- HIL gates: merge to `main`, push when a remote exists, worktree teardown,
-  external-facing actions, and `.00` modification.
-- Local Git is initialized at adoption; remote is optional and HIL-decided.
+- HIL gates: merge to the integration/release branch through the HIL-owned PR flow,
+  push when a remote exists, worktree teardown, external-facing actions, and `.00`
+  modification.
+- Local Git is initialized at adoption; remote is optional and HIL-decided. In this
+  framework `dev` is the integration branch and `main` is the curated release baseline
+  (ADR-0026); adopter projects use their chosen integration branch.
 - `.01` updates worktrees needing the latest commit (including `.00`) when
   directed, preserving untracked customer repos and overlays.
 

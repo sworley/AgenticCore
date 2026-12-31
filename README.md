@@ -60,7 +60,7 @@ of the framework to *run* the export from, so obtain it first (below).
 | `mdbook` | Build documentation | 0.5.x |
 | `direnv` | Credential injection via `.envrc` | 2.x |
 | `pass` | Secrets store (GPG-backed) | 1.7+ |
-| OpenCode or compatible runtime | AI coding agent runtime | latest |
+| OpenCode or Codex (or compatible runtime) | AI coding agent runtime adapter | latest |
 
 > **Toolchain helper:** validate (or install) the docs/dev toolchain - `mdbook`,
 > `mdbook-mermaid`, `typos-cli`, `gh`, `jq` - with
@@ -105,7 +105,7 @@ See `CHANGELOG.md` for the current baseline version.
 ### 3-7. Onboard with one command (recommended)
 
 Still in your working directory, `adopt.sh` wraps steps 3-7 (create target, run
-export, validate, generate AI toolchain settings) into a single call:
+export, validate, generate runtime adapter settings) into a single call:
 
 ```sh
 bash ./AgenticCore/mddocs/scripts/setup/adopt.sh --target ./my-project --slug MYPROJECT
@@ -171,8 +171,10 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > `--tool opencode` generates local opencode config + a `start-opencode.sh`;
 > `--tool codex` writes a `.codex/` reference + a `start-codex.sh`. Each start
 > script `cd`s into the project root so opencode/codex uses the local config
-> (your global config still applies). See
-> [Tooling Contract](mddocs/management/tooling/tooling-contract.md).
+> (your global config still applies). Regardless of the selected tool (including
+> `--tool none`), the adopter root `AGENT.md` and Codex-loaded `AGENTS.md` are both
+> always shipped and kept synchronized; switching runtimes does not require
+> re-adoption. See [Tooling Contract](mddocs/management/tooling/tooling-contract.md).
 
 > **Scripted / non-interactive use:** pass `-y` / `--yes` to skip the confirmation
 > prompt. Use this in CI pipelines or wrapper scripts where the path is already
@@ -212,7 +214,7 @@ mkdir -p ./my-project
 
 > **Why `.01`?** The `.01` suffix marks this as your lead-engineer management plane -
 > the long-living workspace that owns your task queue and provisions other benches.
-> Your agent runtime (OpenCode/AI toolchain) recognizes the `.01` namespace and operates
+> Your agent runtime (OpenCode/Codex adapter) recognizes the `.01` namespace and operates
 > as `lead-engineer` within it (`.00` = HIL, `.02`+ = workers). Tooling such as
 > `git-sync.sh` also derives your project/group name by stripping this suffix. See the
 > [Bench Model](mddocs/management/architecture/bench/bench-model.md) for the full namespace hierarchy.
@@ -264,7 +266,8 @@ bash mddocs/scripts/setup/tool-adapter.sh --tool opencode
 ### 8. Open an agentic session
 
 ```sh
-opencode   # or: opencode
+./start-opencode.sh   # OpenCode
+./start-codex.sh      # Codex (if configured)
 ```
 
 Say: **"Lead-engineer, session open"** - as an adopter you operate as
@@ -307,7 +310,8 @@ mddocs/           mdBook source - all documentation lives here
   scripts/        Operational scripts
 tasks.yaml        Task queue - .01 is sole writer
 PROCESS.md        Governance, roles, lifecycle, and hard rules
-AGENT.md          Baseline-steward persona and session procedures
+AGENT.md          Root operational instructions (baseline-steward persona in framework repo)
+AGENTS.md         Codex-loaded synchronized copy of AGENT.md
 bench-registry.yaml  Registered worktree benches
 ```
 
@@ -319,7 +323,7 @@ bench-registry.yaml  Registered worktree benches
 4. Work on the bench; commit artifacts to the feature branch
 5. Set status to `branch_ready`; request HIL review
 6. HIL LGTM → merge to `dev` (no-ff); task moves to `merged`
-7. Tear down bench (requires HIL authorization)
+7. Tear down bench (requires HIL authorization; branch remains durable per ADR-0051)
 
 Releases are curated separately from `dev` onto `main` - see
 `mddocs/management/delivery/release-process.md`.
@@ -350,7 +354,7 @@ in place: a new superseding ADR carries the decision forward and is recorded in
 
 Any change to agent definitions, hooks, plugins, CI pipeline, or credential plumbing
 requires a two-pass review (implementing agent self-review + adversarial security-reviewer pass)
-before HIL acceptance. See `PROCESS.md §6`.
+before HIL acceptance. See `PROCESS.md §8`.
 
 ---
 

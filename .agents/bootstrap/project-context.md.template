@@ -9,7 +9,7 @@
 **Read this file at the start of every session before taking any action.**
 
 This is a vendor-neutral shared context file. It is read by all agents from all tools
-(AI toolchain, opencode, and any future toolchain). It contains no tool-specific syntax.
+(OpenCode, Codex, and any future adapter). It contains no tool-specific syntax.
 
 ---
 
@@ -17,7 +17,7 @@ This is a vendor-neutral shared context file. It is read by all agents from all 
 
 Every agent must complete these steps before starting any task:
 
-1. Read this file (`agents/{{PROJECT_NAME}}/_context.md`) - ✓ you are here
+1. Read this file (`.core/agents/_context.md`) - ✓ you are here
 2. Run `git status` - confirm the worktree is on the correct branch and clean
 3. Check `tasks.yaml` - identify any `in_progress` tasks that belong to you
 4. If picking up an interrupted task, read the task's `steps` field for where it left off
@@ -32,7 +32,7 @@ Every agent must complete these steps before starting any task:
 |-------|-------|
 | **Collection name** | `{{PROJECT_NAME}}` |
 | **Purpose** | {{PROJECT_PURPOSE}} |
-| **Git remote** | `{{GIT_REMOTE}}` |
+| **Git remote** | `{{GIT_REMOTE}}` (optional; local Git is the baseline, HIL-decided remote) |
 
 <!-- Example:
 | **Collection name** | `my-project.01` |
@@ -49,7 +49,7 @@ The project uses a numbered worktree convention. All benches are git worktrees o
 | Bench | Path | Role | Notes |
 |-------|------|------|-------|
 | `.00` | `{{PROJECT_NAME}}.00` | Long-lived HIL workbench | Lead-engineer with `hil-assistant` persona; direct HIL workbench; AgenticTeam |
-| `.01` | `{{PROJECT_NAME}}.01` | Top agent / management repo | Lead-engineer under HIL; owns `main`, task queue, bench lifecycle, Git/worktrees, `.00`/`.02+` coordination |
+| `.01` | `{{PROJECT_NAME}}.01` | Top agent / management repo | `lead-engineer` under HIL (`baseline-steward` persona in framework repo); owns task queue, bench lifecycle, Git/worktrees, `.00`/`.02+` coordination |
 | `.02`+ | `{{PROJECT_NAME}}.02`, `.03`, etc. | Worker workbenches | Complete AgenticTeam around one task/branch; do not scale out or manage Git |
 
 **Rule:** only `.01` provisions/scales benches and owns Git/worktree administration.
@@ -69,10 +69,10 @@ Bench registry: `bench-registry.yaml`
 ### Task Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_review → accepted → merged
+backlog -> ready -> claimed -> in_progress -> branch_ready -> awaiting_user_review -> accepted -> merged -> released
 ```
 
-Only `lead-engineer` writes to `tasks.yaml`, except the `backlog → ready` transition (user only).
+Only `.01` `lead-engineer` writes to `tasks.yaml` (including setting `ready`); bench leads relay status through `relay-pending.md`. `cancelled` is available at any stage; `released` is the framework terminal state (ADR-0026).
 
 ### Current Task State
 
@@ -91,7 +91,7 @@ no bench is doing duplicate work.
 | **Hardware** | {{HARDWARE}} |
 | **OS** | {{OS}} |
 | **Shell** | {{SHELL}} |
-| **Primary AI tools** | AI toolchain, opencode |
+| **Primary runtimes** | OpenCode, Codex (or another supported adapter) |
 | **Credential store** | {{CREDENTIAL_STORE}} |
 
 <!-- Example:
@@ -109,19 +109,21 @@ no bench is doing duplicate work.
 
 ## Agent Tool Directories
 
-This project is used by **both AI toolchain and opencode**. Both toolchains are first-class
-citizens. Each has its own agent directory with tool-specific frontmatter. They must stay
-in sync via the `.agents/` canonical source layer.
+This project is used by **OpenCode and Codex** (and any future runtime adapter). Each has
+its own generated agent directory with tool-specific frontmatter. They stay in sync via
+the `.agents/` canonical source layer.
 
-| Directory | Tool | Format | Notes |
-|-----------|------|--------|-------|
+| Path | Tool | Format | Notes |
+|------|------|--------|-------|
 | `.agents/` | (canonical source) | Body only - no frontmatter | **Edit here first** - single source of truth |
-| `.agents/_meta.yaml` | (canonical source) | YAML - per-agent frontmatter config | Drives sync script |
-| `.agents/sync-agents.sh` | (sync script) | zsh | Run after any agent body or meta change |
-| `.opencode/agents/` | opencode | `description:` + `mode:` frontmatter | AUTO-GENERATED - do not hand-edit |
+| `.agents/_meta.yaml` | (canonical source) | YAML - per-agent metadata/config | Drives sync script |
+| `.agents/sync-agents.sh` | (sync script) | POSIX sh | Run after any agent body or meta change |
+| `.opencode/agents/` | OpenCode | `description:` + `mode:` frontmatter | AUTO-GENERATED - do not hand-edit |
+| `.codex/agents/` | Codex | TOML (`developer_instructions`) | AUTO-GENERATED - do not hand-edit |
+| `AGENTS.md` | Codex | Full copy of `AGENT.md` | AUTO-GENERATED - do not hand-edit |
 
 **Rule:** Never hand-edit `.opencode/agents/`, `.codex/agents/`, or `AGENTS.md` directly. All agent
-changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `sync-agents.sh`.
+changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `.agents/sync-agents.sh`.
 
 ---
 
@@ -131,9 +133,10 @@ changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `sync
 
 | Agent | Role | Mode | Invoked By |
 |-------|------|------|-----------|
-| `lead-engineer` | Canonical lead agent across benches; task queue, bench lifecycle, coordination, Git/worktree authority | primary | User / `.01` |
+| `lead-engineer` | Canonical lead agent across benches; `.01` task queue/bench lifecycle/coordination/Git authority; bench leads orchestrate local AgenticTeams | primary | User / `.01` |
 | `baseline-steward` | Framework `.01` persona overlay on lead-engineer (not separate authority) | persona | User (framework `.01` only) |
 | `hil-assistant` | `.00` HIL workbench persona overlay on lead-engineer | persona | User (`.00`) |
+| `attendant` | Retired legacy Pattern W alias; use `.00` Lead-Engineer / `hil-assistant` | retired alias | none (compatibility only) |
 | `orchestrator` | Routing planning agent - produces ROUTING_PLAN blocks, applies invariants, signals fallback | subagent | lead-engineer |
 | `docs-engineer` | Documentation - mddocs, ADRs, runbooks, mdbook site | subagent | lead-engineer |
 | `docs-reviewer` | Documentation quality gate - typos check, link check, style review; evaluative only | subagent | lead-engineer |
@@ -172,20 +175,22 @@ changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `sync
 | Path | Purpose |
 |------|---------|
 | `.agents/` | Canonical agent definitions (single source of truth) |
-| `.agents/_meta.yaml` | Per-agent frontmatter config for AI toolchain and opencode |
+| `.agents/_meta.yaml` | Per-agent metadata/config for OpenCode and Codex |
 | `.agents/sync-agents.sh` | Generates `.opencode/agents/`, `.codex/agents/`, and root `AGENTS.md` |
 | `.agents/bootstrap/` | Provision templates (bench assignment, AGENT.md patterns, context template) |
+| `.agents/skills/` | Shared canonical skills (`SKILL.md` per skill) |
 | `.opencode/agents/` | OpenCode agent definitions (AUTO-GENERATED - do not hand-edit) |
 | `.codex/agents/` | Codex custom agent definitions (AUTO-GENERATED - do not hand-edit) |
 | `AGENTS.md` | Codex-loaded synchronized copy of `AGENT.md` (AUTO-GENERATED) |
 | `tasks.yaml` | Agent-facing task queue |
 | `bench-registry.yaml` | Bench state registry |
-| `.core/hooks/` | AI toolchain hooks (Stop, PreToolUse, PostToolUse) |
+| `.core/hooks/` | Runtime hook scripts (Stop, PreToolUse, PostToolUse) |
 | `.opencode/plugins/` | opencode plugins (TypeScript) |
-| `agents/{{PROJECT_NAME}}/` | Shared agent context (this directory) |
+| `.core/agents/_context.md` | Shared agent context (this file) |
 | `mddocs/` | Documentation hub (mdbook site) |
-| `mddocs/adr/` | Architecture Decision Records |
-| `mddocs/operations/runbooks/` | Operational runbooks |
+| `mddocs/management/governance/decisions/` | Active ADRs (ADR-0029 onward) + index + ledger |
+| `mddocs/adr/` | Historical ADRs (ADR-0000 through ADR-0028) |
+| `mddocs/management/agentic/procedures/` | Operational procedures (runbooks) |
 | `mddocs/scripts/` | Automation scripts |
 | `mddocs/SUMMARY.md` | mdbook table of contents |
 
@@ -193,19 +198,25 @@ changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `sync
 
 ## Multi-Tool Note
 
-This project is **shared between AI toolchain and opencode**. Both are first-class
-development tools used in active sessions:
+This project supports **OpenCode and Codex** as first-class runtime adapters (and any
+future adapter generated from `.agents/`):
 
-- **OpenCode/Codex** - read generated adapters, `AGENT.md`/`AGENTS.md`, hooks
-- **opencode** - reads `.opencode/agents/`, `opencode.json`, plugins
+- **OpenCode** reads `.opencode/agents/`, `opencode.json`, and the instructions chain.
+- **Codex** reads `.codex/agents/`, generated `.codex/config.toml`, and root `AGENTS.md`
+  (a synchronized full copy of `AGENT.md`, not a bare pointer).
 
-Both toolchains read `AGENT.md`, `PROCESS.md`, and this context file. Both must be kept
-in sync when agent definitions change. The `.agents/` canonical source layer and
-`sync-agents.sh` are the mechanism for keeping them in sync.
+Both runtimes read `AGENT.md`/`AGENTS.md`, `PROCESS.md`, and this context file. Agent
+definitions are regenerated from the canonical `.agents/` source by `sync-agents.sh`.
+Codex custom agents inherit parent permissions; evaluator/orchestrator restrictions are
+instruction-only unless run in a separate read-only session/wrapper (ADR-0053).
+
+**Documentation authority:** ADRs collectively are the decision authority;
+`mddocs/AGENTICCORE_SPEC.md` is the synchronized normative reference; all other `.md`
+docs (including this file) derive from the spec (ADR-0052).
 
 **Branch naming:** `<type>/<ticket-id>-<short-slug>`
 Prefixes: `feat/`, `fix/`, `docs/`, `chore/`, `security/`
 
 **Commit discipline:** Commit after each discrete unit of work. Do not accumulate changes
 across multiple subtasks before committing. See the session-continuity runbook:
-`mddocs/operations/runbooks/session-continuity.md`
+`mddocs/management/agentic/procedures/session-continuity.md`

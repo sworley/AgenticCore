@@ -22,22 +22,31 @@ purpose: Bench registry - registered worktree benches
 benches:
   - id: ".00"
     pattern: H
+    role: owner           # optional provenance fields; live entries may use role/agent/task
+    agent: hil-assistant
     branch: workspace/owner
     ticket: ""
-    status: active        # active | idle | torn_down | locked
-    locked: false         # if true, worktree remove requires explicit HIL justification
+    status: active        # active | idle | torn_down
+    locked: true          # if true, worktree remove requires explicit HIL justification
     created: YYYY-MM-DD
-    notes: "HIL workspace - never tear down"
+    notes: "HIL workspace (hil-assistant persona) - never tear down"
 
   - id: ".01"
     pattern: A
-    branch: main
+    flavor: project
+    role: lead-engineer
+    agent: lead-engineer
+    branch: main          # adopter default; framework integration branch is dev
     ticket: ""
     status: active
     locked: true
     created: YYYY-MM-DD
-    notes: "Lead-engineer - never tear down"
+    notes: "Lead-engineer - management plane; never tear down"
 ```
+
+Required fields: `id`, `status`; `locked` is a boolean guard (never a status value).
+Keep optional provenance fields (`pattern`, `flavor`, `branch`, `ticket`, `role`,
+`agent`, `task`, `created`, `notes`) consistent with the bench record.
 
 ## Status Values
 
@@ -45,12 +54,12 @@ benches:
 |---|---|
 | `active` | Bench is in use |
 | `idle` | Bench exists but no active work |
-| `torn_down` | Worktree removed; branch may still exist |
-| `locked` | Cannot be torn down without explicit HIL justification |
+| `torn_down` | Worktree removed; branch remains durable (ADR-0051) |
+| (`locked: true`) | Boolean guard - cannot be torn down without explicit HIL justification; not a status value |
 
 ## Rules
 
-- `.00` and `.01` are always `locked: true`
+- `.00` and `.01` are always `locked: true` (`.00` uses the `hil-assistant` persona on `lead-engineer`; ADR-0050)
 - `.00` is provisioned by fresh adoption (`adopt.sh`) or explicit HIL direction; agents never auto-provision or modify `.00` (Invariant 7)
 - Only `.01` Lead-Engineer creates/scales benches and owns Git/worktree administration; `.00` lead requests additional HIL-assisted workbenches through `.01` (ADR-0051)
 - Never run `git worktree remove` on a bench with `locked: true` without written HIL instruction in the current conversation

@@ -1741,7 +1741,7 @@ do_flow_rehome() {
   # TC-051 - extend the manifest with the generated files this script
   # writes directly into $target. framework-version.txt is genuinely new
   # (never part of $FRAMEWORK_ROOT, so write_framework_manifest above could
-  # not have seen it). AGENT.md / PROCESS.md are DIFFERENT - RF-010: they
+  # not have seen it). AGENT.md / AGENTS.md / PROCESS.md are DIFFERENT - RF-010: they
   # already exist in $FRAMEWORK_ROOT and are not in
   # FRAMEWORK_EXCLUDE_PATTERNS, so write_framework_manifest's `find` walk
   # already picked them up; write_slug_files only edits their CONTENT
@@ -1764,7 +1764,7 @@ do_flow_rehome() {
   # from the re-home commit despite having just written them to disk.
   printf 'framework-version.txt\0' >> "$manifest_file"
   local _slugfile
-  for _slugfile in AGENT.md PROCESS.md; do
+  for _slugfile in AGENT.md AGENTS.md PROCESS.md; do
     if [ -f "$target/$_slugfile" ]; then
       printf '%s\0' "$_slugfile" >> "$manifest_file"
     fi

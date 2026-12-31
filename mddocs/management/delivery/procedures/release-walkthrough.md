@@ -20,8 +20,8 @@ through release branch and README update, with all HIL gates.
 
 The HIL signals readiness: *"dev looks good, let's do v0.6.0."*
 
-**baseline-steward** - the framework release owner/gate - creates the release ticket in
-`tasks.yaml` and owns the release end-to-end:
+**`.01` Lead-Engineer (`baseline-steward` persona)** - the framework release owner/gate -
+creates the release ticket in `tasks.yaml` and owns the release end-to-end:
 
 ```yaml
 - id: TC-010
@@ -39,8 +39,9 @@ The HIL signals readiness: *"dev looks good, let's do v0.6.0."*
   status: ready
 ```
 
-baseline-steward provisions bench `.02` on branch `release/TC-010-v0.6.0-prep` and
-tasks **release-engineer** to execute the tactical mechanics.
+`.01` Lead-Engineer provisions bench `.02` on branch `release/TC-010-v0.6.0-prep` and
+tasks **release-engineer** to execute the tactical mechanics. `dev` and `main` are
+PR-only (ADR-0036); release integration goes through HIL-owned PRs.
 
 ---
 
@@ -79,7 +80,8 @@ git checkout -b release/v0.6.0-prep
 Release-engineer creates `mddocs/management/delivery/releases/v0.6.0.md` from the template,
 consolidating:
 - All tickets in `tasks.yaml` at `status: merged`
-- ADR-0001 through ADR- (all accepted in this cycle)
+- Active ADRs accepted in this cycle (`mddocs/management/governance/decisions/`, plus
+  historical records as needed)
 - Commit history
 
 Requests security-reviewer pass:
@@ -125,10 +127,11 @@ Release-engineer executes. baseline-steward confirms with HIL:
 HIL: *"Go ahead."*
 
 ```sh
+git push origin release/v0.6.0-prep
+# HIL opens and merges the PR release/v0.6.0-prep -> main (main is PR-only; never
+# push directly to main). If merged locally, use --no-ff under HIL direction.
 git checkout main
-git merge --no-ff release/v0.6.0-prep \
-  -m "release: merge v0.6.0 release notes to main [TC-010]"
-git push origin main
+git pull --ff-only origin main    # if a remote is configured
 ```
 
 ---
@@ -174,30 +177,25 @@ Release-engineer updates `README.md`:
 | v0.6.0 | 2026-06-22 | [Release Notes](../releases/v0.6.0.md) | current |
 ```
 
-Commits, baseline-steward confirms with HIL, pushes.
+Commits on a branch and lands through the HIL-owned PR flow (never push directly to
+`main`); `.01` confirms with the HIL and prepares the PR for the HIL to create/merge.
 
 ---
 
-## 10. Relay Completion
+## 10. Completion Recording
 
-```markdown
-## Relay pending - 2026-06-22
-
-**Destination:** .01 / baseline-steward
-**Request:** Mark TC-010 as released
-**Detail:** v0.6.0 released. All gates passed. Tag pushed. Branch cut. README updated.
-```
-
-baseline-steward marks TC-010 `released`, tears down bench `.02` with HIL authorization.
+As `.01` Lead-Engineer (`baseline-steward` persona), update `tasks.yaml` in the final PR:
+mark the release ticket and scoped tickets `released` with `released_in: v0.6.0`
+(ADR-0026/ADR-0046). Tear down bench `.02` with HIL authorization; the bench branch
+remains durable unless the HIL explicitly retires it (ADR-0051).
 
 ---
 
 ## Key Points
 
 - Eight explicit HIL gates - no gate covers any subsequent gate
-- Ownership split: **baseline-steward** owns/gates the framework release; **release-engineer**
-  executes the tactical mechanics under its tasking (`HIL → baseline-steward → release-engineer`)
+- Ownership split: **`.01` Lead-Engineer (`baseline-steward` persona)** owns/gates the framework release; **release-engineer** executes the tactical mechanics under its tasking (`HIL -> .01 Lead-Engineer (baseline-steward persona) -> release-engineer`)
 - Security-reviewer pass is mandatory before HIL sees the release artifacts
 - One correction requested by HIL during notes review - incorporated before LGTM
 - Release-engineer never pushes autonomously - every push is confirmed
-- Relay note is the hand-off signal - baseline-steward closes the ticket, not the agent
+- Completion is recorded in `tasks.yaml` in the final PR - `.01` Lead-Engineer owns the bookkeeping; no self-relay through `relay-pending.md`

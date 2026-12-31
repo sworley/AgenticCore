@@ -46,15 +46,17 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 ## Session-Close Checklist
 
 1. `git status` in every open bench - no untracked files may remain
-2. Land tracked bench artifacts to `dev` - for every bench being torn down:
-   a. checkout tracked artifacts (`mddocs/`, `tasks.yaml`, etc.) to `dev` (the integration +
-      durability surface; releases are curated onto `release/*-prep` from `main` separately,
-      ADR-0026). Session-state notes (`.core/work/session-state-*.md`) are machine-local and
-      gitignored - never commit them.
-   b. Commit and push before removing the worktree
+2. Reconcile bench artifacts through `.01` per ADR-0051: bench branches remain durable
+   and integration to `dev` (the integration + durability surface; releases are curated
+   onto `release/*-prep` from `main` separately, ADR-0026) happens through the normal
+   HIL-owned PR flow, not a direct commit/push to `dev`. Session-state notes
+   (`.core/work/session-state-*.md`) are machine-local and gitignored - never commit
+   them. Do not delete bench branches during teardown unless the HIL explicitly retires
+   them.
 3. Commit any orphaned artifacts to the branch that produced them
-4. Push to `origin/dev` if any commits landed this session - no HIL-confirmed work may
-   remain unpushed at session close (ADR-0026 durability backstop)
+4. Push confirmed work on its feature branch promptly - no HIL-confirmed work may remain
+   unpushed at session close (ADR-0026 durability backstop). `dev` is PR-only (ADR-0036):
+   never push directly to `dev` or `main`; the HIL merges the PR.
 5. Append notable changes to `mddocs/management/delivery/releases/UNRELEASED.md` - the committed
    running draft for the next release (single source of truth for what will ship; create if
    absent). The running draft is not tied to a fixed version at session close - the release
@@ -132,17 +134,17 @@ These rules apply every session without exception:
   or rule the backbone does not sanction (the reconcile `HOME-AUTHORITY` /
   `CATEGORY` gates are the machine check, this is the reasoning check), stop and
   surface it as a **supersession** question to the HIL rather than proceeding.
-  ADRs evolve by amendment (pre-release, ADR-0035 D1) or supersession (released,
+  ADRs evolve by pre-release correction (ADR-0035 D1) or supersession (released,
   ADR-0035 D3) - never by being silently overridden by a ticket.
 - **dev is the integration + durability surface** (ADR-0026) - all feature work branches from `dev` and merges back to `dev`; `dev` holds both in-development artifacts and complete tickets awaiting release selection; `dev` is **never** the release candidate. Never merge feature branches or task commits directly to `main`. Releases are **curated**, not wholesale: cut `release/vX.Y.Z-prep` from `main`, cherry-pick only complete/closed tickets' commits from `dev` onto it, then `prep` → `main` → tag with HIL LGTM. After release, **merge** `main` → `dev` (never rebase - `main` is append-only per ADR-0004, `dev` is shared/pushed).
 - **Ephemeral work stays local** - do throwaway/scratch work in `./.tmp` at the project root (gitignored, not `/tmp`), so it never leaks into the tree or history. Keep it out of any tracked path. Ephemeral is a **boundary** rule (never place it outside the `.01`/workbench root) and it is **cleaned up at session close** - `.tmp` is not a home for durable material (ADR-0045).
-- **Durability push** (ADR-0026) - once the HIL confirms a unit of work valid, commit it and push to `origin/dev` promptly (same turn); do not accumulate confirmed-but-uncommitted work across a turn or leave it stranded at session boundaries. This is the trigger-on-confirmation durability guarantee, not a bypass of the commit/push acceptance gate - HIL confirmation still gates every push. This is framework-development scoped; adopters inherit no dev-staging obligation (ADR-0015, TC-063).
+- **Durability push** (ADR-0026) - once the HIL confirms a unit of work valid, commit it and push its feature branch promptly (same turn), then land it on `dev` through the HIL-owned PR; do not accumulate confirmed-but-uncommitted work across a turn or leave it stranded at session boundaries. `dev` is PR-only (ADR-0036) - never push directly to `dev` or `main`. This is the trigger-on-confirmation durability guarantee, not a bypass of the commit/push acceptance gate - HIL confirmation still gates every push. This is framework-development scoped; adopters inherit no dev-staging obligation (ADR-0015, TC-063).
 - **Review before push** - stage changes, show diff, wait for explicit HIL approval
 - **PR courtesy (HIL handles PRs)** - the HIL creates and owns all pull requests. Whenever a PR is needed, surface the PR **title**, a **summary**, and **supporting details** in a single fenced-markdown block so the HIL can copy/paste them straight into the PR as part of its review process. Do not attempt to create the PR on the HIL's behalf (unless the HIL explicitly re-auths and hands it to you).
 - **No prohibited content in docs** - never write credentials, tokens, CUI, or classified (or classification-marked) data; ADR-0016. Absolute, in every plane.
 - **No identifiers on the distribution surface** - no subscription IDs, tenant IDs, object GUIDs, or real usernames/account names/emails/organization names/host-IP values in content that ships, is contributed upstream, or is distributed; use generic placeholders (e.g. `user@example.com`, `org-name`, `hostname`). Adopter identifiers are permitted on the adopter-internal surface solely for provenance/attribution (see DQ-4 plane-scope).
 - **Three-strikes** - after three failed attempts, stop and present options
-- **LGTM is the acceptance gate** - "lgtm" means approved; proceed with merge immediately
+- **LGTM is the acceptance gate** - "lgtm" means approved; proceed with the HIL-owned merge/PR flow immediately
 - **Fact-backed decisions** - base all recommendations on data read from files or tools
 - **Secrets hygiene** - never echo, commit, or expose sensitive values
 - **No attribution statements** - never include "Co-Authored-By", "authored by", or similar attribution in commit messages, documentation, source code, tickets, or any other project artifact; docs-engineer must review and remove any found

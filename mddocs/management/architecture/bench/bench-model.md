@@ -58,21 +58,29 @@ and [ADR-0051](../../governance/decisions/adr-0051-workbench-provisioning-branch
 
 ## Bench Files - Disk-Local vs. Generated vs. Registry
 
-Each bench has a disk-local convenience file and a tool-specific generated file. Durable
-bench provenance lives in `bench-registry.yaml`, not in either of these:
+Each bench has a disk-local convenience file and generated instruction surfaces.
+Durable bench provenance lives in `bench-registry.yaml`, not in these files:
 
 | File | Type | Committed | Purpose |
 |---|---|---|---|
 | `.bench/assignment.md` | Disk-local, tool-agnostic | No - gitignored, regenerable | TICKET, BRANCH, PATTERN, TASK. A convenience file read by bench tools inside this live worktree. Not the durable record - see `bench-registry.yaml`. |
-| `AGENT.md` | Tool-specific, generated | Pattern-dependent (see below) | AI toolchain instructions generated at provision time from the pattern template. Pattern A and Pattern H: not committed (skip-worktree applied). Pattern W: committed to bench branch. |
+| `AGENT.md` | Generated instruction surface | Pattern-dependent (see below) | Bench instruction overlay generated at provision time from the pattern template; read by OpenCode. Pattern A and Pattern H: not committed (skip-worktree applied). Pattern W (retired legacy): committed to bench branch. |
+| `AGENTS.md` | Generated instruction surface | Pattern-dependent (see below) | Generated mirror of the bench `AGENT.md`; read by Codex (ADR-0053). Always provisioned alongside `AGENT.md` regardless of the selected runtime. Pattern A and Pattern H: not committed (skip-worktree applied). Pattern W (retired legacy): committed to bench branch. |
 
-`provision-bench.sh` creates both files automatically. `.bench/assignment.md` is written
-to disk only - it is gitignored, so it is never staged or committed by any pattern. For
-Pattern A and Pattern H benches, AGENT.md is also written to disk only - skip-worktree
-is applied at provision time so it cannot be accidentally staged or committed. For
-Pattern W benches, AGENT.md is committed to the bench branch immediately after
-generation. If the bench worktree is rebuilt, regenerate AGENT.md from
-`.bench/assignment.md` and the appropriate pattern template.
+`provision-bench.sh` creates `.bench/assignment.md` and **both** instruction surfaces
+automatically, with `AGENTS.md` byte-identical to `AGENT.md`. `.bench/assignment.md` is
+written to disk only - it is gitignored, so it is never staged or committed by any
+pattern. For Pattern A and Pattern H benches, `AGENT.md` and `AGENTS.md` are also
+written to disk only - skip-worktree is applied at provision time so they cannot be
+accidentally staged or committed. For Pattern W benches, both are committed to the
+bench branch immediately after generation. If the bench worktree is rebuilt, regenerate
+both from `.bench/assignment.md` and the appropriate pattern template.
+
+Both files travel together so an operator can switch between OpenCode and Codex without
+reprovisioning the bench: OpenCode reads the bench `AGENT.md` through its instructions
+chain, and Codex reads the bench `AGENTS.md` as project instructions. The same rule
+applies at adoption/export time: the repository always ships both root `AGENT.md` and
+`AGENTS.md`, synchronized from the adopter root template regardless of `--tool`.
 
 Pattern H additionally overlays `opencode.json` in the `.00` worktree - the canonical file piped
 through `jq '.default_agent = "hil-assistant"'`, written to disk with skip-worktree applied, never
@@ -88,7 +96,7 @@ for the in-place refresh and adopter-repair procedures.
 - Only `.01` Lead-Engineer provisions/scales benches and owns Git/worktree/branch/merge/remote/push operations
 - `.00` Lead-Engineer requests additional HIL-assisted workbenches through `.01` Lead-Engineer
 - Bench teardown requires **HIL authorization** - check `locked` field before `git worktree remove`; the branch remains durable after worktree removal
-- `AGENT.md` is generated at provision time; Pattern A and Pattern H apply skip-worktree (not committed); retired Pattern W compatibility commits it to the bench branch
+- `AGENT.md` and `AGENTS.md` are generated together at provision time and kept identical; Pattern A and Pattern H apply skip-worktree (not committed); retired Pattern W compatibility commits both to the bench branch
 - Pattern H additionally overlays `opencode.json` with skip-worktree applied (not committed)
 - `.bench/assignment.md` is gitignored and disk-local - never committed to any bench branch; `bench-registry.yaml` is the canonical, durable, queryable per-bench provenance record (ADR-0012 amendment, TC-056)
 - Bench leads may not write to `.01` namespace or `tasks.yaml`
@@ -124,7 +132,7 @@ Quick reference:
 ./mddocs/scripts/provision-bench.sh \
   --bench 02 --ticket AC-NNNN --type feat --slug short-slug \
   --task "Brief description of the task"
-# provision-bench.sh creates .bench/assignment.md (gitignored, disk-local, not committed) and AGENT.md (generated; Pattern A: not committed; Pattern W: committed)
+# provision-bench.sh creates .bench/assignment.md (gitignored, disk-local, not committed) and both AGENT.md + AGENTS.md (generated bench overlays; Pattern A/H: skip-worktree, not committed; Pattern W legacy: committed)
 # Register in bench-registry.yaml
 # Update tasks.yaml with bench assignment
 ```
@@ -138,16 +146,17 @@ Pattern H (`.00`) uses a separate, argument-light invocation - see
 ## Teardown
 
 ```sh
-# 1. Verify all artifacts committed
+# 1. Verify all artifacts committed on the bench branch
 git -C "$BENCH_DIR" status
 
 # 2. Get HIL authorization ("tear down .02")
+#    (never tear down .00 or .01, and never remove a locked worktree)
 
-# 3. Remove worktree
+# 3. Remove the worktree (requires authorization + locked check)
 git worktree remove "$BENCH_DIR"
 
-# 4. Delete branch (after merge)
-git branch -d "$BRANCH"
+# 4. Retain the bench branch (ADR-0051) - do NOT delete it on teardown
+#    Retire a branch only on explicit HIL direction.
 
 # 5. Update bench-registry.yaml status to torn_down
 ```

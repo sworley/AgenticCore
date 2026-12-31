@@ -11,7 +11,7 @@ for this repository. All agents and contributors must follow these rules.
 |---|---|---|---|
 | **HIL** (Human-in-the-Loop) | owner of all benches | Final approval, all pushes, all external-facing actions | Delegate final authority |
 | **lead-engineer** | `.01` (top agent under HIL) | Entire management level and `<project>.01` coordination; coordinates `.00` and `.02+` bench orchestration/management; task queue, bench lifecycle, Git/worktree authority | Execute task work directly in `.01`; edit `.00` without HIL instruction |
-| **lead-engineer personae** | context | `baseline-steward` persona for framework `.01`; `hil-assistant` persona for `.00`; `lead-engineer` for project `.01`/`.02+` | Treated as separate command authorities |
+| **lead-engineer personae** | context | `baseline-steward` persona for framework `.01`; `hil-assistant` persona for `.00`; `lead-engineer` for project `.01`/`.02+` | Be treated as separate command authorities |
 | **bench-lead** | `.00` / `.02`+ | Complete bench team around one task/activity; orchestrates local agents/skills inside that bench | Create/scale benches, manage Git/worktrees, write to `.01`/`tasks.yaml`, approve own work |
 | **docs-engineer** | any | `mddocs/` only | Run bash; modify infrastructure |
 | **ops-engineer** | any | Scripts, automation, runbooks | Approve or merge work |
@@ -83,7 +83,7 @@ See: `ADR-0008`, `.agents/orchestrator.md`, `.agents/lead-engineer.md`
 ## 4. Task Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_review → accepted → merged → released
+backlog → ready → claimed → in_progress → branch_ready → awaiting_user_review → accepted → merged → released
 ```
 
 | Status | Meaning |
@@ -92,8 +92,8 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `ready` | Scheduled, claimable by any bench |
 | `claimed` | Bench assigned, not yet started |
 | `in_progress` | Active work underway |
-| `branch_ready` | Deliverables committed, awaiting HIL review |
-| `awaiting_review` | Explicit HIL review requested |
+| `branch_ready` | Deliverables committed on the bench branch, awaiting HIL review (push only when a remote is configured and HIL approves) |
+| `awaiting_user_review` | Explicit HIL review requested |
 | `accepted` | HIL LGTM received; ready to merge to `dev` |
 | `merged` | Landed on `dev` - integrated and backed up, but **not necessarily** release-selected |
 | `released` | The ticket's commits were cherry-picked into a release prep branch and shipped to `main` under a tag (terminal) |
@@ -216,26 +216,34 @@ See: `ADR-0008`, `.agents/orchestrator.md`
 
 ## 5. Branch and Merge Convention
 
-- Sync `main` before branching: `git pull origin main`
+- Branch from the repository integration branch: `dev` in this framework repository
+  (ADR-0026), or the adopter's chosen integration branch. If a remote is configured,
+  sync that branch first (`git pull --ff-only origin <branch>`); a remote is optional
+  (ADR-0051).
 - Branch naming: `<type>/<ticket-id>-<short-slug>`
-  - Types: `feat`, `fix`, `docs`, `security`, `poc`, `review`, `release`
+  - Types: `feat`, `fix`, `docs`, `chore`, `security`, `review`, `release`
 - Merge strategy: `git merge --no-ff` - preserve branch history
 - Every non-trivial change lives on its own branch
-- Delete branches after merge (remote and local)
+- Every bench branch remains durable when its worktree is decommissioned. Do not delete
+  a branch as part of teardown; retire a branch only on explicit HIL direction (ADR-0051).
+- `.01` Lead-Engineer is the sole Git/worktree/branch/remote authority; bench leads
+  commit on their assigned branch and yield integration to `.01` (ADR-0050/ADR-0051).
 
 **`dev` is the integration + durability surface - releases are curated** (see ADR-0026):
 - Feature/task branches merge to `dev`; `dev` holds both in-development artifacts and
   complete tickets awaiting release selection. `dev` is **never** the release candidate.
-- HIL-confirmed work is pushed to `origin/dev` promptly - `dev` is the backup surface, so
-  confirmed work must not sit unpushed across a turn or session boundary (durability rule).
+- `dev` is PR-only (ADR-0036): HIL-confirmed work is committed and pushed promptly to
+  its feature branch, and lands on `dev` through a HIL-owned pull request. Do not push
+  directly to `dev`; do not leave confirmed work stranded across a session boundary.
 - A release is **curated**, not wholesale:
   1. Cut `release/vX.Y.Z-prep` **from `main`** (starts clean at the last release baseline).
   2. **Cherry-pick** only complete, closed tickets' commits from `dev` onto the prep branch.
   3. Write release notes on the prep branch; run security-reviewer + docs-reviewer.
-  4. On HIL LGTM: merge prep → `main` (`--no-ff`); tag `vX.Y.Z` from `main`; cut
-     `release/vX.Y.Z` from the tag.
-  5. **Merge** `main` → `dev` (`--no-ff`) to catch `dev` up to the release baseline -
-     **never rebase** (`main` is append-only per ADR-0004; `dev` is shared/pushed).
+  4. On HIL LGTM: land prep → `main` through a HIL-owned PR (`--no-ff`); tag `vX.Y.Z`
+     from `main`; cut `release/vX.Y.Z` from the tag.
+  5. **Merge** `main` → `dev` (`--no-ff`) via a HIL-owned PR to catch `dev` up to the
+     release baseline - **never rebase** (`main` is append-only per ADR-0004; `dev` is
+     shared/pushed).
 - This is **framework-development scoped**. Adopters inherit no `dev`-staging or
   release-curation obligation (ADR-0015, ADR-0025, TC-063).
 
@@ -278,10 +286,13 @@ See `ADR-0051` and `mddocs/AGENTICCORE_SPEC.md` for the normative workflow.
 ## 7. Human Acceptance Gate
 
 The HIL (owner) is the sole approval authority for:
-- All merges to `main`
+- All merges to integration and release branches (including `dev` and `main` PRs)
 - All pushes to remote
 - All external-facing actions
 - All worktree teardowns
+
+The HIL creates and merges all pull requests; agents surface PR content for the HIL
+to open and merge. `dev` and `main` are PR-only (ADR-0036).
 
 No prior approval, session-level permission, or "proceed autonomously" instruction covers a specific
 commit or push. Each git write operation requires its own HIL confirmation.
@@ -314,12 +325,20 @@ protected variable mechanism.
 
 All significant decisions, changes, and workflows must be documented before or alongside implementation:
 
-- **ADRs** - architectural decisions in `mddocs/adr/`
+- **ADRs** - architectural decisions in `mddocs/management/governance/decisions/`
+  (ADR-0029 onward; historical ADR-0000 through ADR-0028 remain in `mddocs/adr/`)
+- **Normative specification** - `mddocs/AGENTICCORE_SPEC.md`, synchronized from the
+  accepted ADRs in the same change (ADR-0052)
 - **Runbooks** - operational procedures in `mddocs/management/agentic/procedures/`
-- **Session state** - work-in-progress notes in `.core/work/` (tracked)
+  (the `mddocs/operations/runbooks/` pages are compatibility redirects)
+- **Session state** - machine-local, gitignored resume notes in
+  `.core/work/session-state-<date>.md`; never committed (ADR-0045/ADR-0046)
 - **Backlog** - all items in `tasks.yaml`, mirrored to `mddocs/backlog.md`
 
-The mdBook at `mddocs/` is the single source of truth for all documentation.
+**Documentation authority:** ADRs collectively are the decision authority; the
+synchronized `mddocs/AGENTICCORE_SPEC.md` is the derived normative reference; all other
+`.md` documentation derives from the spec. On conflict, the ADR wins and the spec and
+derived docs are corrected (ADR-0052). The mdBook at `mddocs/` is the documentation hub.
 Build with: `mdbook build mddocs/`
 
 ---

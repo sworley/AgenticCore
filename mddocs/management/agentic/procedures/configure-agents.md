@@ -76,7 +76,8 @@ git commit -m "feat: configure agent namespace [AC-NNNN]"
 ## Verification
 
 - [ ] `sync-agents.sh --dry-run` shows the expected files
-- [ ] Generated files have valid frontmatter and body
+- [ ] Generated files have valid metadata/frontmatter and body (OpenCode markdown, Codex TOML)
+- [ ] `AGENTS.md` matches `AGENT.md`
 - [ ] MCP servers wired and verified
 - [ ] Commit reviewed and approved by HIL
 

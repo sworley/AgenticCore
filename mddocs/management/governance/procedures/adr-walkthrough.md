@@ -10,115 +10,85 @@ purpose: Worked example of writing an ADR from a real decision
 
 # Example: ADR Decision Process
 
-**Scenario:** The team needs to decide whether to add an MCP RAG server for
-documentation search. Shows how a decision moves from question to accepted ADR.
+**Scenario:** The team needs to decide whether to change a durable harness behavior.
+Shows how a decision moves from question to accepted ADR under the current governance
+(ADR-0029/ADR-0035/ADR-0052).
 
 ---
 
 ## 1. The Question Surfaces
 
-During a session the HIL asks: *"Should we add an MCP server to let agents
-search the mddocs/ corpus directly?"*
+During a session the HIL asks a design question that changes governed behavior -
+for example, adding a new MCP service or changing the bench model. The lead-engineer
+confirms that it is a decision-bearing change and routes authoring to `docs-engineer`.
 
-This is a non-trivial architectural decision - it affects the toolchain, adds
-a dependency, and changes how agents access documentation. It warrants an ADR.
-
-Lead-engineer routes to docs-engineer: *"Write a proposed ADR for adding an
-MCP RAG docs server. Context: agents currently read files directly; question
-is whether a search server adds enough value to justify the dependency."*
+If the change would contradict an accepted ADR, stop and surface a supersession or
+pre-release correction question to the HIL before drafting (ADR-0035; ADR-0046 D4).
 
 ---
 
 ## 2. Docs-Engineer Drafts the ADR
 
-Docs-engineer opens `mddocs/adr/adr-0000-template.md`, creates `adr-0028-mcp-rag-docs-server.md`.
+Active ADRs live in `mddocs/management/governance/decisions/` (ADR-0029 onward);
+historical ADR-0000 through ADR-0028 remain in `mddocs/adr/`. Numbering is the single
+flat global sequence, allocated against `dev` (the integration level), never `main`
+(ADR-0039).
 
-Researches context by reading:
-```
-Read: mddocs/adr/index.md                    → check next ADR number
-Read: mddocs/management/architecture/workflow/agentic-workflow-overview.md  → understand current agent access patterns
-Read: opencode.json                          → check current MCP config
-```
+Docs-engineer:
 
-Drafts the ADR:
+1. Finds the next free ADR number in
+   `mddocs/management/governance/decisions/index.md` / `knowledge-map.md`.
+2. Copies the template `mddocs/adr/adr-0000-template.md` to
+   `mddocs/management/governance/decisions/adr-NNNN-<short-slug>.md`.
+3. Drafts the ADR with Context, Decision, Consequences, and Related sections:
 
 ```markdown
-# ADR-0028: MCP RAG Docs Server for Documentation Search
+# ADR-NNNN: <Title>
 
-**Date:** 2026-06-24
+**Date:** YYYY-MM-DD
 **Status:** proposed
+**Supersedes:** -            # or ADR-XXXX if this embodies a prior released decision
+**Superseded by:** -
 
 ## Context
-
-Agents currently access documentation by reading files directly via the Read
-tool. As mddocs/ grows, full-file reads become expensive in context usage.
-A BM25 search server (MCP protocol) would let agents issue targeted queries
-instead of reading entire files.
-
-Options:
-1. Continue with direct file reads - zero dependency, works today
-2. Add a local MCP RAG server (FastMCP + BM25) - adds search capability,
-   adds a Python/uv dependency
-3. Use a vector store (embeddings) - higher quality retrieval, significantly
-   higher operational complexity
-
+...
 ## Decision
-
-Add an optional local MCP RAG docs server using FastMCP and BM25 over the
-mddocs/ corpus. Server is local stdio - no network egress. Dependency on
-uv (Python package runner). Configuration in opencode.json as an opt-in MCP
-entry; disabled by default until corpus reaches meaningful size.
-
+...
 ## Consequences
-
-**Positive:**
-- Agents can search by keyword without reading entire files
-- Reduces context consumption on large documentation corpora
-- Local stdio - no external network dependency or data egress
-
-**Negative / Trade-offs:**
-- Adds uv as a runtime dependency
-- BM25 is keyword-based - no semantic search
-- Server must be running for MCP queries to work; fallback is direct reads
-
-**Neutral:**
-- Disabled by default - projects can opt in when corpus justifies it
-
+...
 ## Implementation Notes
-
-Server implementation: mddocs/mcp/ (to be added in AC-NNNN)
-Configuration: opencode.json → mcp.rag-docs (disabled: true by default)
+...
+## Related
+...
 ```
 
-Commits to the bench branch.
+4. Registers the new page in `mddocs/nav.yaml` and regenerates `mddocs/SUMMARY.md`
+   with `python3 mddocs/scripts/generate-summary.py`.
+5. If this supersedes a released ADR, records the entry in
+   `mddocs/management/governance/decisions/supersession-ledger.yaml` (ADR-0035); if
+   this is a pre-release correction, adds a `Revised:` metadata line and a short note.
+6. Regenerates `mddocs/management/governance/decisions/knowledge-map.md` with
+   `python3 mddocs/scripts/generate-knowledge-map.py`.
+
+Commits the draft on the bench branch.
 
 ---
 
 ## 3. Lead-Engineer Surfaces for HIL Review
 
-Lead-engineer relays branch-ready, surfaces to HIL:
+The bench lead relays `branch_ready`; `.01` Lead-Engineer surfaces the branch and ADR
+to the HIL:
 
-> "ADR-0028 proposed - MCP RAG docs server. Optional, local stdio, BM25 over
-> mddocs/. Disabled by default. Draft is at `mddocs/adr/adr-0028-mcp-rag-docs-server.md`
-> on branch `docs/AC-NNNN-adr-0028-mcp-rag-docs`. Ready for your review."
+> "ADR-NNNN proposed - `<title>`. Draft is at
+> `mddocs/management/governance/decisions/adr-NNNN-<slug>.md` on branch
+> `<branch>`. Ready for your review."
 
 ---
 
 ## 4. HIL Reviews and Decides
 
-HIL reads the ADR. May push back on options, ask for a tradeoff to be made
-explicit, or approve as-is.
-
-In this case HIL notes: *"Add a note that this is only useful once mddocs/
-exceeds ~50 files - below that, direct reads are fine."*
-
-Docs-engineer adds to Consequences:
-
-```markdown
-**Neutral:**
-- Disabled by default - enable when mddocs/ corpus exceeds ~50 files;
-  below that threshold, direct file reads are more efficient
-```
+HIL reads the ADR. May push back on options, ask for a tradeoff to be made explicit, or
+approve as-is. Docs-engineer applies requested changes.
 
 HIL: *"lgtm"*
 
@@ -126,21 +96,25 @@ HIL: *"lgtm"*
 
 ## 5. ADR Accepted and Merged
 
-Lead-engineer merges. Updates ADR status field to `accepted`:
+On HIL acceptance, `docs-engineer` updates the ADR status to `accepted` (and any
+`Revised:` line for a pre-release correction), updates
+`mddocs/management/governance/decisions/index.md`, regenerates `SUMMARY.md` and
+`knowledge-map.md`, and updates `mddocs/AGENTICCORE_SPEC.md` plus any derived docs in
+the same change (ADR-0052).
 
-```markdown
-**Status:** accepted
-```
-
-Updates `mddocs/adr/index.md` with the new entry.
+`.01` Lead-Engineer prepares the PR title/summary; the HIL creates and merges the PR
+(`dev`/`main` are PR-only, ADR-0036). The ADR status transition lands with the change.
 
 ---
 
 ## Key Points
 
 - The ADR is written *before* implementation - it captures the decision, not the result
-- Three options are considered; only one is chosen, with explicit tradeoffs
+- Options, tradeoffs, and consequences are recorded explicitly
 - HIL feedback is incorporated before LGTM - the ADR reflects the actual decision made
-- Status field progresses: `proposed` → `accepted` (or `superseded` if revisited later)
-- The ADR is the durable record - future engineers can read why this choice was made,
-  not just what was chosen
+- Status progression: `proposed` -> `accepted` -> `superseded` / `deprecated`; released
+  ADRs are never edited in place (ADR-0035)
+- New active ADRs go in `mddocs/management/governance/decisions/`; historical records
+  stay in `mddocs/adr/`
+- The ADR is the durable decision record; the synchronized spec and derived docs follow
+  it (ADR-0052)

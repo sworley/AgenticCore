@@ -153,7 +153,7 @@ If you are new to the framework, read this before you clone anything.
 | `pass` | Credential store (optional) | `brew install pass` |
 | `jq` | JSON processing | `brew install jq` |
 | `uv` | Python runner for MCP server | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| An AI coding tool | OpenCode or AI toolchain | See tool documentation |
+| An AI coding tool | OpenCode or Codex (or compatible runtime) | See tool documentation |
 
 > **Note on `direnv` and `pass`:** These tools are only needed if your credential
 > store uses them. For local-only use without Git integration, you can skip both
@@ -245,13 +245,13 @@ mdbook serve mddocs/
 
 If using OpenCode:
 ```sh
-opencode
+./start-opencode.sh
 # Say: "Lead-engineer, session open"
 ```
 
-If using AI toolchain:
+If using Codex:
 ```sh
-opencode
+./start-codex.sh
 # Say: "Lead-engineer, session open"
 ```
 

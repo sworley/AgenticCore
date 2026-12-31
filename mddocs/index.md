@@ -17,8 +17,8 @@ This repository provides:
 
 | Principle | Implementation |
 |---|---|
-| Documentation-first | All decisions, workflows, and procedures live in `mddocs/` |
-| Agentic portability | Agent definitions in `.opencode/agents/` - tool-agnostic source in `.agents/` |
+| Documentation-first | All decisions, workflows, and procedures live in `mddocs/`; authority is ADRs > synchronized spec > derived docs (ADR-0052) |
+| Agentic portability | Canonical agent definitions in `.agents/`; generated OpenCode/Codex adapters |
 | Namespace separation | `.00` (HIL) / `.01` (lead-engineer) / `.02`+ (ephemeral workers) |
 | HIL acceptance gate | No merge, push, or external action without explicit human approval |
 | Minimal viable config | Lean, auditable, no project-specific bleed |
@@ -47,8 +47,9 @@ mdbook serve mddocs/
 ```
 AgenticCore/
 ├── AGENT.md                  # Root instruction - session rules and persona
+├── AGENTS.md                 # Codex-loaded synchronized copy of AGENT.md
 ├── PROCESS.md                # Canonical workflow, roles, and governance
-├── opencode.json             # AI toolchain configuration
+├── opencode.json             # OpenCode configuration (MCP + permissions)
 ├── tasks.yaml                # Task queue (lead-engineer only writes here)
 ├── bench-registry.yaml       # Bench state registry
 ├── .agents/                  # Canonical agent definition source
@@ -60,9 +61,12 @@ AgenticCore/
 │   ├── bootstrap/            # Bench/project bootstrap templates
 │   ├── agents/               # Shared agent context
 │   └── work/                 # Task queue and session state
-├── .opencode/                # AI-toolchain-specific config (auto-generated)
+├── .opencode/                # OpenCode adapter config, agents (generated), plugins
+├── .codex/                   # Codex adapter agents (generated) + gitignored config
 ├── mddocs/                   # All documentation (mdBook site)
-│   ├── adr/                  # Architectural Decision Records
+│   ├── AGENTICCORE_SPEC.md   # Synchronized normative specification derived from ADRs
+│   ├── adr/                  # Historical ADRs (ADR-0000 through ADR-0028)
+│   ├── management/           # Active taxonomy home; governance/decisions = active ADRs
 │   └── scripts/              # POSIX-compliant automation scripts
 └── mcp/                      # MCP server implementations
 ```
@@ -71,5 +75,5 @@ AgenticCore/
 
 - New to the project? Start with [Getting Started](management/reference/adoption/getting-started.md)
 - Understanding the workflow? See [Agentic Workflow Overview](management/architecture/workflow/agentic-workflow-overview.md)
-- Architecture decisions: [ADR Index](adr/index.md)
+- Architecture decisions: [Active ADR Index](management/governance/decisions/index.md) (historical: [ADR Index](adr/index.md))
 - Operational procedures: [Procedures](management/agentic/procedures/README.md)

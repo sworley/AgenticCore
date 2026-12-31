@@ -132,8 +132,10 @@ Dry-run first (writes the coverage/preflight report with `--report`), then
   `--relink-mddocs`); references outside `mddocs/` (customer code, external
   URLs, host paths) are opaque and not verified or rewritten.
 - **Records provenance:** writes `mddocs/projects/migration-manifest.yaml` plus
-  per-context `migration.manifest.yaml` sidecars (source/destination hashes,
-  source snapshot, advisory counts). This is the durable "previously migrated"
+  compact per-context `migration.manifest.yaml` sidecars (file count, context
+  source-snapshot SHA-256, index-repair summary; no per-file hash map by
+  default; copy-time verification still hashes every file). Per-file hashes are
+  opt-in with `--record-file-hashes`. This is the durable "previously migrated"
   marker; it is provenance, not ADR-0044 certification.
 - **Merges, does not replace:** existing destination contexts and nav are
   preserved; registry rows and nav labels come from frontmatter `id`, `title`,
@@ -160,8 +162,8 @@ unresolved recovery holds.
 - Confirm the repository-level boundary: no customer Git repository/source tree
   copied as a nested repo, no secrets/credentials/CUI, no generated build
   output. Project activity artifacts are expected and preserved.
-- Confirm `mddocs/projects/migration-manifest.yaml` (and context sidecars were
-  written) records the migration and advisory counts.
+- Confirm `mddocs/projects/migration-manifest.yaml` and the compact context
+  sidecars record the migration, snapshot digests, and advisory counts.
 - Commit (`[AC-NNNN]` or `[CTX-<SLUG>]`), push, advance the PR.
 
 ## Additive recovery (already-populated adopter release)
@@ -250,7 +252,9 @@ D1); this governs the curated reference / artifact content about a context.
   links into `mddocs/` may be relinked from redirect stubs only with
   `--relink-mddocs`.
 - Preserve provenance lives in `mddocs/projects/migration-manifest.yaml` and
-  per-context `migration.manifest.yaml`; it is not ADR-0044 certification.
+  compact per-context `migration.manifest.yaml` snapshot summaries (no per-file
+  hash map unless `--record-file-hashes` is passed); it is not ADR-0044
+  certification.
 - Don't leave two `primary: true` copies of a doc - use the `primary: false` +
   `redirect` compat stub for any legacy/duplicate location (metadata-standard
   §5.1).

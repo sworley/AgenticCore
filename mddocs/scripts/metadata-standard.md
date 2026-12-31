@@ -487,10 +487,16 @@ at the projects-plane top level:
 
 - `mddocs/projects/migration-manifest.yaml` is the tracked, append-only ledger.
   It records migration id, mode, timestamp, source root/revision, source
-  snapshot SHA-256, target revision, contexts, unscoped/excluded paths, advisory
-  counts, and blocking results. It is the durable "previously migrated" marker.
-- `mddocs/projects/<context>/migration.manifest.yaml` is the per-context sidecar
-  with per-file `source_sha256` and `destination_sha256` digests.
+  snapshot SHA-256, target revision, compact context records (id/name/status/
+  file count/snapshot SHA-256/index repair/manifest path), unscoped/excluded
+  paths, advisory counts, and blocking results. It is the durable "previously
+  migrated" marker.
+- `mddocs/projects/<context>/migration.manifest.yaml` is the compact per-context
+  sidecar with `file_count`, `source_snapshot_sha256`, and `index_repair`; it
+  does not persist a per-file hash map by default. Per-file
+  `source_sha256`/`destination_sha256` entries are opt-in via
+  `migrate-projects.py --record-file-hashes`. Copy-time SHA-256 verification is
+  always performed transiently for every copied file.
 
 Provenance records are not certification and do not replace ADR-0044 assurance.
 Project-plane content (`mddocs/projects/**` except framework-owned

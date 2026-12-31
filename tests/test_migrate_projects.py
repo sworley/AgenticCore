@@ -396,9 +396,11 @@ ADOPT_ACTIVITY = (
 
 
 def _adopt_args(source, yes=False, exclude=None, report=None, mode="adopt",
-                relink_mddocs=False, source_rev=None, target_rev=None):
+                relink_mddocs=False, record_file_hashes=False,
+                source_rev=None, target_rev=None):
     return SimpleNamespace(source=source, yes=yes, mode=mode,
                            relink_mddocs=relink_mddocs,
+                           record_file_hashes=record_file_hashes,
                            source_rev=source_rev, target_rev=target_rev,
                            exclude=exclude or [], report=report)
 
@@ -762,11 +764,14 @@ class AdoptTests(unittest.TestCase):
         self.assertIn("metadata", migration["advisory"])
         self.assertIn("em-dash", migration["advisory"])
         self.assertIn("privacy", migration["advisory"])
+        self.assertEqual(migration["contexts"][0]["files"], 5)
+        self.assertIn("snapshot_sha256", migration["contexts"][0])
+        self.assertFalse(migration["file_hashes_recorded"])
         sidecar = yaml.safe_load(open(sidecar_path, encoding="utf-8").read())
         self.assertEqual(sidecar["context"], "CTX-ACME")
-        self.assertIn("session.db", sidecar["files"])
-        self.assertEqual(sidecar["files"]["session.db"]["source_sha256"],
-                         sidecar["files"]["session.db"]["destination_sha256"])
+        self.assertEqual(sidecar["file_count"], 5)
+        self.assertIn("source_snapshot_sha256", sidecar)
+        self.assertNotIn("files", sidecar)
         report_text = open(report, encoding="utf-8").read()
         self.assertIn("preserve (raw project import)", report_text)
         self.assertIn("Advisory counts (non-blocking)", report_text)
@@ -775,6 +780,28 @@ class AdoptTests(unittest.TestCase):
                                    _adopt_args(src, mode="preserve"))
         acme = next(c for c in plan["contexts"] if c["name"] == "acme")
         self.assertIn(migration["id"], acme["previous_migrations"])
+
+    def test_preserve_mode_opt_in_records_per_file_hashes(self):
+        files = {
+            "asset.txt": "asset\n",
+            "session.db": b"\x00\x01SQLite\xff",
+        }
+        src = self._make_source(files=files)
+        res = self._run_adopt(src, yes=True, mode="preserve", record_file_hashes=True)
+        self.assertTrue(res["applied"])
+        sidecar_path = os.path.join(MP.PROJECTS, "acme", "migration.manifest.yaml")
+        sidecar = yaml.safe_load(open(sidecar_path, encoding="utf-8").read())
+        self.assertIn("files", sidecar)
+        self.assertIn("index.md", sidecar["files"])
+        self.assertIn("asset.txt", sidecar["files"])
+        self.assertIn("session.db", sidecar["files"])
+        self.assertEqual(sidecar["files"]["session.db"]["source_sha256"],
+                         sidecar["files"]["session.db"]["destination_sha256"])
+        ledger = yaml.safe_load(open(os.path.join(MP.PROJECTS, "migration-manifest.yaml"),
+                                     encoding="utf-8").read())
+        migration = ledger["migrations"][0]
+        self.assertTrue(migration["file_hashes_recorded"])
+        self.assertEqual(migration["contexts"][0]["files"], 3)
 
     def test_preserve_mode_blocks_secret_until_excluded(self):
         files = {"secret.md": "TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX\n"}

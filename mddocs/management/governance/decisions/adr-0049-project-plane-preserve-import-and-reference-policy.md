@@ -79,13 +79,19 @@ project document:
 - `mddocs/projects/migration-manifest.yaml` is the tracked, append-only
   top-level ledger. It records migration id, mode, timestamps, source root and
   revision, target revision, source snapshot SHA-256, copied file count,
-  contexts (id/name/status/manifest), unscoped paths, excluded paths, advisory
-  counts, and blocking results. It is the durable "previously migrated" marker
-  for repeat runs.
-- Each imported context carries a sidecar
-  `mddocs/projects/<context>/migration.manifest.yaml` with per-file source and
-  destination SHA-256 digests, migration id, mode, source revision, and a
-  context snapshot hash.
+  contexts (id/name/status/file count/snapshot SHA-256/index repair/manifest
+  path), unscoped paths, excluded paths, advisory counts, and blocking results.
+  It is the durable "previously migrated" marker for repeat runs.
+- Each imported context carries a compact sidecar
+  `mddocs/projects/<context>/migration.manifest.yaml` with migration id, mode,
+  source revision, file count, context source-snapshot SHA-256, and index-repair
+  summary. It does **not** persist a per-file hash map by default. Per-file
+  source/destination SHA-256 entries are opt-in only via
+  `migrate-projects.py --record-file-hashes` (for a one-off forensic audit),
+  and unscoped paths are recorded as paths without individual hashes by default.
+- Copy-time SHA-256 verification remains mandatory for every copied file
+  (source vs destination) and is transient; persisted provenance is the compact
+  snapshot digest, not a governance ledger of every file's hash.
 - These provenance files are destination-owned, reserved/ignored by project
   inventory and copy loops, and are not a substitute for ADR-0044 assurance
   certification. They record what was imported and from where; they do not
@@ -163,9 +169,10 @@ explicit per-path disposition contract for additive conflict handling.
 
 ## Implementation Notes
 
-- `mddocs/scripts/migrate-projects.py` (SH-0055) adds `--mode preserve` and
-  `--relink-mddocs`, writes `migration-manifest.yaml` + per-context sidecars,
-  and applies the three-zone link policy.
+- `mddocs/scripts/migrate-projects.py` (SH-0055) adds `--mode preserve`,
+  `--relink-mddocs`, and opt-in `--record-file-hashes`, writes the compact
+  `migration-manifest.yaml` + per-context sidecars (snapshot digests, not
+  per-file maps by default), and applies the three-zone link policy.
 - `mddocs/scripts/export-framework.sh` and `mddocs/scripts/setup/adopt.sh`
   invoke preserve mode for `--migrate-projects`.
 - `mddocs/scripts/reconcile-metadata-registry.py`, `check-links.sh`,

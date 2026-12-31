@@ -60,9 +60,10 @@ the source is read-only. Preserve/raw import (`--mode preserve`, ADR-0049; selec
 `adopt.sh`/`export-framework.sh --migrate-projects`) preflights full coverage
 (tracked/local-only, excluded/nested-repo/symlink, uncovered paths), minimally repairs
 context `index.md` (ADR-0031, preserving stable CTX IDs, fail-closed on malformed YAML),
-copies project files byte-for-byte with SHA-256 verification, records provenance in
-`mddocs/projects/migration-manifest.yaml` plus per-context `migration.manifest.yaml`
-sidecars, and treats metadata/link/anchor/em-dash/nav/non-secret privacy/assurance
+copies project files byte-for-byte with transient SHA-256 verification, records
+compact provenance in `mddocs/projects/migration-manifest.yaml` plus per-context
+`migration.manifest.yaml` snapshot summaries (per-file hashes opt-in with
+`--record-file-hashes`), and treats metadata/link/anchor/em-dash/nav/non-secret privacy/assurance
 findings as advisory. Only secrets/credentials/CUI block; links outside `mddocs/` are
 opaque and not verified/rewritten. It still merges destination contexts/nav, prunes
 stale project-nav targets, registers contexts in `projects/index.md`, and regenerates

@@ -365,6 +365,8 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --migrate-projects <dir>  Flow A only: carry project contexts from a prior
                        harness into the adopter's projects/ plane in preserve/raw
                        mode with provenance (ADR-0049; AC-0023, SH-0055)
+  --migrate-exclude <glob>  Repeatable: drop a source-relative path/glob from
+                       migration (requires --migrate-projects)
   -y, --yes            Skip the --target confirmation prompt (scripted use)
 ```
 
@@ -376,6 +378,7 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
 | `--dry-run` | No | Report-only preview; guarantees zero side effects (D-7.4); skips confirmation |
 | `--force` | No | Overrides the Flow B dirty-tree guard (D-7.2) **only** - see below |
 | `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane in preserve/raw mode (byte-for-byte copy, advisory findings, secrets/CUI block, migration provenance ledger; ADR-0049) and rewire the nav (AC-0023, SH-0055). Not for Flow B. |
+| `--migrate-exclude <glob>` | No; requires `--migrate-projects` | Repeatable source-relative path/glob excluded from migration (passed to `migrate-projects.py --exclude`). Drops the path from import; not a secret waiver. |
 | `-y, --yes` | No | Skips the `--target` confirmation prompt for scripted/non-interactive adoption |
 
 ### Exit codes

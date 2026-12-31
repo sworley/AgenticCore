@@ -68,9 +68,10 @@ re-adopted as a **trusted bundle** (verify-before-trust). See
 
 Bulk project imports use **preserve/raw import** (ADR-0049): project files copy
 byte-for-byte and migration provenance is recorded at the top level in
-`projects/migration-manifest.yaml` plus per-context `migration.manifest.yaml`
-sidecars. The ledger is the durable "previously migrated" marker; it is
-provenance, not ADR-0044 certification.
+`projects/migration-manifest.yaml` plus compact per-context
+`migration.manifest.yaml` snapshot summaries (per-file hashes are opt-in with
+`--record-file-hashes`). The ledger is the durable "previously migrated" marker;
+it is provenance, not ADR-0044 certification.
 
 ## Repository boundary - what belongs in the harness Git repo
 

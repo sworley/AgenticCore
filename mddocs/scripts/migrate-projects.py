@@ -62,7 +62,8 @@ Usage (use the target .venv Python; migrate-projects.py imports PyYAML):
   .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> \
       [--exclude <glob>] [--report <path>] [--yes]
   .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
-      [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
+      [--relink-mddocs] [--record-file-hashes] [--exclude <glob>] \
+      [--report <path>] [--yes]
   .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode recover \
       [--source-rev <rev>] [--target-rev <rev>] \
       [--exclude <glob>] [--hold <glob>] [--approve <path>] [--accept-dest <path>] \
@@ -84,6 +85,12 @@ Usage (use the target .venv Python; migrate-projects.py imports PyYAML):
                    that point at management-plane redirect stubs under
                    `mddocs/` to their canonical targets. Default off; project
                    content is otherwise copied byte-for-byte.
+  --record-file-hashes
+                   Preserve mode only: opt in to writing per-file source and
+                   destination SHA-256 entries in each context's
+                   migration.manifest.yaml. Default off: provenance keeps only
+                   compact per-context snapshot digests; copy verification
+                   still hashes files transiently.
   --exclude <glob> Exclude a source path from scope (may repeat; adopt + recover).
   --hold <glob>    Hold a source path for pending inspection (may repeat).
   --approve <p>    Accept a held / differing path so its source is copied (may repeat).
@@ -118,8 +125,9 @@ Preserve mode (ADR-0049) is intentionally different: it is a project-plane
 adopter-internal import. Project content is copied byte-for-byte; framework
 documentation gates (metadata vocabulary, em-dash, link/anchor, nav, non-secret
 privacy) are advisory only, and only secrets/credentials/CUI block. Migration
-provenance is recorded in `mddocs/projects/migration-manifest.yaml` and per
-context in `migration.manifest.yaml`; it is not certification.
+provenance is recorded in `mddocs/projects/migration-manifest.yaml` and compact
+per-context `migration.manifest.yaml` snapshot summaries (per-file hashes are
+opt-in via `--record-file-hashes`); it is not certification.
 """
 
 import argparse
@@ -1554,6 +1562,7 @@ def write_preserve_provenance(plan, args, copied):
     if not plan["source_files_to_copy"] and not any(c["index_changed"] for c in plan["contexts"]):
         print("[migration] no new project files; provenance unchanged")
         return None
+    record_file_hashes = bool(getattr(args, "record_file_hashes", False))
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     source_rev = getattr(args, "source_rev", None) or git_rev(plan["src_projects"])
     target_rev = getattr(args, "target_rev", None) or git_rev(REPO_ROOT)
@@ -1564,6 +1573,7 @@ def write_preserve_provenance(plan, args, copied):
     context_records = []
     for ctx in plan["contexts"]:
         prior = ctx.get("previous_migrations") or []
+        ctx_snapshot = _snapshot_sha256(ctx["entries"]) if not ctx["existing"] else None
         rec = {
             "name": ctx["name"],
             "id": ctx["id"],
@@ -1571,16 +1581,11 @@ def write_preserve_provenance(plan, args, copied):
             "files": 0 if ctx["existing"] else len(ctx["entries"]),
             "index_repair": ctx["index_changes"] if ctx["index_changed"] else [],
         }
+        if ctx_snapshot is not None:
+            rec["snapshot_sha256"] = ctx_snapshot
         if prior:
             rec["previous_migrations"] = prior
         if not ctx["existing"]:
-            files = {}
-            for e in ctx["entries"]:
-                dest = e["dest_abs"]
-                files[e["rel_ctx"]] = {
-                    "source_sha256": e["src_hash"],
-                    "destination_sha256": sha256_file(dest) if os.path.isfile(dest) else None,
-                }
             sidecar = {
                 "schema_version": "1.0",
                 "kind": "project-migration-manifest",
@@ -1589,13 +1594,29 @@ def write_preserve_provenance(plan, args, copied):
                 "context": ctx["id"],
                 "imported_at": now,
                 "source_rev": source_rev,
-                "source_snapshot_sha256": _snapshot_sha256(ctx["entries"]),
-                "files": files,
+                "file_count": len(ctx["entries"]),
+                "source_snapshot_sha256": ctx_snapshot,
+                "index_repair": ctx["index_changes"] if ctx["index_changed"] else [],
             }
+            if record_file_hashes:
+                files = {}
+                for e in ctx["entries"]:
+                    dest = e["dest_abs"]
+                    files[e["rel_ctx"]] = {
+                        "source_sha256": e["src_hash"],
+                        "destination_sha256": sha256_file(dest) if os.path.isfile(dest) else None,
+                    }
+                sidecar["files"] = files
             sidecar_path = os.path.join(PROJECTS, ctx["name"], CONTEXT_MIGRATION_MANIFEST)
             _write_yaml(sidecar_path, sidecar)
             rec["manifest"] = f"{ctx['name']}/{CONTEXT_MIGRATION_MANIFEST}"
         context_records.append(rec)
+    unscoped_records = []
+    for e in plan.get("unscoped_entries") or []:
+        entry = {"path": e["rel"]}
+        if record_file_hashes:
+            entry["sha256"] = e["src_hash"]
+        unscoped_records.append(entry)
     record = {
         "id": migration_id,
         "mode": "preserve",
@@ -1607,13 +1628,11 @@ def write_preserve_provenance(plan, args, copied):
         "source_snapshot_sha256": snapshot,
         "copied_files": copied,
         "contexts": context_records,
-        "unscoped": [
-            {"path": e["rel"], "sha256": e["src_hash"]}
-            for e in plan.get("unscoped_entries") or []
-        ],
+        "unscoped": unscoped_records,
         "excluded": plan.get("excluded") or [],
         "advisory": finding_counts(plan.get("findings") or []),
         "blocking": [],
+        "file_hashes_recorded": record_file_hashes,
     }
     if getattr(args, "report", None):
         record["report"] = os.path.abspath(args.report)
@@ -2327,6 +2346,8 @@ def main():
                     help="preserve (raw project import, ADR-0049) | adopt (strict, default) | recover (additive)")
     ap.add_argument("--relink-mddocs", action="store_true",
                     help="preserve mode: opt in to rewriting links to management-plane redirect stubs")
+    ap.add_argument("--record-file-hashes", action="store_true",
+                    help="preserve mode: opt in to per-file source/destination SHA-256 entries in migration sidecars")
     ap.add_argument("--yes", action="store_true", help="apply changes (default is dry run)")
     ap.add_argument("--source-rev", default=None, help="pin the source revision (recover mode)")
     ap.add_argument("--target-rev", default=None, help="pin the target revision (recover mode)")

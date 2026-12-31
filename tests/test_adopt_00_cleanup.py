@@ -121,11 +121,26 @@ class Adopt00CleanupTests(unittest.TestCase):
         skill = (REPO_ROOT / ".agents" / "skills" / "ac-project-context-migration" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("--migrate-projects", skill)
 
+    def test_migrate_exclude_pass_through_and_partial_target_guidance(self):
+        adopt = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.sh").read_text(encoding="utf-8")
+        self.assertIn("--migrate-exclude", adopt)
+        self.assertIn("MIGRATE_EXCLUDES=()", adopt)
+        self.assertIn("--migrate-exclude \"$_mig_exclude\"", adopt)
+        self.assertIn("--migrate-exclude requires --migrate-projects", adopt)
+        self.assertIn("Migrate excludes:", adopt)
+        export = (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8")
+        self.assertIn("--migrate-exclude", export)
+        self.assertIn("MIGRATE_EXCLUDES=()", export)
+        self.assertIn("migration_args+=(--exclude \"$mig_exclude\")", export)
+        self.assertIn("partially created at: $target", export)
+        docs = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.md").read_text(encoding="utf-8")
+        self.assertIn("--migrate-exclude", docs)
+
     def test_preserve_import_policy_gate_scope_and_adr_0049(self):
         migrate = (REPO_ROOT / "mddocs" / "scripts" / "migrate-projects.py").read_text(encoding="utf-8")
         for needle in ("--mode preserve", "migration-manifest.yaml", "migration.manifest.yaml",
                        "BLOCKING_CATEGORIES", "_check_preserved_markdown",
-                       "--relink-mddocs"):
+                       "--relink-mddocs", "--record-file-hashes"):
             self.assertIn(needle, migrate)
         export = (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8")
         self.assertIn("--mode preserve --yes", export)

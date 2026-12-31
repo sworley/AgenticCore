@@ -380,22 +380,27 @@ category: Reference
 [broken project link](missing.md)
 [customer code](../../../../customer/code.py)
 EOF
+  cat > "$G10_PRIOR/projects/acme/secret.md" <<'EOF'
+TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX
+EOF
   G10_BASE="$WORKDIR/g10_migrate"
   g10_rc=0
   bash "$ADOPT_SCRIPT" --target "$G10_BASE" --slug TESTMIG --tool none --yes \
-    --migrate-projects "$G10_PRIOR" > "$WORKDIR/g10_adopt.out" 2>&1 || g10_rc=$?
+    --migrate-projects "$G10_PRIOR" --migrate-exclude 'acme/secret.md' \
+    > "$WORKDIR/g10_adopt.out" 2>&1 || g10_rc=$?
   if [ "$g10_rc" -eq 0 ] \
      && [ -f "$G10_BASE.01/mddocs/projects/acme/index.md" ] \
      && cmp -s "$G10_PRIOR/projects/acme/legacy.md" "$G10_BASE.01/mddocs/projects/acme/legacy.md" \
+     && [ ! -e "$G10_BASE.01/mddocs/projects/acme/secret.md" ] \
      && [ -f "$G10_BASE.01/mddocs/projects/migration-manifest.yaml" ] \
      && [ -f "$G10_BASE.01/mddocs/projects/acme/migration.manifest.yaml" ] \
      && grep -q 'Preparing target Python environment for project migration' "$WORKDIR/g10_adopt.out" 2>/dev/null \
      && grep -q 'Acme Project' "$G10_BASE.01/mddocs/projects/index.md" 2>/dev/null \
      && [ -d "$G10_BASE.00" ] \
      && [ -z "$(git -C "$G10_BASE.01" status --porcelain 2>/dev/null)" ]; then
-    pass_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, writes provenance, provisions .00, leaves clean tree"
+    pass_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, excludes --migrate-exclude, writes provenance, provisions .00, leaves clean tree"
   else
-    fail_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, writes provenance, provisions .00, leaves clean tree (rc=$g10_rc)"
+    fail_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, excludes --migrate-exclude, writes provenance, provisions .00, leaves clean tree (rc=$g10_rc)"
     tail -60 "$WORKDIR/g10_adopt.out" | sed 's/^/  /'
   fi
 
@@ -450,9 +455,11 @@ EOF
   G10_DRY="$WORKDIR/g10_dry_target"
   g10_dry_rc=0
   bash "$ADOPT_SCRIPT" --target "$G10_DRY" --slug DRY --tool none --yes --dry-run \
-    --migrate-projects "$G10_PRIOR" > "$WORKDIR/g10_dry.out" 2>&1 || g10_dry_rc=$?
+    --migrate-projects "$G10_PRIOR" --migrate-exclude 'acme/secret.md' \
+    > "$WORKDIR/g10_dry.out" 2>&1 || g10_dry_rc=$?
   if [ "$g10_dry_rc" -eq 0 ] \
      && grep -q 'would migrate project contexts' "$WORKDIR/g10_dry.out" \
+     && grep -q 'would exclude from migration: acme/secret.md' "$WORKDIR/g10_dry.out" \
      && [ ! -e "$G10_DRY.01" ] && [ ! -e "$G10_DRY.00" ]; then
     pass_case "AC-0050 (Group10): --dry-run reports --migrate-projects with zero side effects"
   else

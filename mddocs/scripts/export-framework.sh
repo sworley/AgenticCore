@@ -120,11 +120,13 @@ DRY_RUN=0
 FORCE=0
 YES=0   # TC-085: -y/--yes skips the --target confirmation prompt
 MIGRATE_PROJECTS=""   # optional: carry project contexts from a prior harness
+MIGRATE_EXCLUDES=()   # optional repeatable source-relative globs to exclude from migration
 
 usage() {
   cat >&2 << 'EOF'
 Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>]
-                            [--dry-run] [--force] [--migrate-projects <dir>] [-y|--yes]
+                            [--dry-run] [--force] [--migrate-projects <dir>]
+                            [--migrate-exclude <glob>]... [-y|--yes]
 
   --target <dir>       Target directory for the adopter repo.
                        Prompted interactively if omitted and stdin is a TTY
@@ -145,6 +147,11 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
                        mddocs/projects/migration-manifest.yaml. Bootstraps the
                        target .venv via python-env.sh first so migration has
                        pinned PyYAML.
+  --migrate-exclude <glob>
+                       Repeatable. Exclude a source-relative path/glob from the
+                       project migration (passed to migrate-projects.py
+                       --exclude). Requires --migrate-projects. Drops the path
+                       from the import; it is not a false-positive waiver.
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
 
@@ -165,11 +172,17 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1;    shift ;;
     --force)   FORCE=1;      shift ;;
     --migrate-projects)  MIGRATE_PROJECTS="$2";  shift 2 ;;
+    --migrate-exclude)   MIGRATE_EXCLUDES+=("$2"); shift 2 ;;
     -y|--yes)  YES=1;        shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
   esac
 done
+
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ] && [ -z "$MIGRATE_PROJECTS" ]; then
+  echo "ERROR: --migrate-exclude requires --migrate-projects" >&2
+  exit 1
+fi
 
 if [ -n "$FLOW" ]; then
   case "$FLOW" in
@@ -1503,6 +1516,9 @@ do_flow_empty() {
     swap_adopter_root_agent "$target"
     if [ -n "$MIGRATE_PROJECTS" ]; then
       dry_note "would migrate project contexts (preserve mode, ADR-0049) from $MIGRATE_PROJECTS into $target/mddocs/projects/"
+      if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+        dry_note "would exclude from migration: ${MIGRATE_EXCLUDES[*]}"
+      fi
     fi
     dry_note "would run: git init in $target"
     dry_note "would write framework-version.txt (release=$version, exported=$export_date)"
@@ -1528,9 +1544,20 @@ do_flow_empty() {
   if [ -n "$MIGRATE_PROJECTS" ]; then
     ensure_target_python_for_migration "$target" || return $?
     local migration_python="$target/.venv/bin/python"
+    local -a migration_args=(--source "$MIGRATE_PROJECTS" --mode preserve --yes)
+    local mig_exclude
+    if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+      for mig_exclude in "${MIGRATE_EXCLUDES[@]}"; do
+        migration_args+=(--exclude "$mig_exclude")
+      done
+    fi
     log "==> Migrating project contexts from $MIGRATE_PROJECTS (preserve mode, ADR-0049)"
-    "$migration_python" "$target/mddocs/scripts/migrate-projects.py" \
-      --source "$MIGRATE_PROJECTS" --mode preserve --yes || return $?
+    if ! "$migration_python" "$target/mddocs/scripts/migrate-projects.py" "${migration_args[@]}"; then
+      err "project migration failed during Flow A export."
+      err "No initial commit was made; the target was partially created at: $target"
+      err "Remove that target directory before retrying adoption with corrected flags/source."
+      return 1
+    fi
   fi
 
   # D-7.3 / D-7.5 run before the initial commit too - a fresh git init has

@@ -62,7 +62,8 @@ mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
 ```
 # Preserve/raw project import (recommended; ADR-0049) - from the TARGET root
 .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> --mode preserve \
-    [--relink-mddocs] [--exclude <glob>] [--report <path>] [--yes]
+    [--relink-mddocs] [--record-file-hashes] [--exclude <glob>] \
+    [--report <path>] [--yes]
 
 # Strict fresh adoption (legacy curated mode; default when --mode omitted)
 .venv/bin/python mddocs/scripts/migrate-projects.py --source <dir> \
@@ -93,6 +94,10 @@ mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
 - `--relink-mddocs` - preserve-mode opt-in: rewrite project-doc links that point
   at management-plane redirect stubs under `mddocs/` to their canonical
   targets. Default off; project content is otherwise byte-for-byte.
+- `--record-file-hashes` - preserve-mode opt-in: write per-file
+  `source_sha256`/`destination_sha256` entries into each context's
+  `migration.manifest.yaml`. Default off; provenance keeps compact snapshot
+  digests only, while copy-time verification still hashes every copied file.
 - `--yes` - apply the changes. Without it, the tool is a **dry run** (shows what
   would change, writes nothing).
 - `--source-rev` / `--target-rev` - pin the source and target revisions
@@ -100,7 +105,10 @@ mechanics. Normal bulk imports use preserve mode (`--mode preserve`, ADR-0049).
   `unversioned`).
 - `--exclude <glob>` - exclude a source path from scope (all modes, repeatable).
   In preserve mode, uncovered non-context paths are otherwise preserved as
-  unscoped content and recorded advisory.
+  unscoped content and recorded advisory. `adopt.sh --migrate-exclude <glob>` /
+  `export-framework.sh --migrate-exclude <glob>` pass this through during fresh
+  adoption (source-relative; requires `--migrate-projects`). Excluding drops the
+  path from the import; it is not a false-positive secret waiver.
 - `--hold <glob>` - hold a source path for pending inspection (`recover` mode,
   repeatable).
 - `--approve <path>` - accept a held / differing source path so its source is
@@ -196,11 +204,13 @@ Normal bulk migration uses `--mode preserve` (selected by `adopt.sh
    not verified, rewritten, or counted as broken.
 6. **Provenance:** apply writes `mddocs/projects/migration-manifest.yaml` (top-
    level append-only ledger: migration id, source root/revision/snapshot,
-   contexts, unscoped/excluded paths, advisory counts) plus
-   `mddocs/projects/<context>/migration.manifest.yaml` sidecars (per-file
-   source/destination SHA-256). Existing destination contexts are left intact;
-   prior migration entries are detected and reported. Provenance is not ADR-0044
-   certification.
+   compact context records with per-context snapshot digest, unscoped/excluded
+   paths, advisory counts) plus compact
+   `mddocs/projects/<context>/migration.manifest.yaml` sidecars (file count,
+   source snapshot SHA-256, index-repair summary; no per-file hash map by
+   default). Per-file hashes are opt-in with `--record-file-hashes`. Existing
+   destination contexts are left intact; prior migration entries are detected
+   and reported. Provenance is not ADR-0044 certification.
 
 `validate-docs.sh` runs management-plane metadata/link/privacy gates with
 project-context content excluded (ADR-0049); `mddocs/projects/index.md` and

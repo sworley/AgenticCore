@@ -33,8 +33,10 @@ docs-engineer (executes), docs-reviewer (gate).
 > [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) in
 > **preserve/raw project-import mode** (`--mode preserve`) for deterministic
 > coverage + byte-for-byte hash-verified copy + minimal context-index repair +
-> registry/nav merge + migration provenance (`mddocs/projects/migration-manifest.yaml`
-> plus per-context `migration.manifest.yaml` sidecars). Framework-doc metadata,
+> registry/nav merge + compact migration provenance
+> (`mddocs/projects/migration-manifest.yaml` plus per-context
+> `migration.manifest.yaml` snapshot summaries; per-file hashes opt-in).
+> Framework-doc metadata,
 > link, em-dash, nav, and non-secret privacy findings are advisory counts; only
 > secrets/credentials/CUI block. The HIL does not run the script by hand.
 > `--source` accepts a prior harness root with `mddocs/projects/` or `projects/`,

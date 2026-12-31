@@ -74,12 +74,13 @@ PROFILE_SET=0            # 1 when --profile was supplied explicitly
 REGEN=0       # 1 when --regen: regenerate agents/models (skip export on existing tree)
 MIGRATE_PROJECTS=""       # optional: prior harness root / projects dir to migrate (Flow A)
 MIGRATE_SOURCE_DESC=""    # validated source shape, for confirmation display
+MIGRATE_EXCLUDES=()       # optional repeatable source-relative globs to exclude from migration
 
 usage() {
   cat >&2 << 'EOF'
 Usage: adopt.sh [--target <dir>] [--slug <SLUG>] [--flow empty|rehome]
                 [--tool none|opencode|codex] [--profile <name>]
-                [--migrate-projects <dir>]
+                [--migrate-projects <dir>] [--migrate-exclude <glob>]...
                 [--regen] [--dry-run] [--force] [-y|--yes]
 
 Single-command adopter onboarding wrapper. Runs the post-clone stages:
@@ -130,6 +131,13 @@ framework and opening an agentic session remain manual.
                           with --flow rehome or --regen (use the
                           ac-project-context-migration skill for existing
                           harnesses). Destination is implicit.
+  --migrate-exclude <glob>
+                          Repeatable. Exclude a source-relative path/glob from
+                          the project migration (passed to migrate-projects.py
+                          --exclude; e.g. 'acme/evidence/foo.yaml'). Paths are
+                          relative to the source projects/ plane. Requires
+                          --migrate-projects. This drops the path from the
+                          import; it is not a false-positive waiver.
   --regen                 Force-regenerate the agent adapter and re-apply the
                           model distribution, refreshing the framework's
                           canonical agent source + setup scripts into the
@@ -184,6 +192,7 @@ while [ $# -gt 0 ]; do
     --tool)                 TOOL="$2"; TOOL_SET=1; shift 2 ;;
     --profile)              PROFILE="$2"; PROFILE_SET=1; shift 2 ;;
     --migrate-projects)     MIGRATE_PROJECTS="$2"; shift 2 ;;
+    --migrate-exclude)      MIGRATE_EXCLUDES+=("$2"); shift 2 ;;
     --regen)                 REGEN=1; shift ;;
     --dry-run)               DRY_RUN=1; shift ;;
     --force)                 FORCE=1; shift ;;
@@ -227,6 +236,10 @@ if [ -n "$MIGRATE_PROJECTS" ]; then
     err "expected a harness root with mddocs/projects/ or projects/, or a projects/ directory"
     exit 1
   fi
+fi
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ] && [ -z "$MIGRATE_PROJECTS" ]; then
+  err "--migrate-exclude requires --migrate-projects (it is a source-relative migration exclude glob)"
+  exit 1
 fi
 
 # ---------------------------------------------------------------------------
@@ -289,6 +302,9 @@ confirm_target() {
     printf 'Migrate projects:   %s\n' "$MIGRATE_PROJECTS" >&2
     printf '                    (%s -> %s/mddocs/projects/; preserve mode; source is read-only)\n' \
       "$MIGRATE_SOURCE_DESC" "$TARGET" >&2
+    if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+      printf 'Migrate excludes:   %s\n' "${MIGRATE_EXCLUDES[*]}" >&2
+    fi
   fi
   printf '\n' >&2
   printf 'This directory will be created (mkdir -p) and populated with the\n' >&2
@@ -566,6 +582,11 @@ EXPORT_ARGS=(--target "$BASE_TARGET" --slug "$SLUG")
 [ "$DRY_RUN" -eq 1 ] && EXPORT_ARGS+=(--dry-run)
 [ "$FORCE" -eq 1 ] && EXPORT_ARGS+=(--force)
 [ -n "$MIGRATE_PROJECTS" ] && EXPORT_ARGS+=(--migrate-projects "$MIGRATE_PROJECTS")
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+  for _mig_exclude in "${MIGRATE_EXCLUDES[@]}"; do
+    EXPORT_ARGS+=(--migrate-exclude "$_mig_exclude")
+  done
+fi
 # AP-085: adopt.sh already confirmed --target above (or was given --yes).
 # Always pass --yes to export-framework.sh so it does not prompt a second
 # time for the same path that was already confirmed at this level.

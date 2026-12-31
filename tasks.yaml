@@ -2138,3 +2138,77 @@ tasks:
     updated: "2026-12-30"
     started_at: "2026-12-30T23:25:32"
     completed_at: "2026-12-30T23:25:32"
+
+  - id: AC-0053
+    title: "Expose --migrate-exclude pass-through during adoption and clarify failed-export retry state"
+    description: |
+      Adoption with --migrate-projects exposed a blocking secret-scan false
+      positive on a project evidence resource ID. migrate-projects.py already
+      supports --exclude <glob>, but adopt.sh and export-framework.sh had no
+      pass-through option, so HIL could not retry with an exclusion without
+      bypassing the adoption flow. Add repeatable --migrate-exclude <glob> to
+      adopt.sh and export-framework.sh (requires --migrate-projects), show
+      excludes in target confirmation/dry-run, pass through to
+      migrate-projects.py --exclude, and reject migrate-exclude without
+      migrate-projects before mutation. Clarify that exclude drops paths from
+      import and is not a false-positive secret waiver. When migration fails
+      during Flow A export, print that the target was partially created and
+      that it must be removed before retrying. Update docs/help/tests.
+    acceptance_criteria:
+      - "adopt.sh and export-framework.sh accept repeatable --migrate-exclude <glob>; reject it when --migrate-projects is absent"
+      - "excludes are passed to migrate-projects.py --exclude; target confirmation and dry-run show the excludes"
+      - "failed migration during Flow A reports partial target path and instructs removal before retry"
+      - "docs/help state exclude is source-relative, repeatable, and not a false-positive secret waiver"
+      - "tests cover pass-through exclude, dry-run output, rejection, partial-target guidance; pass"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0048, ADR-0049]
+    priority: P1
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-migrate-exclude-provenance"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T23:52:59"
+    completed_at: "2026-12-30T23:52:59"
+
+  - id: AC-0054
+    title: "Simplify preserve migration provenance to compact snapshot digests; make per-file hashes opt-in"
+    description: |
+      Preserve import persisted source and destination SHA-256 for every project
+      file in per-context migration.manifest.yaml sidecars. That per-file map is
+      large tracked metadata, largely duplicates unchanged source/destination
+      hashes, and is not re-checked by the harness; copy verification already
+      hashes files transiently. Replace the default with compact per-context
+      provenance (file_count, source_snapshot_sha256, index_repair) plus compact
+      context records (including snapshot_sha256) in the top-level ledger.
+      Remove per-file hashes from unscoped records by default. Keep per-file
+      source/destination SHA-256 entries behind opt-in
+      --record-file-hashes. Update ADR-0049 D3, metadata-standard section 12,
+      docs, skill, and tests.
+    acceptance_criteria:
+      - "default preserve provenance writes compact context records with snapshot_sha256 and sidecar file_count/source_snapshot_sha256/index_repair, with no per-file files map"
+      - "default unscoped ledger records paths without per-file hashes; top-level source_snapshot_sha256 remains"
+      - "migrate-projects.py --record-file-hashes opts in to per-file source/destination SHA-256 entries and ledger records file_hashes_recorded"
+      - "transient copy SHA-256 verification remains mandatory for every copied file"
+      - "ADR-0049 D3, metadata-standard section 12, migrate-projects docs/skill/help updated to compact provenance"
+      - "tests cover compact default, opt-in per-file hashes, and unchanged copy verification; pass"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0049]
+    priority: P2
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: merged
+    branch: "fix/adopt-migrate-exclude-provenance"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T13:58:19"
+    completed_at: "2026-12-31T13:58:19"

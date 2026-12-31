@@ -52,9 +52,11 @@ benches:
 
 - `.00` and `.01` are always `locked: true`
 - `.00` is provisioned by fresh adoption (`adopt.sh`) or explicit HIL direction; agents never auto-provision or modify `.00` (Invariant 7)
+- Only `.01` Lead-Engineer creates/scales benches and owns Git/worktree administration; `.00` lead requests additional HIL-assisted workbenches through `.01` (ADR-0051)
 - Never run `git worktree remove` on a bench with `locked: true` without written HIL instruction in the current conversation
-- Update status to `torn_down` immediately after `git worktree remove`
+- Update status to `torn_down` immediately after `git worktree remove`; the branch remains durable unless the HIL explicitly retires it
 - Keep historical entries - do not delete torn-down entries
+- `.00`/`.02+` are linked worktrees of `.01`; remote is optional and HIL-decided
 
 ## Operations
 

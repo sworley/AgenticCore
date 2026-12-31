@@ -77,6 +77,10 @@ def codex_toml(manifest: dict) -> str:
         "# the thread/project cwd (an explicit cwd resolves against the app-server",
         "# process cwd, which breaks when the app-server/daemon runs elsewhere).",
         "",
+        "[agents]",
+        "enabled = true",
+        "max_concurrent_threads_per_session = 4",
+        "",
     ]
     for s in manifest["servers"]:
         lines.append(f"[mcp_servers.{s['id']}]")

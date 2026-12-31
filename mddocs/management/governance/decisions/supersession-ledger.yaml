@@ -75,3 +75,12 @@ supersessions:
     outcome: "superseded by ADR-0047 - carries forward the manifest single-source and per-runtime wiring; codex config omits explicit server cwd so Codex uses the project thread cwd (explicit cwd resolves against app-server process cwd and breaks required MCP startup when the app-server/daemon runs elsewhere)"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0019
+    superseding: ADR-0050
+    status: superseded
+    date: 2026-12-31
+    ticket: AC-0055
+    disposition: superseded
+    outcome: "superseded by ADR-0050 - carries forward the delegation chain, persona model, bounded-context worker axiom, reviewer ledger, and delegation autonomy; clarifies lead-engineer as canonical agent with baseline-steward/hil-assistant personae, retires attendant, defines .01 top authority under HIL, and separates bench team orchestration from Git/scale-out authority"
+    retired: false
+    retired_git_ref: null

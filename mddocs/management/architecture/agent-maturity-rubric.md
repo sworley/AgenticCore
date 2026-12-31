@@ -54,8 +54,8 @@ same L3 technique; it only changes scope, not the level.
 | `aws-architect` | L2 | worker |
 | `security-engineer` | L2 | worker |
 | `release-engineer` | L2 | worker |
-| `attendant` | L2 | worker |
-| `hil-assistant` | L2 | worker (HIL-directed; Pattern H caps autonomy) |
+| `attendant` | L2 | worker (retired legacy Pattern W alias) |
+| `hil-assistant` | L2 | worker (HIL-directed; `.00` persona overlay on `lead-engineer`) |
 
 ## Delineation rules
 

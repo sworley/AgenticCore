@@ -1,8 +1,9 @@
 # ADR-0019: Agentic Role Hierarchy, Persona Convention, Bounded-Context Worker Axiom, Reviewer Ledger as Framework Primitive, and Delegation Autonomy Boundary
 
 **Date:** 2026-07-10
-**Status:** accepted
+**Status:** superseded
 **Supersedes:** -
+**Superseded by:** ADR-0050
 
 ## Prior Art
 

@@ -144,7 +144,7 @@ Lead-engineer merges immediately on receipt:
 git checkout main
 git merge --no-ff feat/TC-002-add-ci-pipeline \
   -m "feat: add Git CI pipeline for mdBook Pages [TC-002]"
-git push origin main
+git push origin main   # only when a remote is configured and HIL approves; remote is optional
 ```
 
 Updates `tasks.yaml`:

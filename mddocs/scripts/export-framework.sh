@@ -619,6 +619,11 @@ swap_adopter_root_agent() {
   fi
 
   cp "$template" "$repo_dir/AGENT.md"
+  # Codex loads AGENTS.md as its project instruction surface. Keep it in sync
+  # with the adopter root AGENT.md so the framework's baseline-steward pointer
+  # never leaks into the adopter and Codex receives the full Lead-Engineer
+  # persona, delegation/skill protocol, and policy rules.
+  cp "$repo_dir/AGENT.md" "$repo_dir/AGENTS.md"
 }
 
 write_slug_files() {
@@ -669,6 +674,12 @@ write_slug_files() {
   if [ -f "$repo_dir/PROCESS.md" ]; then
     sed -i.bak -E "s#Branch naming: \`<type>/<ticket-id>-<short-slug>\`#Branch naming: \`<type>/${slug}-NNNN-<short-slug>\`#" "$repo_dir/PROCESS.md" 2>/dev/null || true
     rm -f "$repo_dir/PROCESS.md.bak"
+  fi
+
+  # AGENTS.md is the Codex-loaded instruction surface; keep it synchronized with
+  # the slug-updated adopter root AGENT.md.
+  if [ -f "$repo_dir/AGENT.md" ]; then
+    cp "$repo_dir/AGENT.md" "$repo_dir/AGENTS.md"
   fi
 }
 

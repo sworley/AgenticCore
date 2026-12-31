@@ -46,7 +46,7 @@ decisions get a new ADR that references the one it replaces.
 | [ADR-0016](adr-0016-agentic-toolchain-secret-management.md) | Agentic Toolchain Secret Management | accepted | 2026-07-02 |
 | [ADR-0017](adr-0017-outer-dependencies-and-portability.md) | Outer Dependencies and Portable Configuration | accepted | 2026-07-02 |
 | [ADR-0018](adr-0018-credential-injection-pattern.md) | Credential Injection Pattern | accepted | 2026-07-02 |
-| [ADR-0019](adr-0019-role-hierarchy-persona-convention-security-audit-contract.md) | Role Hierarchy, Persona Convention, Bounded-Context Worker Axiom, Reviewer Ledger as Framework Primitive, and Delegation Autonomy Boundary | accepted | 2026-07-10 |
+| [ADR-0019](adr-0019-role-hierarchy-persona-convention-security-audit-contract.md) | Role Hierarchy, Persona Convention, Bounded-Context Worker Axiom, Reviewer Ledger as Framework Primitive, and Delegation Autonomy Boundary | superseded (by ADR-0050) | 2026-07-10 |
 | [ADR-0020](adr-0020-default-model-selection.md) | Default Model Selection for opencode Sessions | accepted | 2026-07-21 |
 | [ADR-0021](adr-0021-per-agent-model-tiering.md) | Per-Agent Model Tiering (Opt-In Overrides on Top of the Default) | accepted | 2026-07-29 |
 | [ADR-0022](adr-0022-git-pre-commit-permission-order-check.md) | Git-Native Pre-Commit Permission-Order Check and Install-Only Hook Installer | proposed | 2026-07-30 |

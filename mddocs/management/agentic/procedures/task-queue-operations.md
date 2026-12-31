@@ -60,7 +60,7 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `branch_ready` | bench-lead (via relay) | Deliverables committed, awaiting HIL review |
 | `awaiting_review` | lead-engineer | HIL review explicitly requested |
 | `accepted` | lead-engineer (on HIL LGTM) | Approved; ready to merge |
-| `merged` | lead-engineer (in the ticket's final PR) | Landed to `dev` on PR merge (integration surface; not yet release-selected - ADR-0026) |
+| `merged` | lead-engineer (in the ticket's final PR) | Integrated into the repository integration branch (`main` for adopter/general work; framework `dev` per ADR-0026). Branch push/remote is optional and HIL-decided. |
 
 ---
 
@@ -226,3 +226,17 @@ Bench leads cannot write `tasks.yaml` directly. Use `relay-pending.md`:
 ```
 
 The lead-engineer processes relay items at session open.
+
+### Workbench requests
+
+- Every bench is provisioned by `.01` Lead-Engineer through a ticket/branch.
+- Standard `.02+` requests: `.01` turns a `ready` task into a claimed ticket,
+  branch, and bench.
+- `.00` HIL-assisted request: the `.00` Lead-Engineer asks `.01` Lead-Engineer
+  for an additional workbench. `.01` records the request in `tasks.yaml` and
+  provisions the next free bench ID; the `.00` lead remains HIL-facing.
+- POC/COA/R&D/operational/delivery work are ordinary task types; there is no
+  separate POC lifecycle.
+- Bench leads cannot create/scale benches or manage Git/worktrees/remotes.
+- When a workbench is decommissioned, its branch remains durable; `.01` may
+  integrate a retained branch into `main` under HIL approval and governance.

@@ -66,7 +66,7 @@
 #   After any change here or in .agents/<name>.md: run .agents/sync-agents.sh
 
 lead-engineer:
-  description: "Lead engineer for agentic orchestration. Manages task queue, bench lifecycle, and HIL coordination. Primary entry point for all work."
+  description: "Canonical lead-engineer agent role across benches. Owns task queue, bench lifecycle, HIL coordination, and Git/worktree authority; persona is selected by bench context (lead-engineer, baseline-steward, hil-assistant)."
   opencode:
     mode: primary
     # model tier: opus-4-8 - sole task-queue/bench coordinator; routing and gate
@@ -111,13 +111,13 @@ ai-engineer:
       edit: allow
 
 attendant:
-  description: "Customer/project plane lead (Pattern W) in the .00 worktree. Facilitates customer/project tasks autonomously on behalf of the HIL; reports via relay-pending.md."
+  description: "Legacy Pattern W attendant persona alias (retired). .00 customer/project facilitation is owned by the .00 Lead-Engineer under the hil-assistant persona; retained only for compatibility."
   opencode:
     mode: primary
     # model tier: sonnet-5 - balanced general/authoring workload (ADR-0021)
 
 baseline-steward:
-  description: "Owns the AgenticCore framework improvement lifecycle and release process - governance, baseline versioning, propagation guidance, and framework release ownership/gating. Delegates tactical release execution to release-engineer (HIL → baseline-steward → release-engineer). Never operates in customer project benches or touches deployment tooling."
+  description: "baseline-steward persona overlay for the framework .01 Lead-Engineer agent - owns framework improvement lifecycle, versioning, propagation, and release gate; delegates tactical release execution to release-engineer. Not a separate agent authority."
   opencode:
     mode: subagent
     # model tier: opus-4-8 - framework-steward role (this repo's analogue to
@@ -171,7 +171,7 @@ ux-engineer:
     # model tier: sonnet-5 - balanced general/authoring workload (ADR-0021)
 
 hil-assistant:
-  description: "HIL-proximate collaborator in the .00 workspace - personal management plane for scratch, oversight, and cross-bench coordination. Subordinate to .01 Lead-Engineer for framework tasks. Pattern H bench-lead."
+  description: "hil-assistant persona overlay for the .00 Lead-Engineer agent - HIL-proximate collaborator for the long-lived .00 HIL workbench, daily HIL activity, and HIL-assisted workbench requests through .01."
   opencode:
     mode: primary
     # model tier: sonnet-5 - balanced general/authoring workload (ADR-0021)

@@ -877,7 +877,7 @@ else
     # Stage ONLY adoption-managed tracked paths (git add -u); never stage
     # untracked/customer files (Flow B customer files stay untouched).
     cleanup_paths=()
-    for _cp in bench-registry.yaml start-opencode.sh start-codex.sh .opencode/agents .codex/agents; do
+    for _cp in bench-registry.yaml start-opencode.sh start-codex.sh .opencode/agents .codex/agents AGENT.md AGENTS.md; do
       [ -e "$TARGET/$_cp" ] && cleanup_paths+=("$_cp")
     done
     if [ "${#cleanup_paths[@]}" -gt 0 ] \

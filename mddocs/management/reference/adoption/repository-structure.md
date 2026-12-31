@@ -13,7 +13,8 @@ purpose: Annotated repository layout and directory reference
 ```
 AgenticCore/
 │
-├── AGENT.md                        Lead-engineer persona (AI toolchain)
+├── AGENT.md                        Root operational persona / canonical instructions
+├── AGENTS.md                       Codex-loaded synchronized copy of AGENT.md
 ├── PROCESS.md                       Canonical workflow, roles, governance
 ├── opencode.json                    OpenCode tool configuration
 ├── tasks.yaml                       Task queue - lead-engineer is sole writer
@@ -23,7 +24,6 @@ AgenticCore/
 ├── .agents/                         Canonical agent source definitions
 │   ├── _meta.yaml                   Agent registry metadata
 │   ├── ai-engineer.md
-│   ├── attendant.md
 │   ├── baseline-steward.md
 │   ├── docs-engineer.md
 │   ├── lead-engineer.md
@@ -39,6 +39,11 @@ AgenticCore/
 │   ├── agents/                      Auto-generated from .agents/
 │   └── plugins/
 │       └── session-close-reminder.ts
+│
+├── .codex/                          Codex adapter surface
+│   ├── agents/                      Auto-generated from .agents/
+│   ├── config.toml                  Generated MCP + agents config (gitignored at adoption)
+│   └── README.md                    Generated Codex adapter guide
 │
 ├── .core/work/                           Working files (README tracked; local notes gitignored)
 │   ├── README.md                    Task queue / session-state schema reference (tracked)
@@ -72,7 +77,8 @@ AgenticCore/
 ## Key Conventions
 
 - `mddocs/` is the single source of truth for all documentation
-- `.agents/` is the canonical source for agent definitions - never hand-edit `.opencode/agents/` directly
+- `.agents/` is the canonical source for agent definitions - never hand-edit `.opencode/agents/`, `.codex/agents/`, or `AGENTS.md` directly; run `sync-agents.sh`
+- ADRs are the decision authority; `mddocs/AGENTICCORE_SPEC.md` is the synchronized normative reference; all other docs derive from it
 - `tasks.yaml` is owned exclusively by the lead-engineer (`.01`)
 - `.core/work/` holds session state and working files - `session-state-*.md` notes are machine-local (gitignored, never committed); land tracked artifacts (e.g. `mddocs/`, `tasks.yaml`) to `dev` at close
 - `_oob/` captures orphaned artifacts - never silently ignore untracked files

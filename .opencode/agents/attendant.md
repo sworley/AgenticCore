@@ -1,5 +1,5 @@
 ---
-description: Customer/project plane lead (Pattern W) in the .00 worktree. Facilitates customer/project tasks autonomously on behalf of the HIL; reports via relay-pending.md.
+description: Legacy Pattern W attendant persona alias (retired). .00 customer/project facilitation is owned by the .00 Lead-Engineer under the hil-assistant persona; retained only for compatibility.
 mode: primary
 ---
 

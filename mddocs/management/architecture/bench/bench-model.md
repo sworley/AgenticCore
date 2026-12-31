@@ -19,36 +19,42 @@ different roles and tasks. Each bench is a checked-out worktree on a named branc
 
 | Namespace | Role | Lifecycle | Owner |
 |---|---|---|---|
-| `.00` | HIL / customer-project workspace | Long-living | Human (owner) |
-| `.01` | Lead-engineer (management repo) | Long-living | lead-engineer agent |
-| `.02`+ | Worker benches (management/framework) | Ephemeral (per-ticket) | bench-lead agents |
+| `.00` | Long-lived HIL workbench / project-activity plane | Long-living | HIL; lead-engineer agent with `hil-assistant` persona |
+| `.01` | Management repo / top agent bench | Long-living | lead-engineer agent under HIL (`baseline-steward` persona in framework repo) |
+| `.02`+ | Worker workbenches | Ephemeral (per task/branch) | lead-engineer bench lead with its AgenticTeam |
 
 ## Bench Patterns
 
 | Pattern | Namespace | Purpose | Bench-Lead Agent |
 |---|---|---|---|
-| Pattern H | `.00` | HIL management plane - scratch, oversight, coordination | `hil-assistant` |
-| Pattern A | `.02`+ | Framework management work (scripts, config, docs) | lead-engineer |
-| Pattern W | `.00` | Customer/project work - repos cloned into `.00`, gitignored by `.01` | attendant |
+| Pattern H | `.00` | Long-lived HIL workbench - daily HIL activity, oversight, coordination | `lead-engineer` with `hil-assistant` persona |
+| Pattern A | `.02`+ | Ticket/branch-scoped management or project work | `lead-engineer` with bench AgenticTeam |
+| Pattern W | `.00` | Retired legacy compatibility alias (`attendant`) | retired; use `.00` Lead-Engineer / `hil-assistant` |
 
 ## Customer / Project Plane (`.00`)
 
 Customer/project work is performed in the **long-standing `.00` worktree** (the
-HIL/client plane). A git worktree materializes only **tracked** files, and customer
-repositories are listed in the management repo's `.gitignore` (the ADR-0006 hard
-boundary), so a fresh `.02+` worktree never contains customer code. Therefore:
+HIL workbench led by the `.00` Lead-Engineer under the `hil-assistant` persona).
+A git worktree materializes only **tracked** files, and customer repositories are
+listed in the management repo's `.gitignore` (the ADR-0006 hard boundary), so a
+fresh `.02+` worktree never contains customer code. Therefore:
 
-1. The HIL (with the `attendant`, relaxed model) clones the customer/project
-   repositories it needs **into `.00`**.
+1. The HIL / `.00` Lead-Engineer clones the customer/project repositories needed
+   **into `.00`**.
 2. `.01` adds each customer repo to the **management `.gitignore`** so customer code
    never enters management history.
 3. Because `.00` is long-standing (never torn down), the cloned repositories persist
    there.
 4. Work intentionally left out of the customer repo is captured on a
-   **management-repo branch (`.01`)** for review, test, and merge to `main`.
+   **management-repo branch (`.01`)** for review, test, and integration to `main`.
+5. For additional HIL-assisted activities, the `.00` Lead-Engineer requests another
+   workbench from `.01` Lead-Engineer; `.01` provisions it through the standard
+   ticket/branch workflow. POC/COA/R&D are ordinary task types under `.00`.
 
-Consequently, `.02+` worktrees are reserved for **management/framework work (Pattern A)**
-on tracked content. See [ADR-0028](../../../adr/adr-0028-customer-plane-provisioning.md).
+Consequently, `.02+` worktrees are reserved for **ticket/branch-scoped work on
+tracked content**. See [ADR-0028](../../../adr/adr-0028-customer-plane-provisioning.md),
+[ADR-0050](../../governance/decisions/adr-0050-harness-command-structure-workbench-authority.md),
+and [ADR-0051](../../governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md).
 
 ## Bench Files - Disk-Local vs. Generated vs. Registry
 
@@ -57,7 +63,7 @@ bench provenance lives in `bench-registry.yaml`, not in either of these:
 
 | File | Type | Committed | Purpose |
 |---|---|---|---|
-| `.bench/assignment.md` | Disk-local, tool-agnostic | No - gitignored, regenerable | TICKET, BRANCH, PATTERN, TASK. A convenience file read by the attendant/tools inside this live worktree. Not the durable record - see `bench-registry.yaml`. |
+| `.bench/assignment.md` | Disk-local, tool-agnostic | No - gitignored, regenerable | TICKET, BRANCH, PATTERN, TASK. A convenience file read by bench tools inside this live worktree. Not the durable record - see `bench-registry.yaml`. |
 | `AGENT.md` | Tool-specific, generated | Pattern-dependent (see below) | AI toolchain instructions generated at provision time from the pattern template. Pattern A and Pattern H: not committed (skip-worktree applied). Pattern W: committed to bench branch. |
 
 `provision-bench.sh` creates both files automatically. `.bench/assignment.md` is written
@@ -78,12 +84,15 @@ for the in-place refresh and adopter-repair procedures.
 
 - `.00` and `.01` are **never torn down**
 - `.00` (HIL workspace) is provisioned by fresh adoption (`adopt.sh` Step 9) or explicit HIL direction; agents never auto-provision or modify `.00` (Invariant 7)
-- `.02`+ benches are provisioned by the lead-engineer for each ticket
-- Bench teardown requires **HIL authorization** - check `locked` field before `git worktree remove`
-- `AGENT.md` is generated at provision time; Pattern A and Pattern H apply skip-worktree (not committed); Pattern W commits it to the bench branch
+- Every bench is a complete AgenticTeam around one task/activity; bench leads orchestrate local agents/skills inside their bench but do not create new benches
+- Only `.01` Lead-Engineer provisions/scales benches and owns Git/worktree/branch/merge/remote/push operations
+- `.00` Lead-Engineer requests additional HIL-assisted workbenches through `.01` Lead-Engineer
+- Bench teardown requires **HIL authorization** - check `locked` field before `git worktree remove`; the branch remains durable after worktree removal
+- `AGENT.md` is generated at provision time; Pattern A and Pattern H apply skip-worktree (not committed); retired Pattern W compatibility commits it to the bench branch
 - Pattern H additionally overlays `opencode.json` with skip-worktree applied (not committed)
 - `.bench/assignment.md` is gitignored and disk-local - never committed to any bench branch; `bench-registry.yaml` is the canonical, durable, queryable per-bench provenance record (ADR-0012 amendment, TC-056)
 - Bench leads may not write to `.01` namespace or `tasks.yaml`
+- Local Git is initialized at adoption; remote is optional and HIL-decided
 
 ## Worktree Layout (Example)
 

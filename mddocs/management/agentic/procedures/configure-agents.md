@@ -35,6 +35,8 @@ agents used by the runtime. It has three layers:
 | `.agents/` | Canonical agent definitions (`_meta.yaml`, `<name>.md`) |
 | `.agents/sync-agents.sh` | Generates tool-specific files from `.agents/` |
 | `.opencode/agents/` | OpenCode agents - auto-generated, do not hand-edit |
+| `.codex/agents/` | Codex custom agents - auto-generated, do not hand-edit |
+| `AGENTS.md` | Codex-loaded synchronized copy of `AGENT.md` - auto-generated |
 | `.core/agents/_context.md` | Shared context inherited by all agents |
 | `_config/` | AGENT.md recovery archive (see the sync runbook) |
 
@@ -49,7 +51,7 @@ bash .agents/sync-agents.sh
 ### Step 2 - Review the generated files
 
 ```sh
-git diff .opencode/agents/
+git diff .opencode/agents/ .codex/agents/ AGENTS.md
 ```
 
 Confirm frontmatter (description, mode, permission) is correct and the generated
@@ -63,7 +65,7 @@ Wire the MCP servers the agents rely on. See
 ### Step 4 - Stage and commit
 
 ```sh
-git add .agents/ .opencode/agents/
+git add .agents/ .opencode/agents/ .codex/agents/ AGENTS.md
 git status
 # Present to HIL and wait for LGTM
 git commit -m "feat: configure agent namespace [AC-NNNN]"

@@ -59,6 +59,36 @@ Required response (do this, do not skip or substitute a greeting):
 3. Verify `tasks.yaml` reflects end-of-session state (final ticket PR records `merged`; correct late state via normal PR flow)
 4. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
 
+## Command, Delegation, and Skill Protocol
+
+- The HIL owns the harness. The `.01` Lead-Engineer is the top agent under the
+  HIL and owns the management plane, task queue, bench lifecycle, and Git/
+  worktree administration. It also coordinates `.00` and `.02+` bench
+  orchestration and bench management.
+- Every bench is a complete team around one task/activity. A bench lead
+  orchestrates its own team (additional subagents/skills inside the bench) but
+  does not create new benches or manage Git worktrees/branches/remotes. Only
+  `.01` Lead-Engineer scales benches and reconciles Git.
+- `.00` is the long-lived HIL-owned workbench (`hil-assistant` persona on the
+  canonical `lead-engineer` agent role). `.00` bench requests go through `.01`
+  Lead-Engineer; `.00` agents yield bench and Git worktree resolution to `.01`.
+  HIL traffic for formal tasking, merges, pushes, and bench lifecycle goes
+  through `.01`; direct HIL interaction with the `.00` local bench is the
+  explicit exception.
+- **Delegate before task work:** use the runtime's subagent mechanism to spawn
+  the named specialist (docs-engineer, docs-reviewer, code-reviewer,
+  security-reviewer, ops-engineer, release-engineer, orchestrator, cloud/infra
+  specialists). If the runtime cannot spawn the required agent, surface the
+  capability gap rather than silently self-executing.
+- **Skill-first:** check available skills before starting a task and load the
+  matching `SKILL.md` (`ac-nav`, `ac-release`, `ac-project-context-migration`,
+  or adopter skills).
+- `lead-engineer` is the canonical agent role across benches; `hil-assistant`
+  and `baseline-steward` are personae. `attendant` is retired.
+- Normative reference: `mddocs/AGENTICCORE_SPEC.md` is derived from the ADRs;
+  `.core/agents/_context.md` is the short-form quick reference. ADRs govern
+  decisions; derived docs follow the spec.
+
 ## Standing Rules
 
 <!-- BEGIN security-policy-standing-rules -->

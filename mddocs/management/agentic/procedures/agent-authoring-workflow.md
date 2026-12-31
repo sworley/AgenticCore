@@ -11,7 +11,7 @@ purpose: Author agent operation workflows
 # Procedure: Agent Authoring Workflow
 
 **Status:** Accepted
-**Applies to:** AI toolchain (`.agentic/agents/`) and opencode (`.opencode/agents/`)
+**Applies to:** OpenCode (`.opencode/agents/`) and Codex (`.codex/agents/`, root `AGENTS.md`)
 
 ---
 
@@ -43,14 +43,16 @@ metadata file for tool-specific frontmatter.
 │   ├── security-engineer.md
 │   └── security-reviewer.md
 │
-├── .agentic/agents/                 ← generated - AI toolchain format
+├── .codex/agents/                  ← generated - codex format
 │   └── <name>.md                   ← AUTO-GENERATED - do not hand-edit
 │
 └── .opencode/agents/               ← generated - opencode format
+└── .codex/agents/                  ← generated - codex format
+└── AGENTS.md                       ← generated Codex copy of AGENT.md
     └── <name>.md                   ← AUTO-GENERATED - do not hand-edit
 ```
 
-**Rule:** `.agentic/agents/` and `.opencode/agents/` are generated outputs.
+**Rule:** `.opencode/agents/`, `.codex/agents/`, and `AGENTS.md` are generated outputs.
 Never hand-edit them. All changes go through `.agents/` and `sync-agents.sh`.
 
 ---
@@ -123,12 +125,12 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
    cd <program>.01
    .agents/sync-agents.sh
    ```
-   This writes both `.agentic/agents/<name>.md` and `.opencode/agents/<name>.md`
+   This writes `.opencode/agents/<name>.md`, `.codex/agents/<name>.toml`, and root `AGENTS.md`
    with the correct frontmatter for each tool prepended to the shared body.
 
 5. **Verify the output.**
    ```zsh
-   head -10 .agentic/agents/<name>.md
+   head -10 .codex/agents/<name>.toml
    head -10 .opencode/agents/<name>.md
    ```
    Confirm frontmatter is correct for each tool. Confirm body content is identical.
@@ -139,13 +141,15 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
 7. **Commit all changes together** on the task branch:
    - `.agents/<name>.md` - new body file
    - `.agents/_meta.yaml` - updated metadata
-   - `.agentic/agents/<name>.md` - generated output
+   - `.codex/agents/<name>.toml` - generated output
    - `.opencode/agents/<name>.md` - generated output
-   - `.agentic/agents/lead-engineer.md` - roster update (generated)
+   - `.codex/agents/<name>.toml` - generated output
+   - `AGENTS.md` - Codex-loaded copy of `AGENT.md`
+   - `.codex/agents/lead-engineer.toml` - roster update (generated)
    - `.opencode/agents/lead-engineer.md` - roster update (generated)
 
    ```zsh
-   git add .agents/ .agentic/agents/ .opencode/agents/
+   git add .agents/ .opencode/agents/ .codex/agents/ AGENTS.md
    git commit -m "feat(AC-NNNN): add <name> agent"
    ```
 
@@ -155,7 +159,7 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
 
 1. **Edit the body file only.**
    Make changes in `.agents/<name>.md`.
-   Never edit `.agentic/agents/<name>.md` or `.opencode/agents/<name>.md` directly.
+   Never edit `.opencode/agents/<name>.md`, `.codex/agents/<name>.toml`, or `AGENTS.md` directly.
 
 2. **Edit `_meta.yaml` if frontmatter changes.**
    Frontmatter changes (description, mode, permissions) go in `_meta.yaml`.
@@ -167,7 +171,7 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
 
 4. **Commit the source and both generated outputs together.**
    ```zsh
-   git add .agents/ .agentic/agents/ .opencode/agents/
+   git add .agents/ .opencode/agents/ .codex/agents/ AGENTS.md
    git commit -m "chore(AC-NNNN): update <name> agent - <what changed>"
    ```
 
@@ -189,7 +193,7 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
 The sync script:
 - Reads `.agents/_meta.yaml` for the agent list and per-tool frontmatter
 - For each agent, reads `.agents/<name>.md` as the body
-- Writes `.agentic/agents/<name>.md` with AI toolchain frontmatter prepended
+- Writes `.codex/agents/<name>.toml` with name/description/developer_instructions
 - Writes `.opencode/agents/<name>.md` with opencode frontmatter prepended
 - Prepends an `AUTO-GENERATED` HTML comment to each output file
 - Exits non-zero if any source file is missing

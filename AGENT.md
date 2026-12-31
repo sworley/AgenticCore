@@ -70,6 +70,33 @@ Full procedure: `mddocs/management/agentic/procedures/session-open-checklist.md`
 
 Full procedure: `mddocs/management/agentic/procedures/session-close-checklist.md`
 
+## Command, Delegation, and Skill Protocol
+
+- The HIL owns the harness. The `.01` Lead-Engineer is the top agent under the
+  HIL and owns the management plane, task queue, bench lifecycle, and Git/
+  worktree administration. Framework `.01` uses the `baseline-steward` persona;
+  adopter project `.01` uses the `lead-engineer` persona.
+- Every bench is a complete team around one task/activity. A bench lead
+  orchestrates its own team (additional subagents/skills inside the bench) but
+  does not create new benches or manage Git worktrees/branches/remotes. Only
+  `.01` Lead-Engineer scales benches and reconciles Git. `.00` bench leads
+  coordinate upwards through `.01`; the HIL interacts directly with the `.00`
+  local bench and routes formal tasking/merge/push decisions through `.01`.
+- **Delegate before task work:** use the runtime's subagent mechanism to spawn
+  the named specialist (docs-engineer, docs-reviewer, code-reviewer,
+  security-reviewer, ops-engineer, release-engineer, orchestrator, cloud/infra
+  specialists). If the runtime cannot spawn the required agent, surface the
+  capability gap rather than silently self-executing.
+- **Skill-first:** check available skills before starting a task and load the
+  matching `SKILL.md` (`ac-nav`, `ac-release`, `ac-project-context-migration`,
+  or adopter skills).
+- Canonical agent role across benches is `lead-engineer`; `hil-assistant`
+  (`.00`) and `baseline-steward` (framework `.01`) are personae, not independent
+  authorities. `attendant` is retired.
+- Normative reference: `mddocs/AGENTICCORE_SPEC.md` is derived from the ADRs;
+  `.core/agents/_context.md` is the short-form quick reference. ADRs govern
+  decisions; derived docs follow the spec.
+
 ## Standing Rules
 
 <!-- BEGIN security-policy-standing-rules -->
@@ -128,8 +155,9 @@ These rules apply every session without exception:
 | Agent | Role |
 |---|---|
 | `orchestrator` | Routes complex multi-step tasks across agents |
-| `baseline-steward` | Pattern A framework flavor - framework improvement lifecycle, versioning, scrubbing, release lifecycle (this agent, `.01`) |
-| `lead-engineer` | Pattern A project flavor - task queue, bench lifecycle, agent coordination (project-space `.01`) |
+| `lead-engineer` | Canonical lead agent role across `.01`/`.00`/`.02+`; task queue, bench lifecycle, coordination, Git/worktree authority |
+| `baseline-steward` | Framework `.01` persona overlay on `lead-engineer` (this session): framework improvement lifecycle, versioning, release gate |
+| `hil-assistant` | `.00` persona overlay on `lead-engineer`; HIL-proximate workbench collaborator |
 | `docs-engineer` | Runbooks, ADRs, and mddocs/ maintenance |
 | `docs-reviewer` | Documentation quality gate - spell check, link check, style review before branch_ready |
 | `code-reviewer` | Code quality gate - correctness, clarity, and convention review before branch_ready |
@@ -138,8 +166,7 @@ These rules apply every session without exception:
 | `security-engineer` | Security controls and hook logic |
 | `security-reviewer` | Adversarial review of security-relevant changes |
 | `ai-engineer` | AI agent configuration, MCP server development, and AI-assisted workflow integration |
-| `attendant` | Pattern W bench-lead for project-scoped work |
-| `hil-assistant` | HIL-proximate collaborator in `.00` |
+| `attendant` | Retired legacy Pattern W alias; use `.00` Lead-Engineer / `hil-assistant` persona |
 | `ux-engineer` | UI/UX, information architecture, accessibility |
 | `azure-cloud-engineer` | Cloud architecture specialist - IaC, Well-Architected, region/compliance |
 | `aws-architect` | AWS cloud architecture SME - GovCloud (US), Well-Architected, DoD impact-level boundaries, Zero Trust, least privilege, SRE, DevSecOps |

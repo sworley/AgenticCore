@@ -173,6 +173,14 @@ nav:
         title: 'ADR-0048: Adoption-Time HIL Workspace Provisioning and Upgrade Preservation'
       - path: management/governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md
         title: 'ADR-0049: Project-Plane Preserve Import and Reference Policy'
+      - path: management/governance/decisions/adr-0050-harness-command-structure-workbench-authority.md
+        title: 'ADR-0050: Harness Command Structure, Workbench Authority, and Agent Persona Model'
+      - path: management/governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md
+        title: 'ADR-0051: Workbench Provisioning, Branch Retention, and Git Reconciliation'
+      - path: management/governance/decisions/adr-0052-documentation-authority-specification-sync.md
+        title: 'ADR-0052: Documentation Authority and Specification Synchronization'
+      - path: management/governance/decisions/adr-0053-codex-agent-runtime-wiring-parity.md
+        title: 'ADR-0053: Codex Agent Runtime Wiring and Delegation Parity'
       - path: management/governance/decisions/knowledge-map.md
         title: Knowledge Map (derived)
     - path: adr/index.md

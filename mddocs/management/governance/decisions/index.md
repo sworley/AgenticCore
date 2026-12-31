@@ -41,5 +41,9 @@ category: Governance
 | [ADR-0047](adr-0047-mcp-manifest-portable-codex-wiring.md) | MCP Server Manifest and Portable Per-Runtime Wiring | accepted | 2026-12-29 |
 | [ADR-0048](adr-0048-adoption-hil-workspace-provisioning-upgrade.md) | Adoption-Time HIL Workspace Provisioning and Upgrade Preservation | accepted | 2026-12-30 |
 | [ADR-0049](adr-0049-project-plane-preserve-import-and-reference-policy.md) | Project-Plane Preserve Import and Reference Policy | accepted | 2026-12-30 |
+| [ADR-0050](adr-0050-harness-command-structure-workbench-authority.md) | Harness Command Structure, Workbench Authority, and Agent Persona Model | accepted | 2026-12-31 |
+| [ADR-0051](adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md) | Workbench Provisioning, Branch Retention, and Git Reconciliation | accepted | 2026-12-31 |
+| [ADR-0052](adr-0052-documentation-authority-specification-sync.md) | Documentation Authority and Specification Synchronization | accepted | 2026-12-31 |
+| [ADR-0053](adr-0053-codex-agent-runtime-wiring-parity.md) | Codex Agent Runtime Wiring and Delegation Parity | accepted | 2026-12-31 |
 
 → [Historical ADR index](../../../adr/)

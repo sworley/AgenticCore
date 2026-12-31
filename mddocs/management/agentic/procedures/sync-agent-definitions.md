@@ -44,7 +44,7 @@ Review the output to confirm the expected files will be written.
 ### Step 3 - Review generated files
 
 ```sh
-git diff .opencode/agents/
+git diff .opencode/agents/ .codex/agents/ AGENTS.md
 ```
 
 Confirm the diffs match your intent.
@@ -52,7 +52,7 @@ Confirm the diffs match your intent.
 ### Step 4 - Stage and commit
 
 ```sh
-git add .agents/ .opencode/agents/
+git add .agents/ .opencode/agents/ .codex/agents/ AGENTS.md
 git status
 # Present summary to HIL and wait for LGTM
 git commit -m "feat: update agent definitions [AC-NNNN]"
@@ -73,7 +73,7 @@ git commit -m "feat: update agent definitions [AC-NNNN]"
 
 If generated files are incorrect:
 ```sh
-git checkout .opencode/agents/
+git checkout .opencode/agents/ .codex/agents/ AGENTS.md
 ```
 
 Fix the canonical source and re-run the sync.

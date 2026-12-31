@@ -63,19 +63,27 @@ Or use the script (recommended):
   --bench 02 --ticket TC-004 --type feat --slug add-ci-pipeline \
   --task "Brief description of the task"
 
-# Pattern W bench (customer/project-scoped work - attendant bench-lead):
+# Pattern W - RETIRED legacy compatibility alias (attendant)
+# New .00 HIL-assisted requests use the .00 Lead-Engineer / hil-assistant persona
+# and are provisioned by .01 Lead-Engineer through the standard workbench request.
 ./mddocs/scripts/provision-bench.sh \
   --bench 02 --ticket TC-004 --type feat --slug add-ci-pipeline \
   --pattern w \
   --task "Brief description of the task"
 ```
 
-**Pattern W provisioning notes:**
-- Use `--pattern w` for customer/project-scoped work benches where the attendant agent is the bench-lead
-- Pattern W selects the `.agents/bootstrap/bench-AGENT.md.pattern-w` template
-- Pattern W commits AGENT.md to the bench branch immediately after generation (no skip-worktree)
-- Pattern W bench branches do NOT merge AGENT.md back to main; teardown cherry-picks only tracked artifacts (e.g. `mddocs/`); session-state notes are machine-local and gitignored (never commit)
-- Pattern A behavior (skip-worktree, AGENT.md not committed) is unchanged
+**Pattern W notes (retired):**
+- `attendant` is retired; use the `.00` Lead-Engineer under the `hil-assistant`
+  persona for customer/project facilitation.
+- Pattern W remains only as a legacy compatibility alias; its template/content is
+  not the current workflow. Do not create new Pattern W benches.
+- Legacy Pattern W behavior (committed AGENT.md, branch retention) is preserved
+  for existing benches; new `.00`/`.02+` work follows Pattern H/A and ADR-0051.
+
+**`lead-engineer` is the canonical lead agent** at every bench. `hil-assistant`
+(`.00`) and `baseline-steward` (framework `.01`) are personae overlays, not
+separate command authorities; runtime persona-bound agent IDs remain compatibility
+aliases. See ADR-0050.
 
 The script handles Steps 3 and part of Step 4 automatically - see below.
 
@@ -103,12 +111,14 @@ excluded from `git status` via `update-index --skip-worktree` (same mechanism as
 Pattern A's `AGENT.md`):
 
 - **`AGENT.md`** - generated from `.agents/bootstrap/bench-AGENT.md.pattern-h`
-  (the hil-assistant persona; header comment line stripped, no other placeholders to
-  substitute)
+  (the `hil-assistant` persona overlay for the `.00` Lead-Engineer; header comment
+  line stripped, no other placeholders to substitute)
 - **`opencode.json`** - the canonical `opencode.json` piped through
-  `jq '.default_agent = "hil-assistant"'`. This preserves every other field -
-  permission block, MCP wiring, the `hil-assistant` agent's `approve_finding_update`
-  grant - and changes only `default_agent`.
+  `jq '.default_agent = "hil-assistant"'`. This compatibility alias preserves
+  the OpenCode persona-bound agent selector; the canonical authority is
+  `lead-engineer` with the `hil-assistant` persona (ADR-0050). This preserves every
+  other field including the permission block, MCP wiring, and the
+  `approve_finding_update` HIL grant.
 
 Before overwriting, Pattern H saves restricted original copies
 (`AGENT.md.orig`, `opencode.json.orig`; mode 600) and a SHA256 journal
@@ -149,7 +159,7 @@ provenance in `bench-registry.yaml`:
 **TASK:** Brief description of the task
 ```
 This file is written to disk in the bench worktree immediately after worktree creation.
-It is a disk-local, gitignored convenience file read by the attendant/tools inside this
+It is a disk-local, gitignored convenience file read by bench tools inside this
 live worktree; it is never staged or committed. The canonical, durable, queryable
 per-bench provenance record is `bench-registry.yaml` (ADR-0012 amendment, TC-056).
 
@@ -277,6 +287,29 @@ in `git status`), run the `update-index --skip-worktree` lines above before or a
 overlay writes - order does not matter.
 
 ---
+
+## Workbench Requests, Branch Retention, and Reconciliation
+
+- Every bench is created through the ticket/branch process by `.01`
+  Lead-Engineer. `.00` Lead-Engineer requests additional HIL-assisted workbenches
+  through `.01`; `.01` records the request, provisions the next free bench ID,
+  and updates `bench-registry.yaml`/`tasks.yaml`.
+- Every bench is a complete AgenticTeam around one task/activity. Bench leads
+  orchestrate local agents/skills inside the bench but do not create benches or
+  manage Git/worktrees/branches/remotes/merges/pushes.
+- `.01` is the sole Git/worktree authority. `.00`/`.02+` are linked worktrees of
+  `.01`; agents may commit on their assigned bench branch but yield worktree/
+  branch/remote operations to `.01`.
+- When a workbench is decommissioned, the branch remains durable. If the HIL
+  determines the branch has value, `.01` integrates it into `main` under
+  governance/HIL approval. Unselected branches remain retained unless the HIL
+  explicitly retires them.
+- HIL commits in `.00` on `workspace/owner` are reconciled by `.01` Lead-Engineer;
+  `.01` refreshes worktrees (including `.00`) when directed, preserving untracked
+  customer repos/overlays. Never use `git clean -fdx` or an unreviewed destructive
+  reset on `.00`.
+- Local Git is initialized at adoption; remote is optional and HIL-decided. See
+  ADR-0051 and `mddocs/AGENTICCORE_SPEC.md`.
 
 ## Teardown
 

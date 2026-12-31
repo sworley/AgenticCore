@@ -48,13 +48,14 @@ The project uses a numbered worktree convention. All benches are git worktrees o
 
 | Bench | Path | Role | Notes |
 |-------|------|------|-------|
-| `.00` | `{{PROJECT_NAME}}.00` | Owner workspace | IDE work, R&D, scratch - never assign agent tasks here |
-| `.01` | `{{PROJECT_NAME}}.01` | Lead-engineer | Owns `main`, remote, task queue, bench lifecycle |
-| `.02`+ | `{{PROJECT_NAME}}.02`, `.03`, etc. | Worker benches | Execute assigned tasks; do not merge, do not push |
+| `.00` | `{{PROJECT_NAME}}.00` | Long-lived HIL workbench | Lead-engineer with `hil-assistant` persona; direct HIL workbench; AgenticTeam |
+| `.01` | `{{PROJECT_NAME}}.01` | Top agent / management repo | Lead-engineer under HIL; owns `main`, task queue, bench lifecycle, Git/worktrees, `.00`/`.02+` coordination |
+| `.02`+ | `{{PROJECT_NAME}}.02`, `.03`, etc. | Worker workbenches | Complete AgenticTeam around one task/branch; do not scale out or manage Git |
 
-**Rule:** `.01` provisions and coordinates. Worker benches execute. Agent task work never
-happens directly in `.01` - if a task requires building, running, or generating artifacts,
-stop and assign to a worker bench.
+**Rule:** only `.01` provisions/scales benches and owns Git/worktree administration.
+Every bench is a complete team around one task/activity. `.00` requests for additional
+HIL-assisted workbenches go through `.01`. POC/COA/R&D are ordinary task types.
+Local Git is initialized at adoption; remote is optional and HIL-decided.
 
 Bench registry: `bench-registry.yaml`
 
@@ -117,11 +118,10 @@ in sync via the `.agents/` canonical source layer.
 | `.agents/` | (canonical source) | Body only - no frontmatter | **Edit here first** - single source of truth |
 | `.agents/_meta.yaml` | (canonical source) | YAML - per-agent frontmatter config | Drives sync script |
 | `.agents/sync-agents.sh` | (sync script) | zsh | Run after any agent body or meta change |
-| `.core/agents/` | AI toolchain | `name:` frontmatter | AUTO-GENERATED - do not hand-edit |
 | `.opencode/agents/` | opencode | `description:` + `mode:` frontmatter | AUTO-GENERATED - do not hand-edit |
 
-**Rule:** Never hand-edit `.core/agents/` or `.opencode/agents/` directly. All agent
-changes go through `.agents/<name>.md` + `_meta.yaml`, then run `sync-agents.sh`.
+**Rule:** Never hand-edit `.opencode/agents/`, `.codex/agents/`, or `AGENTS.md` directly. All agent
+changes go through `.agents/<name>.md` + `_meta.yaml`/`AGENT.md`, then run `sync-agents.sh`.
 
 ---
 
@@ -131,8 +131,9 @@ changes go through `.agents/<name>.md` + `_meta.yaml`, then run `sync-agents.sh`
 
 | Agent | Role | Mode | Invoked By |
 |-------|------|------|-----------|
-| `lead-engineer` | Orchestrator - routes work to specialists; owns task queue and bench lifecycle | primary | User |
-| `baseline-steward` | Framework improvement lifecycle - versioning, scrubbing, propagation guidance, release coordination | primary | User (framework `.01` only) |
+| `lead-engineer` | Canonical lead agent across benches; task queue, bench lifecycle, coordination, Git/worktree authority | primary | User / `.01` |
+| `baseline-steward` | Framework `.01` persona overlay on lead-engineer (not separate authority) | persona | User (framework `.01` only) |
+| `hil-assistant` | `.00` HIL workbench persona overlay on lead-engineer | persona | User (`.00`) |
 | `orchestrator` | Routing planning agent - produces ROUTING_PLAN blocks, applies invariants, signals fallback | subagent | lead-engineer |
 | `docs-engineer` | Documentation - mddocs, ADRs, runbooks, mdbook site | subagent | lead-engineer |
 | `docs-reviewer` | Documentation quality gate - typos check, link check, style review; evaluative only | subagent | lead-engineer |
@@ -172,10 +173,11 @@ changes go through `.agents/<name>.md` + `_meta.yaml`, then run `sync-agents.sh`
 |------|---------|
 | `.agents/` | Canonical agent definitions (single source of truth) |
 | `.agents/_meta.yaml` | Per-agent frontmatter config for AI toolchain and opencode |
-| `.agents/sync-agents.sh` | Generates `.core/agents/` and `.opencode/agents/` |
+| `.agents/sync-agents.sh` | Generates `.opencode/agents/`, `.codex/agents/`, and root `AGENTS.md` |
 | `.agents/bootstrap/` | Provision templates (bench assignment, AGENT.md patterns, context template) |
-| `.core/agents/` | AI toolchain agent definitions (AUTO-GENERATED - do not hand-edit) |
-| `.opencode/agents/` | opencode agent definitions (AUTO-GENERATED - do not hand-edit) |
+| `.opencode/agents/` | OpenCode agent definitions (AUTO-GENERATED - do not hand-edit) |
+| `.codex/agents/` | Codex custom agent definitions (AUTO-GENERATED - do not hand-edit) |
+| `AGENTS.md` | Codex-loaded synchronized copy of `AGENT.md` (AUTO-GENERATED) |
 | `tasks.yaml` | Agent-facing task queue |
 | `bench-registry.yaml` | Bench state registry |
 | `.core/hooks/` | AI toolchain hooks (Stop, PreToolUse, PostToolUse) |
@@ -194,7 +196,7 @@ changes go through `.agents/<name>.md` + `_meta.yaml`, then run `sync-agents.sh`
 This project is **shared between AI toolchain and opencode**. Both are first-class
 development tools used in active sessions:
 
-- **AI toolchain** - reads `.core/agents/`, `AGENT.md`, hooks
+- **OpenCode/Codex** - read generated adapters, `AGENT.md`/`AGENTS.md`, hooks
 - **opencode** - reads `.opencode/agents/`, `opencode.json`, plugins
 
 Both toolchains read `AGENT.md`, `PROCESS.md`, and this context file. Both must be kept

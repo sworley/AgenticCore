@@ -1,22 +1,13 @@
-# POC Scorecard
+# POC Scorecard (retired special lifecycle)
 
-This directory is the landing zone for framework-level Proof of Concept evaluations.
+POC, COA, R&D, operational, and delivery work are ordinary task types in the
+`.00` HIL workbench and bench model. There is no separate `_poc/` lifecycle or
+retained `poc/<AC-ID>-<slug>` branch policy.
 
-Each COA lives on its own branch (`poc/<AC-NNNN>-<coa-slug>`). Individual `_poc/<coa-slug>/`
-directories belong on those branches only - this file is the only artifact committed to `main`.
+Work is created through the standard ticket/branch/bench process (ADR-0051):
+`.01` Lead-Engineer provisions the bench and owns Git/worktree reconciliation;
+bench branches remain durable after worktree decommissioning; selected branches
+may be integrated into `main` under HIL approval and governance.
 
-## Active POCs
-
-| AC ID | COA | Branch | Status |
-|---|---|---|---|
-| - | - | - | - |
-
-## Closed POCs
-
-| AC ID | COA | Branch | Status | Decision |
-|---|---|---|---|---|
-| - | - | - | - | - |
-
----
-
-*See PROCESS.md §6 for the full POC lifecycle rules.*
+This directory is retained only as a historical pointer. See
+`mddocs/AGENTICCORE_SPEC.md` and `ADR-0051` for the current workflow.

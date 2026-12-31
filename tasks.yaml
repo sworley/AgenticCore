@@ -2212,3 +2212,106 @@ tasks:
     updated: "2026-12-31"
     started_at: "2026-12-31T13:58:19"
     completed_at: "2026-12-31T13:58:19"
+
+  - id: AC-0055
+    title: "Document authority hierarchy, synchronized specification, and command/workbench ADRs"
+    description: |
+      Establish ADRs as collective decision authority, mddocs/AGENTICCORE_SPEC.md
+      as the synchronized normative specification derived from ADRs, and all other
+      markdown documentation as derived from the SPEC. Add ADR-0050 (command
+      structure, workbench authority, persona model; supersedes ADR-0019), ADR-0051
+      (workbench provisioning, branch retention, Git reconciliation), ADR-0052
+      (documentation authority/spec sync), and ADR-0053 (Codex runtime wiring and
+      delegation parity). Rewrite AGENTICCORE_SPEC.md to remove stale v0.4 cluster/
+      Codex-placeholder/POC-lifecycle content and reflect the current bench,
+      command, persona, Git, and task model. Add spec-sync tests.
+    acceptance_criteria:
+      - "ADR-0050 supersedes ADR-0019 via supersession ledger; command/workbench/persona model recorded"
+      - "ADR-0051 records workbench provisioning, .00 request workflow, branch retention, .01 Git/reconciliation, and optional remote policy"
+      - "ADR-0052 records ADR > SPEC > derived-doc authority and same-PR spec sync gate"
+      - "AGENTICCORE_SPEC.md rewritten as synchronized normative spec with no stale Codex placeholder/POC lifecycle/status contradictions"
+      - "tests/test_spec_sync.py validates authority/model/spec/ADR links and stale drift"
+      - "validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0050, ADR-0051, ADR-0052, ADR-0053]
+    priority: P1
+    size: L
+    labels: [docs, governance, adopter, architecture]
+    agent: baseline-steward
+    status: merged
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0056
+    title: "Align derived docs, quick reference, persona/roster model, and workbench workflows"
+    description: |
+      Update derived documentation to the ADR/SPEC model: PROCESS.md, AGENT.md/
+      AGENTS.md/adopter root, .core/agents/_context.md, bench-model.md,
+      agentic-workflow-overview.md, visual-overview.md, agent-roster.md,
+      provision-worker-bench.md, bench-registry.md, task-queue-operations.md,
+      ticket-lifecycle.md, shared-context docs, and bench AGENT templates. Reflect
+      complete AgenticTeam per bench; .01 top authority and sole Git/worktree/scale
+      owner; .00 Lead-Engineer requests workbenches via .01; POC/COA/R&D as ordinary
+      tasks; persona vs agent model (lead-engineer canonical, hil-assistant/
+      baseline-steward personae, attendant retired); optional remote; branch
+      retention/reconciliation.
+    acceptance_criteria:
+      - "PROCESS.md removes POC lifecycle section and records workbench branch retention/reconciliation, delegation/skill protocol, and .01 authority"
+      - "AGENT.md/AGENTS.md/adopter template carry command/delegation/skill protocol and persona model"
+      - ".core/agents/_context.md quick reference updated and aligned; no stale Codex-deferred/.00-never-agent-tasks claims"
+      - "bench-model/workflow/visual/roster/provision/registry/task/ticket/shared-context docs aligned with ADR-0050/0051"
+      - "_poc/README.md marks separate POC lifecycle retired"
+      - "bench AGENT templates include complete-team/Git-yield rules"
+      - "validate-docs ALL GATES PASS; check-privacy clean; unit/shell tests pass"
+    adr: [ADR-0050, ADR-0051]
+    priority: P1
+    size: M
+    labels: [docs, agentic, benchmark, adopter]
+    agent: baseline-steward
+    status: merged
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0057
+    title: "Fix Codex agent runtime wiring, delegation/skill protocol, and adapter drift"
+    description: |
+      Implement Codex wiring fixes from ADR-0053: generate root AGENTS.md as a full
+      synchronized copy of AGENT.md (sync-agents + adopter export); require
+      delegation/skill-first protocol in lead-engineer/adopter/root instructions;
+      make tool-adapter --tool codex regenerate .codex/agents + AGENTS.md and
+      generate .codex/config.toml agents settings; document Codex permission parity
+      limitation and read-only session/wrapper requirement for hard evaluator
+      isolation; add tests for AGENTS.md sync, Codex agent config, delegation/skill
+      wording, and adapter drift.
+    acceptance_criteria:
+      - "AGENTS.md equals AGENT.md after sync and adopter export refreshes AGENTS.md from adopter AGENT.md"
+      - "lead-engineer/adopter/root agent surfaces require delegation before task work and skill-first loading with named specialists"
+      - "tool-adapter --tool codex regenerates .codex/agents and AGENTS.md and writes config.toml [agents] enabled/concurrency settings"
+      - "Codex permission parity limitation documented in ADR-0053, tooling-contract, and .codex README template"
+      - "tests cover Codex config agents settings, AGENTS.md sync, generated agent delegation/skill content; pass"
+      - "validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0047, ADR-0050, ADR-0052, ADR-0053]
+    priority: P0
+    size: M
+    labels: [fix, codex, agentic, adopter]
+    agent: baseline-steward
+    status: merged
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"

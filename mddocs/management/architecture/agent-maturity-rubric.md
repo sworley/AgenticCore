@@ -35,12 +35,17 @@ same L3 technique; it only changes scope, not the level.
 | L3 | Collaborative Multi-Agent System | Supervisor routes to specialists and reconciles results |
 | L4 | Self-Evolving System | Identifies capability gaps and creates/modifies its own tools or context strategies |
 
-## Settled mapping (ADR-0037)
+## Settled mapping (ADR-0037, personas per ADR-0050)
+
+`lead-engineer` is the canonical lead agent role at every bench. `baseline-steward`
+and `hil-assistant` are bench-context persona overlays, not separate command
+authorities; runtime compatibility IDs may still exist in `.agents/ir/` and generated
+adapters. `attendant` is a retired legacy alias.
 
 | Role | Level | Scope |
 |---|---|---|
-| `lead-engineer` | L3 | program |
-| `baseline-steward` | L3 | program (framework layer) |
+| `lead-engineer` | L3 | program (canonical lead role); bench leads orchestrate local AgenticTeams |
+| `baseline-steward` (framework `.01` persona overlay) | L3 | program (framework layer) |
 | `orchestrator` | L3 | routing-planning (subordinate; read-only `ROUTING_PLAN`) |
 | `docs-reviewer` | L1 | worker |
 | `code-reviewer` | L1 | worker |
@@ -55,7 +60,7 @@ same L3 technique; it only changes scope, not the level.
 | `security-engineer` | L2 | worker |
 | `release-engineer` | L2 | worker |
 | `attendant` | L2 | worker (retired legacy Pattern W alias) |
-| `hil-assistant` | L2 | worker (HIL-directed; `.00` persona overlay on `lead-engineer`) |
+| `hil-assistant` (`.00` persona overlay) | L2 | worker (HIL-directed) |
 
 ## Delineation rules
 
@@ -63,8 +68,9 @@ same L3 technique; it only changes scope, not the level.
   (lead/HIL); L2 = the agent produces its own plan, holds intermediate state, and
   verifies its own outcomes.
 - **Level vs Autonomy:** "can plan" (L2) is not the same as "may act autonomously."
-  `hil-assistant` is L2 technique but HIL-directed (Pattern H: "the HIL drives all
-  work direction; no autonomous task delegation").
+  `hil-assistant` is L2 technique and HIL-directed in the `.00` workbench; when
+  executing HIL-directed work it still follows the Lead-Engineer delegation and
+  skill-first protocol (ADR-0053).
 - **Owner/gate vs executor recurrence:** `lead-engineer`→`orchestrator`,
   `baseline-steward`→`release-engineer`, implementer→evaluator. The owner/gate and
   evaluator roles are L3/L1 accordingly, not duplicate executors.

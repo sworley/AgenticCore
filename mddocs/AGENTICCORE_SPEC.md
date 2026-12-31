@@ -146,8 +146,10 @@ resolution to `.01`.
 - When a workbench is decommissioned, its branch remains durable. The worktree
   is removed only with HIL authorization; the branch is retained.
 - If the HIL determines a retained branch has value, `.01` integrates it into
-  `main` under the applicable governance and approval rules. Unselected branches
-  remain retained unless the HIL explicitly retires them.
+  the repository integration branch under the applicable governance and approval
+  rules (ADR-0051 uses the local authoritative `main` baseline; this framework's
+  integration branch is `dev`, with curated releases on `main`, per ADR-0026).
+  Unselected branches remain retained unless the HIL explicitly retires them.
 
 ### 4.3 Git and worktree authority
 
@@ -164,20 +166,22 @@ Bench agents may commit on their assigned bench branch (for example
 worktrees, branches, remotes, merges, or pushes. HIL commits in `.00` on
 `workspace/owner` are handed to `.01` for reconciliation.
 
-`.01` reconciles a branch under HIL direction and applicable gates, merges to
-`main` when approved and valuable, pushes if a remote is configured and the HIL
-approves, and refreshes worktrees needing the latest commit (including `.00`)
-only under explicit HIL direction where Invariant 7 applies. Refresh must
-preserve untracked customer repositories and overlay files; never run
-`git clean -fdx` or an unreviewed destructive reset on `.00`.
+`.01` reconciles a branch under HIL direction and applicable gates, integrates it
+into the repository integration branch when approved and valuable, pushes if a
+remote is configured and the HIL approves, and refreshes worktrees needing the
+latest commit (including `.00`) only under explicit HIL direction where Invariant 7
+applies. Refresh must preserve untracked customer repositories and overlay files;
+never run `git clean -fdx` or an unreviewed destructive reset on `.00`.
 
 ### 4.4 Remote policy
 
 Local Git is initialized at adoption and `main` is the local authoritative
-branch. A remote is optional and HIL-decided case by case; the harness does not
-require or enforce remote-backed backup or reference links beyond initial Git
-setup. If configured, `.01` owns remote configuration and push under HIL
-approval and sanctioned-remote boundary rules.
+branch (for this framework repository, `dev` is the integration branch and
+`main` is the curated release baseline per ADR-0026). A remote is optional and
+HIL-decided case by case; the harness does not require or enforce remote-backed
+backup or reference links beyond initial Git setup. If configured, `.01` owns
+remote configuration and push under HIL approval and sanctioned-remote boundary
+rules.
 
 ## 5. Task Queue and Ticket Lifecycle
 
@@ -189,14 +193,19 @@ Lifecycle:
 
 ```
 backlog -> ready -> claimed -> in_progress -> branch_ready
-        -> awaiting_review -> accepted -> merged
+        -> awaiting_user_review -> accepted -> merged -> released
 ```
 
 - `accepted` requires explicit HIL approval; no agent may self-approve.
 - `merged` records integration to the repository integration branch; framework
   release curation follows ADR-0026 where applicable.
+- `released` is the framework terminal state: the ticket's commits were curated
+  into a release and shipped to `main` under a tag (ADR-0026).
+- `cancelled` is available at any stage, with the reason recorded in `note`
+  (ADR-0046).
 - `branch_ready` means artifacts are committed on the bench branch. A push is
-  not a universal precondition: remote is optional and push remains HIL-gated.
+  not a universal precondition: remote is optional, so ADR-0046's push step applies
+  only when a remote is configured; push remains HIL-gated (ADR-0051).
 - Every governed task records its authorizing ADR(s) in `adr:`.
 - Bench leads cannot write `.01` or `tasks.yaml`; all cross-bench requests go
   through `.01` Lead-Engineer.
@@ -300,7 +309,7 @@ Supersession is recorded in
 by `reconcile-metadata-registry.py`. ADR-0035 requires forward-only supersession
 and never permits in-place amendment of released ADRs.
 
-Current active governing ADRs include:
+The active index is authoritative; current active governing ADRs include:
 
 - ADR-0029 - documentation and knowledge taxonomy
 - ADR-0031 - project contexts and CTX identifiers

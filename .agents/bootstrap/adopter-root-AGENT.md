@@ -55,9 +55,15 @@ Required response (do this, do not skip or substitute a greeting):
 ## Session-Close Checklist
 
 1. `git status` in every open bench - no untracked files may remain
-2. Commit any orphaned artifacts to the branch that produced them
-3. Verify `tasks.yaml` reflects end-of-session state (final ticket PR records `merged`; correct late state via normal PR flow)
-4. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
+2. Reconcile bench artifacts through `.01`; bench branches remain durable when a
+   worktree is decommissioned and are retired only on explicit HIL direction
+   (ADR-0051). HIL-owned PRs are the integration path; never push directly to a
+   protected integration branch.
+3. Commit any orphaned artifacts to the branch that produced them
+4. Verify `tasks.yaml` reflects end-of-session state (final ticket PR records `merged`; correct late state via normal PR flow)
+5. Write an end-of-focus memory note in `.core/work/session-state-<date>.md`
+   (machine-local, gitignored - never commit), closing it with the required
+   `## Decision Ledger` block (ADR-0046)
 
 ## Command, Delegation, and Skill Protocol
 
@@ -123,7 +129,7 @@ These rules apply every session without exception:
 - **No prohibited content in docs** - never write credentials, tokens, CUI, or classified (or classification-marked) data; ADR-0016. Absolute, in every plane.
 - **No identifiers on the distribution surface** - no subscription IDs, tenant IDs, object GUIDs, or real usernames/account names/emails/organization names/host-IP values in content that ships, is contributed upstream, or is distributed to anywhere outside your sanctioned private remote; use generic placeholders (e.g. `user@example.com`, `org-name`, `hostname`). Adopter identifiers are permitted in your adopter-internal plane solely for provenance/attribution (see DQ-4 plane-scope). A push to your sanctioned private remote is internal; a push to any other remote crosses a trust boundary.
 - **Three-strikes** - after three failed attempts, stop and present options
-- **LGTM is the acceptance gate** - "lgtm" means approved; proceed with merge immediately
+- **LGTM is the acceptance gate** - "lgtm" means approved; proceed with the HIL-owned merge/PR flow immediately
 - **Fact-backed decisions** - base all recommendations on data read from files or tools
 - **Secrets hygiene** - never echo, commit, or expose sensitive values
 - **No attribution statements** - never include "Co-Authored-By", "authored by", or similar attribution in commit messages, documentation, source code, tickets, or any other project artifact

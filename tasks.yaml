@@ -2315,3 +2315,36 @@ tasks:
     updated: "2026-12-31"
     started_at: "2026-12-31T19:49:29"
     completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0058
+    title: "Align documentation with current ADRs and durable-item references"
+    description: |
+      Review the AgenticCore documentation set for conflicts with current governance
+      (ADR-0050/0051/0052/0053 and related governing ADRs) and broken references to
+      durable items. Fix stale branch/push/integration guidance, task lifecycle naming,
+      persona/role authority wording, ADR locations/navigation, seed templates, hook
+      and configuration paths, and generated adapter text. Report ADR-level conflicts
+      (released ADRs that cannot be edited in place) for HIL decision.
+    acceptance_criteria:
+      - "Root docs (PROCESS.md, AGENT.md/AGENTS.md, CONTRIBUTING.md, README.md, configuration docs) align with ADR-0050/0051/0052/0053 and ADR-0026/0036/0046"
+      - "Derived procedures/runbooks/templates align on .01 command authority, branch retention, optional remote, PR-only integration, lifecycle awaiting_user_review/released, and persona overlays"
+      - "Stale .agentic/, .mcp.json.template, settings.json.template, old ADR-template/index instructions, and AI-toolchain wording fixed in active docs and seed templates"
+      - "Seed context and .tmp README align with ADR-0045/0046/0050/0051/0052/0053"
+      - "Agent sources and generated adapters refreshed (AGENTS.md == AGENT.md); .agents/ir role IRs aligned"
+      - "AGENT.md and AGENTS.md are always shipped and synchronized regardless of selected tool; bench overlays and .00 refresh include both"
+      - "ADR-level conflicts reported for HIL decision (no released ADR edited in place)"
+      - "validate-docs ALL GATES PASS; check-privacy clean; unit/shell tests pass; mdbook clean"
+    adr: [ADR-0026, ADR-0036, ADR-0045, ADR-0046, ADR-0050, ADR-0051, ADR-0052, ADR-0053]
+    priority: P1
+    size: M
+    labels: [docs, governance, agentic, adopter]
+    agent: baseline-steward
+    status: merged
+    branch: "docs/AC-0058-doc-governance-alignment"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T21:57:07"
+    completed_at: "2026-12-31T21:57:07"

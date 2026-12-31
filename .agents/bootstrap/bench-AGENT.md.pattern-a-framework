@@ -39,6 +39,8 @@ product is framework artifacts - templates, ADRs, runbooks, scripts, release not
 Before ending any session:
 1. `git status` - all work committed
 2. Write a note in `.core/work/session-state-<date>.md` if doing extended work
+   (machine-local, gitignored - never commit; close with the required
+   `## Decision Ledger` block, ADR-0046)
 3. Signal lead-engineer via `relay-pending.md` if task is branch-ready
 
 ## Standing Rules

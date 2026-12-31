@@ -63,9 +63,9 @@ git commit -m "feat: update agent definitions [AC-NNNN]"
 ## Verification
 
 - [ ] No errors during sync
-- [ ] Generated files have correct frontmatter (description, mode, permission)
+- [ ] Generated files have correct metadata (OpenCode description/mode/permission; Codex name/description/model/developer_instructions)
 - [ ] Agent body is present and not truncated
-- [ ] AUTO-GENERATED comment present at top of each generated file
+- [ ] AUTO-GENERATED marker present at top of each generated file (HTML comment for OpenCode, `#` comment for Codex TOML)
 
 ---
 

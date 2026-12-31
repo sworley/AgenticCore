@@ -160,8 +160,8 @@ is what the README Quick Start uses.
 ## One-command onboarding (recommended)
 
 `mddocs/scripts/setup/adopt.sh` wraps the create-target, run-export, validate, and
-generate-AI toolchain-settings steps below (README Quick Start steps 3-7) into a single
-call.
+generate runtime adapter settings steps below (README Quick Start steps 3-7) into a
+single call.
 
 Preview first (zero side effects):
 
@@ -478,15 +478,15 @@ caught even on a repeat invocation.
 - [ ] `git remote -v` in the target repo shows no remote resolving to the framework
 - [ ] `framework-version.txt` present at the repo root with the correct release tag
 - [ ] `AGENT.md`, `tasks.yaml`, and `PROCESS.md` carry the adopter's slug
+- [ ] `AGENTS.md` matches the adopter `AGENT.md` (Codex-loaded synchronized copy)
+- [ ] `.00` HIL worktree provisioned as the sibling of `.01` and registered with `locked: true` (fresh adoption)
 - [ ] `mddocs/` builds without errors (`mdbook build mddocs/`)
 - [ ] `./mddocs/scripts/check-env.sh` passes (tools, `.venv`, Python deps, MCP wiring)
 - [ ] `.venv` exists and `./mddocs/scripts/setup/python-env.sh --check` reports imports OK
 - [ ] `direnv allow` run in the project (one-time), and `echo $VIRTUAL_ENV` shows `<project>/.venv`
 - [ ] Initial commit message records the framework release version
-- [ ] A remote Git project exists and is wired (`git remote add origin <adopter-repo-url>`), if desired - the script never adds an adopter remote on its own initiative
-- [ ] Working/integration branch created and pushed, per the adopter's own branch
-      strategy (the framework does not prescribe a branch layout - see
-      [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
+- [ ] A remote Git project is wired (`git remote add origin <adopter-repo-url>`) only if desired - a remote is optional and HIL-decided, and the script never adds one on its own initiative
+- [ ] Working/integration branch created per the adopter's own branch strategy; push only if a remote is configured and HIL approves (the framework does not prescribe a branch layout - see [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
 
 ---
 
@@ -495,9 +495,10 @@ caught even on a repeat invocation.
 The framework ships its `.gitignore` (see the header comment for the two rule
 classes). These rules are inherited by the adopter by design:
 
-- **Universal** rules (machine-local config/secrets/build output: `.agentic/`,
-  `.envrc`, `.mcp.json`, `mddocs/book/`, `__pycache__/`, ...) - keep in every repo.
-  Do not un-ignore these; they prevent committing local secrets/config.
+- **Universal** rules (machine-local config/secrets/build output: `opencode.json.local`,
+  `.codex/config.toml`, `.envrc`, `.envrc.local`, `_scratch/`, `mddocs/book/`,
+  `__pycache__/`, ...) - keep in every repo. Do not un-ignore these; they prevent
+  committing local secrets/config.
 - **Framework-bench** rules (`.bench/`, `relay-pending.md`, `.worktrees/`,
   `_oob/*.log`, `_scratch/sessions/`) - the adopter's own bench mechanism uses
   these too.

@@ -25,11 +25,14 @@ purpose: Task queue operations - routing and lifecycle
   acceptance_criteria:
     - Specific, verifiable criterion 1
     - Specific, verifiable criterion 2
-  priority: P2          # P1=critical P2=high P3=normal P4=low
+  priority: P2          # P0=critical/blocking P1=high P2=normal P3=low
   size: M               # XS=<1h S=1-4h M=4-8h L=1-2d XL=>2d
   agent: docs-engineer  # preferred agent
   status: backlog       # see lifecycle
   branch: ""            # set when claimed
+  merged_to: ""         # integration branch where the final PR landed
+  released_in: ""       # release tag that shipped the ticket (framework only)
+  review: {}            # optional reviewer verdict records
   bench: ""             # set when claimed (e.g. ".02")
   blocked_by: []        # list of task IDs
   created: YYYY-MM-DD
@@ -48,7 +51,7 @@ purpose: Task queue operations - routing and lifecycle
 ## Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_review → accepted → merged
+backlog -> ready -> claimed -> in_progress -> branch_ready -> awaiting_user_review -> accepted -> merged -> released
 ```
 
 | Status | Set by | Meaning |
@@ -57,10 +60,13 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `ready` | lead-engineer | Schedulable; bench can be assigned |
 | `claimed` | lead-engineer | Bench assigned, work not started |
 | `in_progress` | bench-lead (via relay) | Active work underway |
-| `branch_ready` | bench-lead (via relay) | Deliverables committed, awaiting HIL review |
-| `awaiting_review` | lead-engineer | HIL review explicitly requested |
+| `branch_ready` | bench-lead (via relay) | Deliverables committed on the bench branch, awaiting HIL review. A push is required only when a remote is configured and HIL approves; without a remote, the commit alone satisfies `branch_ready`. |
+| `awaiting_user_review` | lead-engineer | HIL review explicitly requested |
 | `accepted` | lead-engineer (on HIL LGTM) | Approved; ready to merge |
 | `merged` | lead-engineer (in the ticket's final PR) | Integrated into the repository integration branch (`main` for adopter/general work; framework `dev` per ADR-0026). Branch push/remote is optional and HIL-decided. |
+| `released` | lead-engineer in the release flow | Framework terminal state: curated onto a release and shipped to `main` under a tag (ADR-0026) |
+
+`cancelled` is available at any stage, with the reason recorded in `note` (ADR-0046).
 
 ---
 
@@ -239,4 +245,7 @@ The lead-engineer processes relay items at session open.
   separate POC lifecycle.
 - Bench leads cannot create/scale benches or manage Git/worktrees/remotes.
 - When a workbench is decommissioned, its branch remains durable; `.01` may
-  integrate a retained branch into `main` under HIL approval and governance.
+  integrate a retained branch into the repository integration branch under HIL
+  approval and governance. Retire a branch only on explicit HIL direction.
+- Every bench is a complete AgenticTeam around one task/activity; bench leads may
+  orchestrate local agents/skills but cannot create/scale benches or manage Git.

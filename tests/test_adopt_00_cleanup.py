@@ -49,7 +49,7 @@ class Adopt00CleanupTests(unittest.TestCase):
 
     def test_provision_bench_pattern_h_has_backup_and_sha256_journal(self):
         script = (REPO_ROOT / "mddocs" / "scripts" / "provision-bench.sh").read_text(encoding="utf-8")
-        for needle in ("overlay-backup", "SHA256SUMS", "sha256_file", "chmod 600", "AGENT.md.orig", "opencode.json.orig"):
+        for needle in ("overlay-backup", "SHA256SUMS", "sha256_file", "chmod 600", "AGENT.md.orig", "AGENTS.md.orig", "opencode.json.orig"):
             self.assertIn(needle, script)
 
     def test_adopt_has_step9_provisioning_and_existing_00_guard(self):
@@ -68,7 +68,7 @@ class Adopt00CleanupTests(unittest.TestCase):
         adopt = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "adopt.sh").read_text(encoding="utf-8")
         self.assertIn("git -C \"$TARGET\" add -u --", adopt)
         self.assertIn("chore: register .00 HIL workspace and finalize adopter setup", adopt)
-        for path in ("bench-registry.yaml", "start-opencode.sh", "start-codex.sh", ".opencode/agents", ".codex/agents"):
+        for path in ("bench-registry.yaml", "start-opencode.sh", "start-codex.sh", ".opencode/agents", ".codex/agents", "AGENT.md", "AGENTS.md"):
             self.assertIn(path, adopt)
         self.assertNotIn("git -C \"$TARGET\" add -A", adopt)
         self.assertNotIn("git add -A", adopt)
@@ -84,7 +84,7 @@ class Adopt00CleanupTests(unittest.TestCase):
         doc_flat = re.sub(r"\s+", " ", doc)
         self.assertIn("keep the existing `.01` + `.00` pair intact", doc_flat)
         self.assertIn("never copy customer repos automatically", doc_flat)
-        self.assertIn("refresh `.00/AGENT.md` and `.00/opencode.json` in place", doc_flat)
+        self.assertIn("refresh `.00/AGENT.md`, `.00/AGENTS.md`, and `.00/opencode.json` in place", doc_flat)
         gate = (REPO_ROOT / "mddocs" / "scripts" / "upgrade-check.sh").read_text(encoding="utf-8")
         self.assertIn("HIL_BENCH_DIR", gate)
         self.assertIn("hil_workspace_present", gate)

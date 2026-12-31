@@ -237,8 +237,8 @@ else
 fi
 
 # --- Disk-local bench record (.bench/assignment.md) ---
-# Gitignored, regenerable, worktree-local convenience file read by the
-# attendant/tools inside this live worktree. Never staged or committed -
+# Gitignored, regenerable, worktree-local convenience file read by bench tools
+# inside this live worktree. Never staged or committed -
 # bench-registry.yaml is the canonical, durable, queryable per-bench
 # provenance record (TC-056, ADR-0012 amendment).
 mkdir -p "$BENCH_DIR/.bench"
@@ -263,11 +263,26 @@ sha256_file() {
   fi
 }
 
+apply_skip_worktree() {
+  _asw_file="$1"
+  if git -C "$BENCH_DIR" ls-files --error-unmatch "$_asw_file" >/dev/null 2>&1; then
+    # Tracked on the .01 integration branch: skip-worktree hides divergence
+    # between the index and working tree.
+    git -C "$BENCH_DIR" update-index --skip-worktree "$_asw_file"
+  else
+    # Legacy tree without the tracked file: keep the generated overlay out of
+    # git status via the worktree's local exclude file.
+    _asw_exclude="$(git -C "$BENCH_DIR" rev-parse --git-path info/exclude)"
+    command mkdir -p "$(dirname "$_asw_exclude")"
+    grep -qxF "$_asw_file" "$_asw_exclude" 2>/dev/null || printf '%s\n' "$_asw_file" >> "$_asw_exclude"
+  fi
+}
+
 if [ "$PATTERN" = "h" ]; then
-  # Pattern H: overlay the hil-assistant AGENT.md and flip default_agent in
-  # opencode.json to hil-assistant. Both files are tracked-but-overlaid via
-  # skip-worktree - never committed in the .00 worktree. (jq availability was
-  # verified before worktree creation.)
+  # Pattern H: overlay the hil-assistant AGENT.md/AGENTS.md and flip default_agent
+  # in opencode.json to hil-assistant. Both instruction surfaces are
+  # tracked-but-overlaid via skip-worktree - never committed in the .00 worktree.
+  # (jq availability was verified before worktree creation.)
   #
   # Hardening: before overwriting tracked files, save restricted original
   # copies under .bench/overlay-backup/ (gitignored, mode 700/600) and write a
@@ -278,15 +293,19 @@ if [ "$PATTERN" = "h" ]; then
   OVERLAY_BACKUP_DIR="$BENCH_DIR/.bench/overlay-backup"
   ( umask 077; mkdir -p "$OVERLAY_BACKUP_DIR" )
   chmod 700 "$OVERLAY_BACKUP_DIR" 2>/dev/null || true
-  for overlay_file in AGENT.md opencode.json; do
-    ( umask 077; cp -p "$BENCH_DIR/$overlay_file" "$OVERLAY_BACKUP_DIR/$overlay_file.orig" )
-    chmod 600 "$OVERLAY_BACKUP_DIR/$overlay_file.orig" 2>/dev/null || true
+  for overlay_file in AGENT.md AGENTS.md opencode.json; do
+    if [ -e "$BENCH_DIR/$overlay_file" ]; then
+      ( umask 077; cp -p "$BENCH_DIR/$overlay_file" "$OVERLAY_BACKUP_DIR/$overlay_file.orig" )
+      chmod 600 "$OVERLAY_BACKUP_DIR/$overlay_file.orig" 2>/dev/null || true
+    fi
   done
 
   # Strip the single-line header comment from the pattern file. The pattern-h
   # template has no AC-NNNN/branch/task placeholders, so no substitution is needed.
   sed "1d" "$PATTERN_TEMPLATE" > "$BENCH_DIR/AGENT.md"
-  git -C "$BENCH_DIR" update-index --skip-worktree AGENT.md
+  cp "$BENCH_DIR/AGENT.md" "$BENCH_DIR/AGENTS.md"
+  apply_skip_worktree AGENT.md
+  apply_skip_worktree AGENTS.md
 
   # Write via a temp file and mv-on-success so a malformed canonical opencode.json
   # (jq exits non-zero) never leaves a truncated/empty file in the .00 worktree.
@@ -294,18 +313,21 @@ if [ "$PATTERN" = "h" ]; then
   mv "$BENCH_DIR/opencode.json.tmp" "$BENCH_DIR/opencode.json"
   git -C "$BENCH_DIR" update-index --skip-worktree opencode.json
 
-  # Record SHA256 hashes for both originals and overlays (restricted journal).
-  AGENT_ORIG_SHA="$(sha256_file "$OVERLAY_BACKUP_DIR/AGENT.md.orig")"
+  # Record SHA256 hashes for existing originals and all overlays (restricted journal).
   AGENT_NEW_SHA="$(sha256_file "$BENCH_DIR/AGENT.md")"
-  OC_ORIG_SHA="$(sha256_file "$OVERLAY_BACKUP_DIR/opencode.json.orig")"
+  AGENTS_NEW_SHA="$(sha256_file "$BENCH_DIR/AGENTS.md")"
   OC_NEW_SHA="$(sha256_file "$BENCH_DIR/opencode.json")"
   OVERLAY_JOURNAL="$OVERLAY_BACKUP_DIR/SHA256SUMS"
   {
     echo "# Pattern H overlay journal - $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "# originals backed up under .bench/overlay-backup/ (mode 600)"
-    printf '%s  %s\n' "$AGENT_ORIG_SHA" "AGENT.md.orig"
+    for _orig in AGENT.md AGENTS.md opencode.json; do
+      if [ -f "$OVERLAY_BACKUP_DIR/$_orig.orig" ]; then
+        printf '%s  %s\n' "$(sha256_file "$OVERLAY_BACKUP_DIR/$_orig.orig")" "$_orig.orig"
+      fi
+    done
     printf '%s  %s\n' "$AGENT_NEW_SHA" "AGENT.md"
-    printf '%s  %s\n' "$OC_ORIG_SHA" "opencode.json.orig"
+    printf '%s  %s\n' "$AGENTS_NEW_SHA" "AGENTS.md"
     printf '%s  %s\n' "$OC_NEW_SHA" "opencode.json"
   } > "$OVERLAY_JOURNAL"
   chmod 600 "$OVERLAY_JOURNAL" 2>/dev/null || true
@@ -314,27 +336,29 @@ if [ "$PATTERN" = "h" ]; then
   echo "==> Bench provisioned successfully"
   echo ""
   echo "Next steps:"
-  echo "  1. AGENT.md overlaid with hil-assistant persona (not committed - excluded from git)"
+  echo "  1. AGENT.md and AGENTS.md overlaid with hil-assistant persona (not committed - excluded from git)"
   echo "  2. opencode.json overlaid with default_agent=hil-assistant (not committed - excluded from git)"
   echo "  3. .bench/assignment.md written to disk (gitignored, not committed) - provenance in bench-registry.yaml"
-  echo "  4. Restricted overlay backups + SHA256 journal: .bench/overlay-backup/{AGENT.md.orig,opencode.json.orig,SHA256SUMS}"
+  echo "  4. Restricted overlay backups + SHA256 journal: .bench/overlay-backup/{AGENT.md.orig,AGENTS.md.orig,opencode.json.orig,SHA256SUMS}"
   echo "  5. Register in bench-registry.yaml - this is the HIL plane; set locked: true and a real created date"
   echo "  6. Open agentic session in: $BENCH_DIR (opens as hil-assistant)"
 elif [ "$PATTERN" = "w" ]; then
-  # Pattern W: select pattern-w template, commit AGENT.md (no skip-worktree)
+  # Pattern W: select pattern-w template, commit AGENT.md and AGENTS.md
+  # (no skip-worktree)
   PATTERN_TEMPLATE="$REPO_ROOT/.agents/bootstrap/bench-AGENT.md.pattern-w"
 
   # Strip the single-line header comment from the pattern file, substitute placeholders
   render_bench_agent_md "$PATTERN_TEMPLATE" "$BENCH_DIR/AGENT.md"
+  cp "$BENCH_DIR/AGENT.md" "$BENCH_DIR/AGENTS.md"
 
-  git -C "$BENCH_DIR" add AGENT.md
-  git -C "$BENCH_DIR" commit -m "chore: add bench AGENT.md [$TICKET]"
+  git -C "$BENCH_DIR" add AGENT.md AGENTS.md
+  git -C "$BENCH_DIR" commit -m "chore: add bench AGENT.md and AGENTS.md [$TICKET]"
 
   echo ""
   echo "==> Bench provisioned successfully"
   echo ""
   echo "Next steps:"
-  echo "  1. AGENT.md generated and committed (Pattern W)"
+  echo "  1. AGENT.md and AGENTS.md generated and committed (Pattern W)"
   echo "  2. .bench/assignment.md written to disk (gitignored, not committed) - provenance in bench-registry.yaml"
   echo "  3. Update bench-registry.yaml"
   echo "  4. Update tasks.yaml: status=in_progress, bench=$BENCH_SUFFIX, branch=$BRANCH"
@@ -345,18 +369,18 @@ else
 
   # Strip the single-line header comment from the pattern file, substitute placeholders
   render_bench_agent_md "$PATTERN_TEMPLATE" "$BENCH_DIR/AGENT.md"
+  cp "$BENCH_DIR/AGENT.md" "$BENCH_DIR/AGENTS.md"
 
-  # Prevent AGENT.md changes from appearing in git status for this worktree.
-  # AGENT.md is tracked on the .01 integration branch (the .01 persona file) so
-  # info/exclude is not enough - skip-worktree tells git to ignore divergence
-  # between the index and working tree.
-  git -C "$BENCH_DIR" update-index --skip-worktree AGENT.md
+  # Prevent AGENT.md/AGENTS.md changes from appearing in git status for this
+  # worktree. Both are tracked on the .01 integration branch.
+  apply_skip_worktree AGENT.md
+  apply_skip_worktree AGENTS.md
 
   echo ""
   echo "==> Bench provisioned successfully"
   echo ""
   echo "Next steps:"
-  echo "  1. AGENT.md generated (not committed - excluded from git)"
+  echo "  1. AGENT.md and AGENTS.md generated (not committed - excluded from git)"
   echo "  2. .bench/assignment.md written to disk (gitignored, not committed) - provenance in bench-registry.yaml"
   echo "  3. Update bench-registry.yaml"
   echo "  4. Update tasks.yaml: status=in_progress, bench=$BENCH_SUFFIX, branch=$BRANCH"

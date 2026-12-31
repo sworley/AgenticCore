@@ -36,26 +36,23 @@ git worktree list --porcelain | grep "worktree" | awk '{print $2}' | \
 
 **All benches must be clean before proceeding.**
 
-### Step 2 - Land bench artifacts to dev (for benches being torn down)
+### Step 2 - Reconcile bench artifacts through .01 (for benches being torn down)
 
-`dev` is the integration + durability surface (ADR-0026) - bench artifacts land
-there, not on `main`. `main` is touched only at a curated release cutover.
+`dev` is the integration + durability surface (ADR-0026) and is PR-only (ADR-0036).
+Bench artifacts do not land by committing or pushing directly to `dev`; `.01`
+Lead-Engineer reconciles retained branches and integrates useful work through the
+normal HIL-owned pull-request flow (ADR-0051). `main` is touched only at a curated
+release cutover.
 
 For each bench being decommissioned this session:
 
-```sh
-# a. Checkout tracked artifacts to dev (session-state notes are machine-local/gitignored)
-git checkout dev
-git checkout <bench-branch> -- mddocs/   # if any doc updates (plus tasks.yaml etc.)
-
-# b. Commit
-git add -A
-git commit -m "docs: land tracked artifacts from <branch> [AC-NNNN]"
-```
-
-Session-state notes (`.core/work/session-state-*.md`) are **machine-local and
-gitignored** - never commit them (they may contain local absolute paths). They are
-not a bench artifact to land; only tracked artifacts move to `dev`.
+- Confirm all tracked artifacts are committed on the bench branch.
+- Have `.01` Lead-Engineer record the branch in the integration/PR flow under HIL
+  direction. Do not delete the branch as part of teardown; it remains durable unless
+  the HIL explicitly retires it (ADR-0051).
+- Session-state notes (`.core/work/session-state-*.md`) are **machine-local and
+  gitignored** - never commit them (they may contain local absolute paths). They are
+  not a bench artifact to land; only tracked artifacts move through the PR flow.
 
 ### Step 3 - Update running release notes draft
 
@@ -131,16 +128,21 @@ close-out changes (e.g. `tasks.yaml`) through the normal branch/PR flow.
 
 ### Step 7 - Push to remote
 
+A remote is optional and HIL-decided (ADR-0051). If a remote is configured, push the
+confirmed **feature branch** only, with explicit HIL approval before running; the HIL
+owns the PR and merges it to `dev`/`main` (ADR-0036):
+
 ```sh
-git push origin dev
+git push origin <feature-branch>
 ```
 
-Requires HIL explicit approval before running.
+Never push directly to `dev` or `main`. When no remote is configured, record the local
+branch state and surface it to the HIL.
 
 ### Step 8 - Clean build artifacts
 
 ```sh
-rm -rf mddocs/book/
+cd mddocs && mdbook clean
 ```
 
 ### Step 9 - Clean scratch space (.tmp)
@@ -174,8 +176,9 @@ Session close is complete when:
 - [ ] `tasks.yaml` reflects end-of-session state (merged tickets finalized in their final PR; late corrections via normal PR flow)
 - [ ] Open out-of-scope reviewer notes swept into tickets or consciously accepted
 - [ ] Session memory note written (machine-local, gitignored - not committed) and closes with a `## Decision Ledger` block (grep check in Step 6)
-- [ ] All merged work pushed to `origin/dev`
-- [ ] `mddocs/book/` removed
+- [ ] Confirmed feature-branch work pushed when a remote is configured and HIL-approved; no direct push to `dev`/`main`; merged work landed via HIL-owned PR
+- [ ] Bench branches retained on teardown unless the HIL explicitly retires them
+- [ ] `mddocs/book/` removed with `mdbook clean`
 - [ ] `.tmp/` scratch space cleaned (obsolete items removed; durable / unknown preserved)
 
 ---

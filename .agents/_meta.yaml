@@ -62,7 +62,8 @@
 # --- Editing existing agents ---
 #
 #   Always edit .agents/<name>.md (body) and this file (metadata).
-#   Never hand-edit .opencode/agents/ - it is auto-generated output.
+#   Never hand-edit .opencode/agents/, .codex/agents/, or AGENTS.md - they are
+#   auto-generated outputs.
 #   After any change here or in .agents/<name>.md: run .agents/sync-agents.sh
 
 lead-engineer:
@@ -102,7 +103,7 @@ ops-engineer:
       edit: allow
 
 ai-engineer:
-  description: "AI agent configuration, MCP server development, and AI-assisted workflow integration. Owns .agents/, opencode.json, .mcp.json.template, and mddocs/mcp/."
+  description: "AI agent configuration, MCP server development, and AI-assisted workflow integration. Owns .agents/, opencode.json, mcp/manifest.json, mcp/mcp-config.py, and mddocs/mcp/."
   opencode:
     mode: subagent
     # model tier: opus-4-8 - edits agent definitions and MCP servers that gate every

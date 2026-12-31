@@ -379,14 +379,14 @@ relationship deliberately.
 | Plane | Governs | Subject | Enforced by |
 |---|---|---|---|
 | **Metadata / frontmatter** (this standard) | *Static artifacts* - scripts, docs, runbooks, references, standards: what an artifact **is** (`document_type`, `domain`, `category`, `process`, `owner`, `allowed_in_adopter_repos`, `enforces`, `related.paths`) | The artifact contract | `reconcile-metadata-registry.py` (SH-0028) + §8 / §8.1 registry |
-| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
+| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0050 D6, carrying forward ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
 
 ### How they touch today
 
 - The ledger's **documentation and implementation are metadata-governed artifacts**:
   - `mddocs/management/assurance/reviews/ledger-runbook/review-ledger-runbook.md` -
     `document_type: runbook`, `category: Assurance`, `assurance_category: review-governance`,
-    `governance_context: ADR-0019-D7`.
+    `governance_context: ADR-0050-D6` (carries forward ADR-0019-D7).
   - `mddocs/management/audits/*` - `category: Audits`, the home for gate-output evidence
     bundles (`audits/evidence/`).
 - An artifact's `related.paths` may reference a ledger or audit doc, tying a governed artifact

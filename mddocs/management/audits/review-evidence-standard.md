@@ -24,12 +24,13 @@ related:
 *is*) to the **review-ledger plane** (what a reviewer *approved* at a commit),
 keyed by **repo-local commit/ref**. This is the integration standard between
 `metadata-standard.md` (STD-0001) and the review-ledger
-([ADR-0019](../../adr/adr-0019-role-hierarchy-persona-convention-security-audit-contract.md),
-D-1..D-7).
+([ADR-0050](../governance/decisions/adr-0050-harness-command-structure-workbench-authority.md)
+D6, which carries forward the ADR-0019 reviewer-ledger and sign-off rules).
 
-**Authority.** This is the operational standard; `ADR-0019` is the governing
-decision for the ledger, `ADR-0029` for the metadata plane, and `ADR-0015`
-D-1 / D-7.5 for the repository severing that makes commit/ref keying repo-local.
+**Authority.** This is the operational standard; `ADR-0050` D6 supersedes ADR-0019 and
+governs the reviewer ledger/sign-off rules (the ADR-0019 substance is carried forward),
+`ADR-0029` governs the metadata plane, and `ADR-0015` D-1 / D-7.5 governs the repository
+severing that makes commit/ref keying repo-local.
 
 ---
 
@@ -38,7 +39,7 @@ D-1 / D-7.5 for the repository severing that makes commit/ref keying repo-local.
 | Plane | Governs | Keys on | Enforced by |
 |---|---|---|---|
 | **Metadata / frontmatter** (STD-0001) | *Static artifacts* - what an artifact **is** | **artifact ID** (`SH-NNNN`, `STD-NNNN`, `REF-NNNN`, `ADR-NNNN`, `AC-NNNN`) | `reconcile-metadata-registry.py` (SH-0028) |
-| **Review ledger** (ADR-0019 D-5) | *Dynamic process records* - what **happened** at a commit | **commit / ref** (repo-local) | `mcp/review-ledger/server.py` + `fcntl` locking + HIL-only finding status |
+| **Review ledger** (ADR-0050 D6, carried from ADR-0019 D-5) | *Dynamic process records* - what **happened** at a commit | **commit / ref** (repo-local) | `mcp/review-ledger/server.py` + `fcntl` locking + HIL-only finding status |
 
 The two planes never linked: metadata keys on IDs, the ledger keys on commits, and
 there was **no contract that asserts *which governed artifact* a review covered**.
@@ -72,7 +73,7 @@ Consequences (normative):
 
 The **approval record** is the unit of *reviewer* evidence: one reviewer's
 verdict on a commit/ref. It is the same record the review-ledger keeps as a
-per-run entry (`reviewer-log.yaml`, ADR-0019 D-5) - this standard formalizes its
+per-run entry (`reviewer-log.yaml`, ADR-0050 D6) - this standard formalizes its
 contract and adds the **metadata link** field.
 
 | Field | Required | Value / enum |
@@ -90,7 +91,7 @@ governed artifact(s) identified in the metadata plane. It is **optional** (a run
 may review nothing registry-governed), but when present each value must be a
 governed ID (§5).
 
-> **Ledger relationship.** The live `reviewer-log.yaml` record (ADR-0019 D-5)
+> **Ledger relationship.** The live `reviewer-log.yaml` record (ADR-0050 D6)
 > remains unchanged and is the canonical per-run record the MCP server writes.
 > This standard does not alter that schema; it documents the same record's
 > contract and adds the `artifact_ids` link, which the evidence bundle carries
@@ -187,8 +188,9 @@ validates bundles against *their* repo-local commits.
 
 ## 8. References
 
-- **ADR-0019** - `mddocs/adr/adr-0019-role-hierarchy-persona-convention-security-audit-contract.md`
-  (ledger as framework primitive; sign-off package; D-1..D-7).
+- **ADR-0050** - `mddocs/management/governance/decisions/adr-0050-harness-command-structure-workbench-authority.md`
+  (D6 reviewer gates/ledger/sign-off package; supersedes ADR-0019, which remains the
+  historical record for D-1..D-7).
 - **ADR-0029** - `mddocs/management/governance/decisions/adr-0029-documentation-taxonomy-adoption.md`
   (metadata plane; `category: Audits`).
 - **ADR-0015** - `mddocs/adr/adr-0015-framework-distribution-adoption-model.md`

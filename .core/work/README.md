@@ -15,6 +15,12 @@ Governance:
   - ADR evolution (pre-release correction / released supersede)
 - `mddocs/management/governance/decisions/adr-0046-session-state-working-files-contract.md`
   - session-state and working-files contract (this directory; D1-D5)
+- `mddocs/management/governance/decisions/adr-0050-harness-command-structure-workbench-authority.md`
+  - `.01` Lead-Engineer command/queue authority and bench command structure
+- `mddocs/management/governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md`
+  - ticket/branch bench provisioning, branch retention, and Git reconciliation
+- `mddocs/management/governance/decisions/adr-0052-documentation-authority-specification-sync.md`
+  - ADR > synchronized SPEC > derived-doc authority
 - `mddocs/adr/adr-0014-project-slug-adr-ticket-governance.md`
   - AC-NNNN task slug and ADR ticket governance
 
@@ -45,12 +51,15 @@ tasks:
     title: <string>              # Short human-readable title
     description: <string>        # What needs to be done; enough context to start
     acceptance_criteria: <str>   # What done looks like; used by lead-engineer for review
-    adr: [ADR-NNNN]              # Optional - governing ADR(s); required for governed behavior
-    priority: P1|P2|P3           # P1 = blocking/critical, P2 = important, P3 = strategic
-    size: XS|S|M|L|XL            # XS < 4h, S < 1d, M 1–3d, L 3–5d, XL 1–2w
+    adr: [ADR-NNNN]              # Optional - governing ADR(s); required for governed behavior (list at least one)
+    priority: P0|P1|P2|P3        # P0 = critical/blocking, P1 = high, P2 = normal, P3 = low
+    size: XS|S|M|L|XL            # XS < 1h, S 1-4h, M 4-8h, L 1-2d, XL > 2d
     agent: <agent-name>          # Specialist responsible (see the agent roster)
     status: <status>             # See lifecycle below
     branch: <string>|null        # Branch name when in_progress or later; null otherwise
+    merged_to: <string>          # Integration branch where the final PR landed (e.g. dev)
+    released_in: <string>        # Release tag that shipped the ticket (framework releases only)
+    review: <object>             # Optional reviewer verdict records (docs-reviewer, security-reviewer, etc.)
     blocked_by: [<id>, ...]      # Ids that must reach `merged` before this starts
     created: YYYY-MM-DD
     updated: YYYY-MM-DD
@@ -71,10 +80,15 @@ tasks:
 ## Task Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_user_review → accepted → merged
-            ↑                                                                       ↑         ↓
-        (user only)                                                             (user only) cancelled (any stage)
+backlog -> ready -> claimed -> in_progress -> branch_ready -> awaiting_user_review -> accepted -> merged -> released
+                                                                                              |
+                                                                                         cancelled (any stage)
 ```
+
+- `ready` is set by `.01` Lead-Engineer (the sole writer of `tasks.yaml`).
+- `released` is the framework terminal state (curated onto a release and shipped to
+  `main`, ADR-0026); adopters may stop at `merged`.
+- `cancelled` is available at any stage, with the reason recorded in `note`.
 
 ## Session State Schema
 
@@ -86,8 +100,8 @@ that get lost across a long/compacted session.
 ### Decision Ledger (required block)
 
 1. **Governing ADRs & release state.** For each ADR governing the active work,
-   record **pre-release** (not on `main` → amend in place per ADR-0035 D1) or
-   **released** (on `main` → supersede only per ADR-0035 D3).
+   record **pre-release** (not on `main`, so it may be corrected in place per
+   ADR-0035 D1) or **released** (on `main`, so supersede only per ADR-0035 D3).
 2. **Authority order.** ADR > ticket (AC-*) > ad-hoc plan. Re-affirm it; a ticket
    never overrides a released ADR.
 3. **Decisions + anchors.** Each decision-bearing change made this session, with
@@ -97,15 +111,22 @@ that get lost across a long/compacted session.
 
 ## Rules
 
-- Only `.01` (lead-engineer) writes to `tasks.yaml`.
+- Only `.01` (lead-engineer) writes to `tasks.yaml`; bench leads relay changes through
+  `relay-pending.md`.
 - `session-state-*.md` notes are machine-local (`.gitignore`) - never commit them;
   the durable decision record is the ADRs, tickets, and git history.
 - Agent task work never happens directly in `.01`.
-- A task moves from `in_progress` to `branch_ready` only when the artifact is
-  committed and pushed.
+- A task moves from `in_progress` to `branch_ready` when the artifact is committed on
+  the bench branch. A push is not a universal precondition: a remote is optional, so
+  ADR-0046's push step applies only when a remote is configured; every push remains
+  HIL-gated (ADR-0050/ADR-0051). Without a remote, committed work on the bench branch
+  satisfies `branch_ready`.
 - `accepted` requires explicit HIL approval - no agent may self-approve.
-- The ticket's **final PR** records `status: merged`, `merged_to: dev`, and
-  `completed_at` in `tasks.yaml` in the same PR. `dev` is PR-only (ADR-0036),
-  so the state lands atomically on merge; a closed/unmerged PR leaves `dev`
-  unchanged. Earlier PRs for a multi-PR ticket leave it `in_progress`/
-  `branch_ready`; do not create a separate bookkeeping PR solely to flip `merged`.
+- The ticket's **final PR** records `status: merged`, `merged_to: <integration-branch>`
+  (for framework tickets, `dev`), and `completed_at` in `tasks.yaml` in the same PR.
+  The framework repository's `dev` branch is PR-only (ADR-0036), so the state lands
+  atomically on merge; a closed/unmerged PR leaves `dev` unchanged. Earlier PRs for a
+  multi-PR ticket leave it `in_progress`/`branch_ready`; do not create a separate
+  bookkeeping PR solely to flip `merged`.
+- On worktree teardown, `.01` removes the worktree only with HIL authorization and
+  retains the branch; retire a branch only on explicit HIL direction (ADR-0051).

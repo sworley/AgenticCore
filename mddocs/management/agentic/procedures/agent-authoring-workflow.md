@@ -43,13 +43,13 @@ metadata file for tool-specific frontmatter.
 │   ├── security-engineer.md
 │   └── security-reviewer.md
 │
-├── .codex/agents/                  ← generated - codex format
+├── .opencode/agents/               ← generated - opencode format
 │   └── <name>.md                   ← AUTO-GENERATED - do not hand-edit
 │
-└── .opencode/agents/               ← generated - opencode format
-└── .codex/agents/                  ← generated - codex format
+├── .codex/agents/                  ← generated - codex format
+│   └── <name>.toml                 ← AUTO-GENERATED - do not hand-edit
+│
 └── AGENTS.md                       ← generated Codex copy of AGENT.md
-    └── <name>.md                   ← AUTO-GENERATED - do not hand-edit
 ```
 
 **Rule:** `.opencode/agents/`, `.codex/agents/`, and `AGENTS.md` are generated outputs.
@@ -65,14 +65,17 @@ Each agent has an entry in `.agents/_meta.yaml`:
 <agent-name>:
   description: "<one sentence - what the agent does and when to invoke it>"
   opencode:
-    name: <agent-name>
-    # tools: [Read, Write, Edit, ...]  - restrict tool access if needed
-  opencode:
     mode: primary | subagent
+    # model: provider/model-id         # optional real model id (placeholder ids skipped)
     # permission:                      - restrict tool access if needed
     #   edit: deny
     #   bash: deny
 ```
+
+Codex custom agents inherit the parent session's permissions/model/provider and cannot
+override them in TOML. `sync-agents.sh` renders `.codex/agents/<name>.toml` with
+`name`, `description`, and `developer_instructions` from the body; per-agent `opencode`
+permissions are OpenCode-only (ADR-0053).
 
 **`description`** is shared between both tools. It is the single most important
 field - it controls when the agent is auto-selected. Front-load concrete trigger
@@ -85,8 +88,10 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
 | Agent | Role |
 |---|---|
 | `orchestrator` | Routes complex multi-step tasks across agents |
-| `baseline-steward` | Pattern A framework flavor - framework improvement lifecycle, versioning, scrubbing, release lifecycle |
-| `lead-engineer` | Pattern A project flavor - task queue, bench lifecycle, agent coordination |
+| `lead-engineer` | Canonical lead agent role across `.01`/`.00`/`.02+`; task queue, bench lifecycle, coordination, Git/worktree authority at `.01` |
+| `baseline-steward` | Framework `.01` persona overlay on `lead-engineer` (not a separate authority) |
+| `hil-assistant` | `.00` HIL workbench persona overlay on `lead-engineer` |
+| `attendant` | Retired legacy Pattern W alias; use `.00` Lead-Engineer / `hil-assistant` |
 | `docs-engineer` | Runbooks, ADRs, and mddocs/ maintenance |
 | `docs-reviewer` | Documentation quality gate - spell check, link check, style review before branch_ready |
 | `ops-engineer` | Operational scripts, automation, and runbooks |
@@ -115,9 +120,9 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
    - `## Response Style` - how this agent formats its output
 
 3. **Add the entry to `_meta.yaml`.**
-   Fill in `description`, `opencode`, and `opencode` fields.
+   Fill in `description` and `opencode` fields (plus `model` if pinning a real model).
    For `opencode.mode`:
-   - `primary` - for the lead-engineer and baseline-steward (entry point agents)
+   - `primary` - for `lead-engineer` and its compatibility persona aliases (`baseline-steward`, `hil-assistant`)
    - `subagent` - for all specialist agents (invoked by lead-engineer)
 
 4. **Run the sync script.**
@@ -126,14 +131,14 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
    .agents/sync-agents.sh
    ```
    This writes `.opencode/agents/<name>.md`, `.codex/agents/<name>.toml`, and root `AGENTS.md`
-   with the correct frontmatter for each tool prepended to the shared body.
+   with tool-specific metadata/frontmatter generated around the shared body.
 
 5. **Verify the output.**
    ```zsh
    head -10 .codex/agents/<name>.toml
    head -10 .opencode/agents/<name>.md
    ```
-   Confirm frontmatter is correct for each tool. Confirm body content is identical.
+   Confirm metadata/frontmatter is correct for each tool and the body content is shared.
 
 6. **Update the agent roster** in `.agents/lead-engineer.md` and re-run sync
    to regenerate lead-engineer in both tool directories.
@@ -143,7 +148,6 @@ keywords. Write in third person. Use "Use ONLY when..." for narrow-scope agents.
    - `.agents/_meta.yaml` - updated metadata
    - `.codex/agents/<name>.toml` - generated output
    - `.opencode/agents/<name>.md` - generated output
-   - `.codex/agents/<name>.toml` - generated output
    - `AGENTS.md` - Codex-loaded copy of `AGENT.md`
    - `.codex/agents/lead-engineer.toml` - roster update (generated)
    - `.opencode/agents/lead-engineer.md` - roster update (generated)
@@ -203,9 +207,9 @@ The script does **not** commit. Commit is always a human or lead-engineer action
 after reviewing the diff.
 
 **When adding a new agent, also add it to:**
-- `agents/<project-name>/_context.md` Agent Roster table
+- `.core/agents/_context.md` Agent Roster table
 - `AGENT.md` Agent Team table
-- `PROCESS.md` Agent Team table (§10)
+- `PROCESS.md` Agent Team table (§12)
 
 ---
 
@@ -226,7 +230,7 @@ edit the file directly - it must edit the source and re-run the sync script.
 
 ## Adding a New Tool (third agent consumer)
 
-If a third tool is adopted alongside AI toolchain and opencode:
+If a third tool is adopted alongside OpenCode and Codex:
 
 1. Add a new top-level key to each `_meta.yaml` entry (e.g., `cursor:`, `gemini:`).
 2. Extend `sync-agents.sh` to write to the new tool's agent directory.
@@ -249,24 +253,24 @@ mandatory gates (`mdbook build`, link check) and commits on their behalf (ADR-00
 
 | Class | Fired by | Wired where | Example |
 |---|---|---|---|
-| **AI-tool hook** | The AI tool's event system (`PreToolUse`, `PostToolUse`, `Stop`, `UserPromptSubmit`) | `AGENT.md` | `secret-guard.py` |
-| **Git hook** | Git, installed into `.git/hooks/` via `.core/scripts/install-git-hooks.sh` (ADR-0022) | Never in `settings.json.template` | `pre-commit-permission-order-check.py` |
+| **Runtime hook** | The runtime's event system (`PreToolUse`, `PostToolUse`, `Stop`, `UserPromptSubmit`) | `.core/bootstrap/settings.local.json.template` (machine-local copy) | `secret-guard.py` |
+| **Git hook** | Git, installed into `.git/hooks/` via `.core/scripts/install-git-hooks.sh` (ADR-0022) | Never in the runtime settings template | `pre-commit-permission-order-check.py` |
 
-`check-hook-wiring.py` enforces wiring for **AI-tool hooks only**. A git hook self-declares
-its class with an explicit sentinel token near the top of the file:
+The hook scripts in `.core/hooks/` self-declare their class with an explicit sentinel token
+near the top of the file (the current `check-hook-wiring.py` validates hook presence,
+executability, and shebangs; the sentinel is the classification convention):
 
 ```python
 # hook-class: git
 ```
 
-The check excludes any file carrying that sentinel. It is an exact-token declaration, not
-free prose - a hook that merely *mentions* git hooks in its docstring is still treated as an
-AI-tool hook. A file that does *not* carry the sentinel is treated as an AI-tool hook and
-flagged if unwired - the check fails safe.
+Classify git-native hooks with this sentinel so they are not treated as runtime hooks by
+wiring/audit tooling. It is an exact-token declaration, not free prose.
 
-The steps below apply to **AI-tool hooks**. An AI-tool hook must be wired into
-`AGENT.md` to take effect; adding a hook file without updating the
-template is a silent no-op. For git hooks, see `.core/scripts/install-git-hooks.sh` and ADR-0022.
+The steps below apply to **runtime hooks**. A runtime hook must be wired into the
+machine-local settings generated from `.core/bootstrap/settings.local.json.template`; adding
+a hook file without wiring it is a silent no-op. For git hooks, see
+`.core/scripts/install-git-hooks.sh` and ADR-0022.
 
 ### Step 1 - Write or update the hook
 
@@ -277,10 +281,10 @@ Create or edit `.core/hooks/<name>.py`. Follow the existing hook conventions:
 - Include a `AGENT_<HOOKNAME>_DISABLED=1` circuit breaker for conditional hooks
 - Unconditional safety hooks (e.g. `package-install-guard.py`) must not have a circuit breaker
 
-### Step 2 - Wire into settings.json.template
+### Step 2 - Wire into the hook settings template
 
-Open `AGENT.md` and add the hook under the correct event
-(`PreToolUse` or `PostToolUse`) with the appropriate `matcher`.
+Open `.core/bootstrap/settings.local.json.template` and add the hook under the correct
+event (`PreToolUse` or `PostToolUse`) with the appropriate matcher.
 
 ```json
 {
@@ -297,7 +301,7 @@ Open `AGENT.md` and add the hook under the correct event
 
 ### Step 3 - Verify wiring
 
-Run the hook audit check to confirm no hooks are unwired:
+Run the hook audit check to confirm hook scripts are present and executable:
 
 ```sh
 python3 .core/scripts/check-hook-wiring.py
@@ -313,11 +317,11 @@ echo "exit: $?"
 
 ### Step 5 - Commit both files together
 
-Hook files and `settings.json.template` are coupled artifacts - always commit them
-in the same commit:
+Hook files and `.core/bootstrap/settings.local.json.template` are coupled artifacts -
+always commit them in the same commit:
 
 ```sh
-git add .core/hooks/<name>.py AGENT.md
+git add .core/hooks/<name>.py .core/bootstrap/settings.local.json.template
 git commit -m "feat: add <name> hook [AC-NNNN]"
 ```
 

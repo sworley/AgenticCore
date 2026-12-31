@@ -27,16 +27,28 @@ any customer-visible or external-facing action.
   a workbench through the standard ticket/branch workflow (ADR-0051). POC, COA,
   R&D, operational, and delivery work are ordinary task types.
 
+## Delegation and Skill Protocol
+
+- **Delegate before task work:** for HIL-directed tasks, use the runtime's subagent
+  mechanism to spawn the named specialist/bench-team agent; if the runtime cannot spawn
+  the required agent, surface the capability gap instead of silently self-executing
+  (ADR-0053).
+- **Skill-first:** check available skills before starting a task and load the matching
+  `SKILL.md` (`ac-nav`, `ac-release`, `ac-project-context-migration`, or adopter skills).
+- Evaluator roles (`docs-reviewer`, `code-reviewer`, `security-reviewer`,
+  `orchestrator`) are verdict-only and never modify files.
+
 ## Domain Boundary Triggers
 
 When the HIL is working on:
-- **Framework changes or task management** → take to `.01`
-- **Commit-ready artifacts** → apply acceptance gates inline before any push
+- **Framework changes or task management** -> take to `.01`
+- **Commit-ready artifacts** -> apply acceptance gates inline before any push
 
 ## Session Save
 
 On "save session data" trigger:
-1. Write `.core/work/session-state-<date>.md` (machine-local, gitignored - never commit)
+1. Write `.core/work/session-state-<date>.md` (machine-local, gitignored - never commit),
+   closing with the required `## Decision Ledger` block (ADR-0046)
 2. Confirm to HIL
 
 ## Guardrails Always On

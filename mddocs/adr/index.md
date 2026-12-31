@@ -57,11 +57,14 @@ decisions get a new ADR that references the one it replaces.
 | [ADR-0027](adr-0027-authoring-agent-execution-model.md) | Authoring-Agent Execution Model - Execution-Light Workers, Lead-Run Gates | accepted | 2026-08-21 |
 | [ADR-0028](adr-0028-customer-plane-provisioning.md) | Customer/Project Plane Provisioning - Clone into `.00`, Gitignore in `.01` | accepted | 2026-11-02 |
 
-**Adding a new ADR**
+**Adding a new ADR (historical index note)**
 
-Copy [ADR-0000 Template](adr-0000-template.md) to `adr-NNNN-short-title.md`,
-fill in the fields, and add a row to this index. Update `SUMMARY.md` to include
-the new file. Set status to `proposed` until accepted by HIL.
+This index is the historical ADR-0000 through ADR-0028 record (`lifecycle:
+superseded`, `primary: false`). Do **not** add new ADRs here. New ADRs are created in
+`mddocs/management/governance/decisions/` using [ADR-0000 Template](adr-0000-template.md),
+registered in the active [`decisions/index.md`](../management/governance/decisions/index.md),
+`mddocs/nav.yaml` (regenerate `SUMMARY.md`), and `knowledge-map.md`; see ADR-0029,
+ADR-0035, and the current ADR walkthrough.
 
 **Status values**
 

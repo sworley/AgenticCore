@@ -25,14 +25,16 @@ AgenticCore/
 │   ├── _meta.yaml                   Agent registry metadata
 │   ├── ai-engineer.md
 │   ├── baseline-steward.md
-│   ├── docs-engineer.md
+│   ├── hil-assistant.md
 │   ├── lead-engineer.md
+│   ├── docs-engineer.md
 │   ├── ops-engineer.md
 │   ├── orchestrator.md
 │   ├── release-engineer.md
 │   ├── security-engineer.md
 │   ├── security-reviewer.md
-│   └── sync-agents.sh               Generates tool-specific agent files
+│   ├── skills/                      Shared tool-neutral skills (SKILL.md)
+│   └── sync-agents.sh               Generates tool-specific agent files + AGENTS.md
 │
 ├── .opencode/                       OpenCode-specific configuration
 │   ├── commit-push-gate.md          Commit/push acceptance gate instructions
@@ -63,9 +65,10 @@ AgenticCore/
 │   ├── backlog.md                   Human-readable task backlog mirror
 │   ├── mermaid.min.js               Mermaid diagram support
 │   ├── mermaid-init.js
-│   ├── adr/                         Architectural Decision Records
+│   ├── adr/                         Historical ADRs (ADR-0000 through ADR-0028)
 │   ├── management/                  Primary taxonomy home (adoption, reference, procedures)
-│   └── operations/runbooks/         Operational procedures (transitional stubs)
+│   │   └── governance/decisions/    Active ADRs (ADR-0029 onward), index, supersession ledger
+│   └── operations/runbooks/         Compatibility redirects to management/agentic/procedures/
 │
 ├── _config/                         Tracked AGENT.md recovery archive
 │   ├── README.md
@@ -76,9 +79,10 @@ AgenticCore/
 
 ## Key Conventions
 
-- `mddocs/` is the single source of truth for all documentation
-- `.agents/` is the canonical source for agent definitions - never hand-edit `.opencode/agents/`, `.codex/agents/`, or `AGENTS.md` directly; run `sync-agents.sh`
-- ADRs are the decision authority; `mddocs/AGENTICCORE_SPEC.md` is the synchronized normative reference; all other docs derive from it
-- `tasks.yaml` is owned exclusively by the lead-engineer (`.01`)
-- `.core/work/` holds session state and working files - `session-state-*.md` notes are machine-local (gitignored, never committed); land tracked artifacts (e.g. `mddocs/`, `tasks.yaml`) to `dev` at close
+- `mddocs/` is the mdBook documentation hub; documentation authority is ADRs > synchronized `mddocs/AGENTICCORE_SPEC.md` > all other `.md` docs (ADR-0052)
+- `.agents/` is the canonical source for agent definitions - never hand-edit `.opencode/agents/`, `.codex/agents/`, or `AGENTS.md` directly; run `.agents/sync-agents.sh`
+- ADRs are the decision authority (active new records under `mddocs/management/governance/decisions/`; historical ADR-0000 through ADR-0028 under `mddocs/adr/`); `mddocs/AGENTICCORE_SPEC.md` is the synchronized normative reference; all other docs derive from it
+- `tasks.yaml` is owned exclusively by the `.01` lead-engineer; `bench-registry.yaml` is the durable bench provenance record
+- `.core/work/` holds session-state notes - `session-state-*.md` notes are machine-local (gitignored, never committed); reconcile tracked artifacts through `.01` and the HIL-owned PR flow
+- Bench branches remain durable after worktree teardown; only `.01` provisions/scales benches and administers Git/worktrees/remotes; a remote is optional and HIL-decided (ADR-0050/ADR-0051)
 - `_oob/` captures orphaned artifacts - never silently ignore untracked files

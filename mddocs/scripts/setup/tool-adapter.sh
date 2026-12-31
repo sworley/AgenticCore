@@ -140,6 +140,13 @@ case "$TOOL" in
     log "The AgenticCore harness is tool-agnostic; no adapter was generated."
     log "The committed 'opencode.json' is a REFERENCE adapter - optional, and it may"
     log "be removed or replaced if you use a different runtime."
+    log "The root AGENT.md and AGENTS.md instruction surfaces are always shipped and"
+    log "kept synchronized regardless of the selected adapter."
+    dry "would sync AGENTS.md from AGENT.md"
+    if [ "$DRY_RUN" -ne 1 ] && [ -f "$REPO_ROOT/AGENT.md" ]; then
+      cp "$REPO_ROOT/AGENT.md" "$REPO_ROOT/AGENTS.md"
+      log "    synced $REPO_ROOT/AGENTS.md from AGENT.md"
+    fi
     log ""
     log "To pick a runtime adapter at adoption time, re-run adopt.sh with --tool, or"
     log "generate one now:"

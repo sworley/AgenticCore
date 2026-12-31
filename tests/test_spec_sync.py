@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -80,6 +81,42 @@ class SpecSyncTests(unittest.TestCase):
         self.assertIn("[agents]", out.stdout)
         self.assertIn("enabled = true", out.stdout)
         self.assertIn("max_concurrent_threads_per_session", out.stdout)
+
+    def test_agents_and_agents_md_are_always_shipped_for_all_tools(self):
+        provision = (REPO_ROOT / "mddocs" / "scripts" / "provision-bench.sh").read_text(encoding="utf-8")
+        self.assertGreaterEqual(provision.count('cp "$BENCH_DIR/AGENT.md" "$BENCH_DIR/AGENTS.md"'), 3)
+        self.assertIn("apply_skip_worktree AGENTS.md", provision)
+        self.assertIn("git -C \"$BENCH_DIR\" add AGENT.md AGENTS.md", provision)
+        self.assertIn("AGENTS.md.orig", provision)
+
+        adapter = (REPO_ROOT / "mddocs" / "scripts" / "setup" / "tool-adapter.sh").read_text(encoding="utf-8")
+        none_block = adapter.split("  none)", 1)[1].split("  opencode)", 1)[0]
+        self.assertIn("AGENT.md", none_block)
+        self.assertIn("AGENTS.md", none_block)
+        self.assertIn('cp "$REPO_ROOT/AGENT.md" "$REPO_ROOT/AGENTS.md"', none_block)
+
+        export = (REPO_ROOT / "mddocs" / "scripts" / "export-framework.sh").read_text(encoding="utf-8")
+        self.assertIn("for _slugfile in AGENT.md AGENTS.md PROCESS.md; do", export)
+        bench_model = (REPO_ROOT / "mddocs" / "management" / "architecture" / "bench" / "bench-model.md").read_text(encoding="utf-8")
+        self.assertIn("Always provisioned alongside `AGENT.md` regardless of the selected runtime", bench_model)
+        self.assertNotIn("open follow-up gap", bench_model)
+
+    def test_tool_adapter_none_keeps_agent_and_agents_md_synchronized(self):
+        adapter = REPO_ROOT / "mddocs" / "scripts" / "setup" / "tool-adapter.sh"
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            (tmp / "AGENT.md").write_text("# Canonical instructions\n", encoding="utf-8")
+            (tmp / "AGENTS.md").write_text("# Stale copy\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", td], check=True)
+            result = subprocess.run(
+                ["bash", str(adapter), "--tool", "none"],
+                cwd=td, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(
+                (tmp / "AGENT.md").read_text(encoding="utf-8"),
+                (tmp / "AGENTS.md").read_text(encoding="utf-8"),
+            )
 
     def test_derived_docs_have_no_stale_authority_or_poc_lifecycle_conflicts(self):
         core = (REPO_ROOT / ".core" / "agents" / "_context.md").read_text(encoding="utf-8")

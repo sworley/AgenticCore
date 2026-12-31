@@ -127,8 +127,8 @@ sibling `.00` is present), but upgrades must preserve it:
 
 - **In-place upgrade (UPGRADE / UPGRADE_VALIDATE):** never delete, move, recreate, or
   reprovision `.00`; keep its customer repositories untouched. If canonical Pattern H
-  overlay inputs changed, refresh `.00/AGENT.md` and `.00/opencode.json` in place using
-  the documented refresh procedure. Keep its `locked: true` bench-registry entry.
+  overlay inputs changed, refresh `.00/AGENT.md`, `.00/AGENTS.md`, and
+  `.00/opencode.json` in place using the documented refresh procedure. Keep its `locked: true` bench-registry entry.
 - **Hard-stop RE-EXPORT / RE-ADOPT:** keep the existing `.01` + `.00` pair intact for
   rollback. Do not delete, move, reattach, or point the old `.00` worktree at a new
   repository. A fresh `.01` gets its own `.00` only via fresh adoption
@@ -196,8 +196,9 @@ Impact** class (Transparent / Optional / Required) in the release notes and appl
 5. **Re-run the adapter** (`adopt.sh --target <base> --tool ... --profile ... --regen`
    or `mddocs/scripts/setup/tool-adapter.sh --tool ...`) and MCP wiring if config changed.
    Do not delete or reprovision `.00`; if canonical Pattern H overlay inputs changed,
-   refresh `.00/AGENT.md` and `.00/opencode.json` in place (the existing `.00` stays on
-   its `workspace/owner` branch and customer repos remain untouched).
+   refresh `.00/AGENT.md`, `.00/AGENTS.md`, and `.00/opencode.json` in place (the
+   existing `.00` stays on its `workspace/owner` branch and customer repos remain
+   untouched).
 6. **Bump** `framework-version.txt` to the target:
    ```sh
    echo "<TARGET_RELEASE>" > framework-version.txt

@@ -23,8 +23,9 @@ in `opencode.json`). Reads JSON from stdin and outputs a formatted status line s
 the bench name extracted from the working directory path, current branch, active agent,
 and context window percentage.
 
-**update-summary-on-adr-write.py** - configure as a `PostToolUse` hook in
-`.opencode/settings.json` (or `.agentic/settings.local.json`) for the Write tool event.
+**update-summary-on-adr-write.py** - configure as a `PostToolUse` hook in the
+machine-local runtime settings generated from `.core/bootstrap/settings.local.json.template`
+for the Write tool event.
 Fires when an ADR file matching `mddocs/management/governance/decisions/adr-*.md` is
 written (the forward-only active location, per ADR-0029 D1 / ADR-0035), reads the
 title/status/date, and inserts a row into the active ADR index

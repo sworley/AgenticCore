@@ -23,7 +23,7 @@ related:
 
 Single-command adopter onboarding - wraps README [Quick Start
 (Adopter)](../../../README.md#quick-start-adopter) steps 3-7 (create target, run
-`export-framework.sh`, validate, generate AI toolchain settings). Steps 2 (clone) and 8
+`export-framework.sh`, validate, generate runtime adapter settings). Steps 2 (clone) and 8
 (open an agentic session) remain manual.
 
 Key behaviors:
@@ -51,11 +51,51 @@ Key behaviors:
   the project (the first `cd` into a newly created `.envrc` always requires it). See
   [python-env.sh](python-env.md).
 - **Toolchain is checked (Step 6).** `adopt.sh` runs `toolchain.sh --check` against the
-  docs/dev toolchain (`mdbook`, `typos`, `shellcheck`, `gh`, `jq`). If everything is
-  present at the pinned version it proceeds; if a required or optional tool is missing
-  or out of date it offers to **install/update or skip** (interactive). Skipping does not
+  docs/dev toolchain (`mdbook`, `typos`, `gh`, `jq`). If everything is present at or
+  above its pinned version it proceeds; if a required or optional tool is missing or
+  below its pin it offers to **install/update or skip** (interactive). Skipping does not
   fail adoption - it prints a note on what was skipped and its impact, then continues.
   Nothing is force-installed unless you choose to. See [toolchain.sh](toolchain.md).
+- **`.00` HIL workspace is provisioned (Step 9).** After the export repo/initial
+  commit exists and the adapter step has run, `adopt.sh` creates the sibling `.00`
+  worktree (`provision-bench.sh --pattern h`, branch `workspace/owner`, Pattern H,
+  `hil-assistant`, `locked: true`) and adds its `bench-registry.yaml` entry with the
+  real created date. It then commits adoption-generated tracked changes in `.01`
+  (`bench-registry.yaml`, adapter start scripts/agent outputs) using `git add -u` on
+  those managed paths only, so the `.01` working tree is clean after adoption; it
+  never stages untracked/customer files (Flow B customer files stay untouched).
+  It refuses to overwrite an existing sibling `.00`; failure is a post-export
+  validation failure and `.00` is left absent/unrecorded. `--dry-run` reports only.
+  Agents never auto-provision `.00`; HIL-directed provisioning uses the same command.
+  See
+  [Pattern H](../../management/architecture/system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
+- **`--migrate-projects <dir>`** carries project contexts from a prior harness
+  root (`mddocs/projects/` or `projects/`) or a `projects/` directory into the new
+  `.01` target's `mddocs/projects/` plane during Flow A adoption using
+  **preserve/raw import** (ADR-0049): byte-for-byte hash-verified copy, advisory
+  framework-doc metadata/link/em-dash/nav/non-secret privacy findings, only
+  secrets/credentials/CUI blocking, and migration provenance recorded in
+  `mddocs/projects/migration-manifest.yaml` plus compact per-context snapshot
+  sidecars (no per-file hash map by default). Migration
+  bootstraps the target `.venv` through `mddocs/scripts/setup/python-env.sh`
+  before running so `migrate-projects.py` and `generate-summary.py` have pinned
+  PyYAML even when the host `python3` lacks it; Step 5 then reuses/validates that
+  environment. The source is resolved/validated before any mutation (exists +
+  accepted shape) and shown in the target confirmation for acknowledgment; it is
+  read-only. Passed through to `export-framework.sh --migrate-projects`
+  (destination implicit). Rejected with `--flow rehome` or `--regen`; use the
+  `ac-project-context-migration` skill for existing harnesses.
+- **`--migrate-exclude <glob>`** repeatable pass-through to
+  `migrate-projects.py --exclude` for `--migrate-projects`: drops a
+  source-relative path/glob from the migration scope before apply (for example
+  `acme/evidence/large-snapshot.yaml`). Requires `--migrate-projects` and is
+  shown in the target confirmation. This is exclusion, not a false-positive
+  secret waiver.
+- **MCP servers are preflighted (Step 7).** `adopt.sh` runs
+  `mcp-config.py --check-servers` in the target: every manifest MCP server
+  (`rag-docs`, `review-ledger-security`, `review-ledger-reviews`) is started and
+  must complete the MCP initialize handshake. This warms each server's dependency
+  environment and catches a non-starting server before the first agent session.
 - **`--tool none|opencode|codex`** selects an agent-runtime adapter (default
   `none` = bring your own). Prompted interactively if omitted and stdin is a TTY.
   `opencode` generates local opencode config + `start-opencode.sh`; `codex` writes a

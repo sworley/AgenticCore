@@ -56,9 +56,15 @@ running the agent team:
   placeholder IDs with your own provider/models to match the ADR-0021 tiering, as
   documented in the [Agent Roster](../../../management/agentic/roster/agent-roster.md).
 - **Model profile** - `profiles.yaml` ships `openai-fast`, `openai-medium` (default),
-  `openai-reasoning`, and `bedrock-claude`. Pick one at adoption
-  (`adopt.sh --profile <name>`) or later via `profiles.yaml` `default_profile` / a
-  per-agent `profile:`.
+  `openai-reasoning`, and `bedrock-claude`. These are declarative behavior profiles
+  for the harness runtime adapter layer (wire/markup/scaffolding/schema/reasoning/
+  history axes), **not** a model selector. `adopt.sh --profile <name>` records
+  `AGENTICCORE_PROFILE` and passes the name to helper scripts; it does not select
+  the OpenCode or Codex model/provider - configure the runtime model in its own
+  config (`opencode.json` / global OpenCode config, or Codex config). The profile
+  resolver (`runtime/profile.py`) is used by runtime adapters/tests and
+  `model-distribution.sh --review`; per-agent `profile:` and start-script
+  `--profile` flags are not currently wired into OpenCode/Codex.
 
 List available models with `opencode models [provider]`. The [Agent Roster](../../../management/agentic/roster/agent-roster.md)
 is built from `.agents/_meta.yaml`, the single source of truth for these tiers.
@@ -147,7 +153,7 @@ If you are new to the framework, read this before you clone anything.
 | `pass` | Credential store (optional) | `brew install pass` |
 | `jq` | JSON processing | `brew install jq` |
 | `uv` | Python runner for MCP server | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| An AI coding tool | OpenCode or AI toolchain | See tool documentation |
+| An AI coding tool | OpenCode or Codex (or compatible runtime) | See tool documentation |
 
 > **Note on `direnv` and `pass`:** These tools are only needed if your credential
 > store uses them. For local-only use without Git integration, you can skip both
@@ -239,13 +245,13 @@ mdbook serve mddocs/
 
 If using OpenCode:
 ```sh
-opencode
+./start-opencode.sh
 # Say: "Lead-engineer, session open"
 ```
 
-If using AI toolchain:
+If using Codex:
 ```sh
-opencode
+./start-codex.sh
 # Say: "Lead-engineer, session open"
 ```
 

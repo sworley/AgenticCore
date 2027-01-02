@@ -88,6 +88,16 @@ done
 VERFILE="$DST/framework-version.txt"
 [ -f "$VERFILE" ] || { echo "ERROR: $VERFILE not found (is $DST an adopted tree?)" >&2; exit 2; }
 
+# HIL workspace (.00) is a sibling worktree of .01 on branch workspace/owner.
+# It is not part of the framework delta, but upgrades must preserve it; the
+# hard-stop RE-EXPORT path must not break its link to the old .01 repo.
+DST_PARENT="$(cd "$(dirname "$DST")" && pwd -P)"
+DST_BASE="$(basename "${DST%/}")"
+PROJECT_BASE="$(printf '%s' "$DST_BASE" | sed 's/\.[0-9]*$//')"
+HIL_BENCH_DIR="${DST_PARENT}/${PROJECT_BASE}.00"
+HIL_BENCH_PRESENT=0
+if [ -d "$HIL_BENCH_DIR" ]; then HIL_BENCH_PRESENT=1; fi
+
 git_c() { git -C "$SRC" "$@"; }
 
 # --- A. Baseline ------------------------------------------------------------
@@ -99,7 +109,15 @@ fi
 BASELINE_FULL="$(git_c rev-parse --verify --quiet "${BASELINE}"^{commit} 2>/dev/null || true)"
 if [ -z "$BASELINE_FULL" ]; then
   echo "==> RE-ADOPT: baseline '$BASELINE' is missing/unresolvable in $SRC." >&2
-  [ "$JSON" -eq 1 ] && echo '{"verdict":"RE-ADOPT","reason":"baseline_unresolvable"}'
+  if [ "$JSON" -eq 1 ]; then
+    printf '{"verdict":"RE-ADOPT","reason":"baseline_unresolvable","hil_workspace_present":%s}\n' \
+      "$([ "$HIL_BENCH_PRESENT" -eq 1 ] && printf true || printf false)"
+  else
+    echo "    .00 handling: keep the existing .01 + .00 pair intact for rollback; do NOT"
+    echo "    delete/move/reattach the old .00. A fresh .01 gets its own .00 only via fresh"
+    echo "    adoption or explicit HIL direction; customer repos in the old .00 are not part"
+    echo "    of the framework export and require explicit HIL direction to move/retire."
+  fi
   exit 2
 fi
 
@@ -110,8 +128,17 @@ if [ -z "$TARGET" ]; then
   exit 2
 fi
 if [ "$BASELINE_FULL" = "$TARGET" ]; then
-  echo "==> UPGRADE: adopted tree is already at target $AGAINST ($(git_c rev-parse --short "$TARGET"))."
-  [ "$JSON" -eq 1 ] && echo '{"verdict":"UPGRADE","behind":0}'
+  if [ "$JSON" -eq 1 ]; then
+    printf '{"verdict":"UPGRADE","behind":0,"hil_workspace_present":%s}\n' \
+      "$([ "$HIL_BENCH_PRESENT" -eq 1 ] && printf true || printf false)"
+  else
+    echo "==> UPGRADE: adopted tree is already at target $AGAINST ($(git_c rev-parse --short "$TARGET"))."
+    if [ "$HIL_BENCH_PRESENT" -eq 1 ]; then
+      echo "    HIL workspace (.00):   present at $HIL_BENCH_DIR (preserve it; never delete/reprovision)"
+    else
+      echo "    HIL workspace (.00):   absent (sibling $HIL_BENCH_DIR not found)"
+    fi
+  fi
   exit 0
 fi
 
@@ -249,7 +276,8 @@ emit_json() {
   printf '  "safe_updates": %s,\n' "$(json_arr SAFE_FILES)"
   printf '  "to_add": %s,\n' "$(json_arr ADD_FILES)"
   printf '  "namespace_issues": %s,\n' "$(json_arr NAMESPACE_ISSUES)"
-  printf '  "posture_changes": %s\n' "$(json_arr POSTURE)"
+  printf '  "posture_changes": %s,\n' "$(json_arr POSTURE)"
+  printf '  "hil_workspace_present": %s\n' "$([ "$HIL_BENCH_PRESENT" -eq 1 ] && printf true || printf false)"
   printf '}\n'
 }
 
@@ -272,6 +300,11 @@ echo "    conflicts:             ${#CONFLICT_FILES[@]} file(s) the adopter custo
 echo "    safe updates:          ${#SAFE_FILES[@]} file(s) the adopter left at baseline"
 echo "    to add:                ${#ADD_FILES[@]} file(s) new in the target"
 echo "    namespace issues:      ${#NAMESPACE_ISSUES[@]} (adopter ADR in the framework management plane, or a modified framework index)"
+if [ "$HIL_BENCH_PRESENT" -eq 1 ]; then
+  echo "    HIL workspace (.00):   present at $HIL_BENCH_DIR"
+else
+  echo "    HIL workspace (.00):   absent (sibling $HIL_BENCH_DIR not found)"
+fi
 echo ""
 if [ "${#CONFLICT_FILES[@]}" -gt 0 ]; then
   echo "  conflict files:"
@@ -287,6 +320,9 @@ case "$VERDICT" in
     echo "==> $VERDICT - clean forward delta, posture preserved. Adopt by overlaying the"
     echo "    framework-managed changed files from a fresh target export, preserving the"
     echo "    adopter's project plane (mddocs/projects/). Then re-run the adapter + validate."
+    echo "    .00 HIL workspace: preserve the existing worktree/customer repos (never delete"
+    echo "    or reprovision); if canonical Pattern H overlay inputs changed, refresh .00"
+    echo "    AGENT.md/opencode.json in place."
     exit 0
     ;;
   UPGRADE_VALIDATE)
@@ -294,6 +330,9 @@ case "$VERDICT" in
     echo "    security-review before adopting (posture must not degrade):"
     printf '    %s\n' "${POSTURE[@]}"
     echo "    Then overlay + re-run the adapter + validate."
+    echo "    .00 HIL workspace: preserve the existing worktree/customer repos (never delete"
+    echo "    or reprovision); if canonical Pattern H overlay inputs changed, refresh .00"
+    echo "    AGENT.md/opencode.json in place."
     exit 0
     ;;
   RECONCILE)
@@ -306,12 +345,20 @@ case "$VERDICT" in
     echo "      with an independent number space. Move any bare ADR-NNNN files out of the"
     echo "      management plane and re-append adopter rows after adopting the framework indices."
     echo "    Reconcile, or re-export a fresh harness + carry mddocs/projects/ over."
+    echo "    Preserve .00 (existing HIL worktree/customer repos); never delete or reprovision"
+    echo "    it. If re-export is chosen, follow the hard-stop .00 guidance below."
     exit 1
     ;;
   RE-EXPORT)
     echo "==> $VERDICT - ancestry NOT shared ($ANCESTRY). HARD STOP: do not attempt an in-place"
     echo "    upgrade. Re-export a fresh harness (export-framework.sh --flow empty) and carry"
     echo "    the project plane (mddocs/projects/) over into the new tree."
+    echo "    .00 handling: keep the existing .01 + .00 pair intact for rollback; do NOT delete,"
+    echo "    move, reattach, or point the old .00 worktree at a new repository. A fresh export/"
+    echo "    .01 gets its own .00 only via fresh adoption or explicit HIL direction"
+    echo "    (provision-bench.sh --pattern h after repo/initial commit). Customer repos/content"
+    echo "    in the old .00 are not part of the framework export - HIL decides and directs any"
+    echo "    copy/retirement; never copy customer repos into the new .00 automatically."
     exit 1
     ;;
   *)

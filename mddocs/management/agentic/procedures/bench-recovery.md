@@ -32,11 +32,12 @@ This runbook covers four scenarios:
 
 ## Prerequisites
 
-- Access to `<program>.01` (the lead bench)
+- Access to `<program>.01` (the lead bench; `.01` owns all worktree/branch actions)
 - `git` available on the target machine
-- opencode CLI installed
+- OpenCode or Codex runtime installed (or whichever adapter the project uses)
 - `provision-bench.sh` available at `mddocs/scripts/provision-bench.sh`
-- Recovery source: `_config/` directory in the repo, or a prior `.opencode/` backup
+- Recovery source: the tracked repository files (`AGENT.md`, `PROCESS.md`,
+  `opencode.json`, `.agents/`, `.core/`); `.01` owns bench recovery
 
 ---
 
@@ -66,15 +67,13 @@ git config merge.ours.driver true
 Without this, `.gitattributes` `merge=ours` entries are inactive and bench merges can
 clobber `.01`'s files.
 
-**3 - Restore settings from template**
+**3 - Verify the runtime adapter config**
 
-```bash
-# From the bench worktree
-cp .mcp.json.template .mcp.json
-# Substitute the bench absolute path placeholder
-BENCH_ABS="$(git rev-parse --show-toplevel)"
-sed -i '' "s|{{BENCH_DIR}}|${BENCH_ABS}|g" .mcp.json
-```
+OpenCode reads the committed `opencode.json` directly; Codex uses the generated
+`.codex/config.toml` (gitignored, regenerated from `mcp/manifest.json`). If the
+machine-local runtime adapter is missing, regenerate it from `.01` with
+`bash mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>` and verify the MCP
+servers with `python3 mcp/mcp-config.py --check-servers`.
 
 **4 - Update bench registry in .01**
 
@@ -97,12 +96,13 @@ Both the worktree and session context are gone. Reprovision from `.01`.
 
 ### Steps
 
-**1 - Ensure .01 is clean and on main**
+**1 - Ensure .01 is clean and on the integration branch**
 
 ```bash
-# From <program>.01
-git checkout main && git pull origin main
+# From <program>.01 - the integration branch is dev in this framework repo
+# (ADR-0026) or the adopter's chosen branch. A remote is optional.
 git status   # must be clean
+# If a remote is configured and HIL-approved: git pull --ff-only origin <integration-branch>
 ```
 
 **2 - Confirm the bench number**
@@ -113,31 +113,27 @@ git worktree list
 
 Choose the next available `NN` (e.g., `.02`, `.03`) not currently in use.
 
-**3 - Create the worktree**
+**3 - Re-provision through .01**
+
+Run from `.01`; only `.01` Lead-Engineer creates worktrees/branches:
 
 ```bash
-# NN = next available bench number
-# Run from the parent directory containing the .01 worktree
-git -C <program>.01 worktree add \
-    ../<program>.NN \
-    -b feat/AC-NNNN-<slug>
+# Recommended: provision-bench.sh creates the worktree, branch, assignment, and
+# generated bench AGENT.md + AGENTS.md overlays; it branches from the current .01 HEAD.
+bash mddocs/scripts/provision-bench.sh \
+  --bench 02 --ticket AC-NNNN --type feat --slug <slug> \
+  --task "Recovered bench work"
 ```
 
-**4 - Bootstrap worker files**
+The retired Pattern W path is legacy-only; new work uses Pattern A (`.02+`) or
+Pattern H (`.00`, never reprovisioned). Do not delete or reattach `.00`.
 
-```bash
-# From the new bench worktree
-BENCH_ABS="$(git rev-parse --show-toplevel)"
+**4 - Sync the runtime adapter if needed**
 
-# Generate .mcp.json from template
-sed "s|{{BENCH_DIR}}|${BENCH_ABS}|g" .mcp.json.template > .mcp.json
-```
-
-If `provision-bench.sh` is present, use it instead:
-
-```bash
-bash mddocs/scripts/provision-bench.sh --bench <program>.NN
-```
+The new worktree carries the tracked adapter files. If a machine-local config is
+missing, run `bash mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>`
+from `.01` for the new bench and verify MCP servers with
+`python3 mcp/mcp-config.py --check-servers`.
 
 **5 - Re-register the merge driver**
 
@@ -206,47 +202,43 @@ switches.
 
 ## Scenario D - Dirty Bench (Merge Conflicts or Diverged Branch)
 
-The bench branch has diverged from main or has merge conflicts blocking progress.
+The bench branch has diverged from the integration branch or has merge conflicts.
 
-### Steps
+**Only `.01` Lead-Engineer performs branch reconciliation, rebase, reset, or
+worktree administration (ADR-0050/ADR-0051).** A bench lead reports the conflict and
+yields; it must not run rebase/reset/branch deletion in the worktree.
+
+### Steps for `.01` Lead-Engineer (with HIL direction)
 
 **1 - Assess the state**
 
 ```bash
 git status
-git log --oneline main..HEAD    # commits ahead of main
-git log --oneline HEAD..main    # commits on main not in branch
+INTEGRATION_BRANCH=dev   # or the adopter's integration branch
+git -C <bench-dir> log --oneline "${INTEGRATION_BRANCH}..HEAD"
+git -C <bench-dir> log --oneline "HEAD..${INTEGRATION_BRANCH}"
 ```
 
-**2 - Save work-in-progress**
+**2 - Preserve work-in-progress before reconciliation**
 
 ```bash
-git stash push -m "WIP before recovery $(date +%Y-%m-%d)"
+git -C <bench-dir> stash push -m "WIP before recovery $(date +%Y-%m-%d)"
 ```
 
-**3 - Rebase or reset**
+**3 - Reconcile under HIL direction**
 
-If the branch can be rebased cleanly:
-```bash
-git fetch origin main
-git rebase origin/main
-```
-
-If the branch needs to restart from main (all work already merged or abandoned):
-```bash
-git checkout main
-git pull origin main
-git branch -D feat/AC-NNNN-<slug>
-git checkout -b feat/AC-NNNN-<slug>
-```
+Use the repository's approved integration flow (ADR-0051). If the branch must be
+reconciled, prefer merge under HIL direction; never rewrite shared history, and never
+delete the durable bench branch unless the HIL explicitly retires it. `.01` owns any
+rebase/reset/branch operation.
 
 **4 - Restore stashed work if needed**
 
 ```bash
-git stash pop
+git -C <bench-dir> stash pop
 ```
 
-**5 - Update tasks.yaml** to reflect the branch reset if applicable.
+**5 - Update tasks.yaml** to reflect the branch/reset state if applicable.
 
 ---
 
@@ -259,8 +251,9 @@ git worktree list
 # Confirm branch is on the expected feature branch
 git branch --show-current
 
-# Confirm .mcp.json is present (gitignored - must exist on disk)
-test -f .mcp.json && echo "present" || echo "MISSING"
+# Confirm MCP servers start (manifest-driven; OpenCode reads opencode.json,
+# Codex reads generated .codex/config.toml)
+python3 mcp/mcp-config.py --check-servers
 
 # Confirm merge driver is registered
 git config merge.ours.driver
@@ -273,13 +266,15 @@ git config merge.ours.driver
 This runbook creates new files and worktrees; it does not modify existing state in `.01`.
 If the reprovision is incorrect:
 
-1. Remove the incorrect worktree (requires HIL authorization per PROCESS.md §5):
+1. Remove the incorrect worktree (requires HIL authorization per PROCESS.md and the
+   `locked` check):
    ```bash
    git worktree remove ../<program>.NN
    ```
-2. Delete the branch:
+2. Retain the branch (ADR-0051). Retire it only on explicit HIL direction:
    ```bash
-   git branch -d feat/AC-NNNN-<slug>
+   # Do NOT delete the branch as part of rollback/teardown.
+   # If HIL explicitly retires it: git branch -d feat/AC-NNNN-<slug>
    ```
 3. Re-run from Step 3 with corrected parameters.
 
@@ -287,9 +282,10 @@ If the reprovision is incorrect:
 
 ## Related
 
-- [ADR-: AI toolchain Config Versioning and Bench Manifest](../../../adr/adr-0011-lead-engineer-identity-anchoring.md)
+- [ADR-0050: Harness Command Structure, Workbench Authority, and Agent Persona Model](../../governance/decisions/adr-0050-harness-command-structure-workbench-authority.md)
+- [ADR-0051: Workbench Provisioning, Branch Retention, and Git Reconciliation](../../governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md)
 - [Provision Worker Bench](../../architecture/system/provision-worker-bench.md) - first-time bench creation
 - [Configure Agent Namespace](configure-agents.md) - agent namespace setup
 - [Bench Registry](../../architecture/system/bench-registry.md) - bench tracking and registration
-- `bench-registry.yaml` (collection root) - live bench state
-- `tasks.yaml` (collection root) - task queue and bench assignments
+- `bench-registry.yaml` (repository root) - live bench state
+- `tasks.yaml` (repository root) - task queue and bench assignments

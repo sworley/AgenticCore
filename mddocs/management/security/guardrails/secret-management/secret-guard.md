@@ -17,12 +17,12 @@ purpose: Block commands that expand or print credential values in plaintext
 ## Overview
 
 `secret-guard` is a `PreToolUse` hook that runs before every Bash tool call in
-AI toolchain sessions. It blocks commands that would expand or print credential
+runtime sessions. It blocks commands that would expand or print credential
 values in plaintext and prints a safe alternative to stderr.
 
-The hook is a Python script at `.agentic/hooks/secret-guard.py`. It is wired
-in `.agentic/settings.local.json` and fires automatically - no manual invocation
-is needed.
+The hook is a Python script at `.core/hooks/secret-guard.py`. It is wired through the
+machine-local hook settings generated from `.core/bootstrap/settings.local.json.template`
+and fires automatically - no manual invocation is needed.
 
 ---
 
@@ -153,24 +153,24 @@ grep 'SP_CLIENT' ~/.zshrc | sed 's/=.*/=[REDACTED]/'
 ## Validation
 
 Test a rule change before committing by feeding synthetic tool input directly to the script.
-The hook reads a JSON object from stdin - the same structure AI toolchain sends at runtime.
+The hook reads a JSON object from stdin - the same structure the runtime sends.
 
 ```bash
 # Should be BLOCKED (exit 1) - bare pass show
 echo '{"tool_name":"Bash","tool_input":{"command":"pass show vault/x/y"}}' \
-  | python3 .agentic/hooks/secret-guard.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-guard.py 2>&1; echo "Exit: $?"
 
 # Should PASS (exit 0) - output captured inside $()
 echo '{"tool_name":"Bash","tool_input":{"command":"VARNAME=\"$(pass show vault/x/y 2>/dev/null)\""}}' \
-  | python3 .agentic/hooks/secret-guard.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-guard.py 2>&1; echo "Exit: $?"
 
 # Should be BLOCKED (exit 1) - printenv on a secret variable
 echo '{"tool_name":"Bash","tool_input":{"command":"printenv AZURE_CLIENT_SECRET"}}' \
-  | python3 .agentic/hooks/secret-guard.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-guard.py 2>&1; echo "Exit: $?"
 
 # Should PASS (exit 0) - redaction pipe present
 echo '{"tool_name":"Bash","tool_input":{"command":"grep TOKEN ~/.zshrc | sed '\''s/=.*/=[REDACTED]/'\'' "}}' \
-  | python3 .agentic/hooks/secret-guard.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-guard.py 2>&1; echo "Exit: $?"
 ```
 
 Run these after every rule change. Confirm blocked cases exit `1` with a message on stderr
@@ -186,24 +186,25 @@ See [Hook Rollback](../../../../management/agentic/procedures/hook-rollback.md) 
 
 ```bash
 # Identify the last known-good commit for this file
-git log --oneline -- .agentic/hooks/secret-guard.py
+git log --oneline -- .core/hooks/secret-guard.py
 
 # Restore the file from that commit (creates a forward change, does not rewrite history)
-git checkout <commit> -- .agentic/hooks/secret-guard.py
+git checkout <commit> -- .core/hooks/secret-guard.py
 git commit -m "fix(AC-NNNN): revert secret-guard.py to known-good state"
 ```
 
 **Emergency disable for the current session only (no commit required):**
 
-Edit `.agentic/settings.local.json` and remove or comment the `secret-guard.py` command
-entry under `PreToolUse`. Restart the AI toolchain session. This does not affect the
-template or any other session.
+Edit the live machine-local hook settings file (generated from
+`.core/bootstrap/settings.local.json.template`) and remove or comment the
+`secret-guard.py` command entry under `PreToolUse`. Restart the runtime session. This
+does not affect the template or any other session.
 
 ---
 
 ## Updating the Hook
 
-The hook source is at `.agentic/hooks/secret-guard.py`. To add a new blocked
+The hook source is at `.core/hooks/secret-guard.py`. To add a new blocked
 pattern, add a tuple to the `RULES` list:
 
 ```python

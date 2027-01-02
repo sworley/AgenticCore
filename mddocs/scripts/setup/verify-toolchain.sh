@@ -85,7 +85,6 @@ echo -e "\n${BOLD}=== Docs Toolchain ===${NC}"
 check_cmd   "mdbook"                  "$CARGO_BIN/mdbook"
 check_cmd   "mdbook-mermaid"          "$CARGO_BIN/mdbook-mermaid"
 check_cmd   "typos"                   "$CARGO_BIN/typos"
-check_cmd   "shellcheck"              shellcheck
 check_cmd   "jq"                      jq              "--version"
 
 # ---------------------------------------------------------------------------

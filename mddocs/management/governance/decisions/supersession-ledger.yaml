@@ -57,3 +57,30 @@ supersessions:
     outcome: "superseded by ADR-0043 - re-adopts the team-workspace provisioning + adoption toolchain as adopter-facing tooling (reverses ADR-0032 Amendment 2026-11-20); embodies the classification-metadata/ID contract; adds the runtime_context boundary control (framework|adopter) so an adopter-facing artifact is never rejected for being unverifiable in the packaging-free framework repo, and the guardrail-never-removes-a-legitimate-artifact rule; also repoints ADR-0029's 'retained subset per ADR-0032' tooling-home note to ADR-0043 (released-ADR cross-reference, ADR-0035 D4)"
     retired: false
     retired_git_ref: null
+  - superseded: ADR-0001
+    superseding: ADR-0045
+    status: superseded
+    date: 2026-12-16
+    ticket: AC-0030
+    disposition: superseded
+    outcome: "superseded by ADR-0045 - bootstrap architecture fully subsumed forward into the current decisions home; adds the workspace-root boundary (.01/<project>.01), the scratch-space .tmp boundary (no shared out-of-repo .tmp), a durable-vs-scratch distinction, the ephemeral-rule boundary intent, machine-enforced worktree-teardown (locked) enforcement, and a session-close scratch scrub with first-run baseline"
+    retired: false
+    retired_git_ref: null
+  - superseded: ADR-0040
+    superseding: ADR-0047
+    status: superseded
+    date: 2026-12-29
+    ticket: AC-0046
+    disposition: superseded
+    outcome: "superseded by ADR-0047 - carries forward the manifest single-source and per-runtime wiring; codex config omits explicit server cwd so Codex uses the project thread cwd (explicit cwd resolves against app-server process cwd and breaks required MCP startup when the app-server/daemon runs elsewhere)"
+    retired: false
+    retired_git_ref: null
+  - superseded: ADR-0019
+    superseding: ADR-0050
+    status: superseded
+    date: 2026-12-31
+    ticket: AC-0055
+    disposition: superseded
+    outcome: "superseded by ADR-0050 - carries forward the delegation chain, persona model, bounded-context worker axiom, reviewer ledger, and delegation autonomy; clarifies lead-engineer as canonical agent with baseline-steward/hil-assistant personae, retires attendant, defines .01 top authority under HIL, and separates bench team orchestration from Git/scale-out authority"
+    retired: false
+    retired_git_ref: null

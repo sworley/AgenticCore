@@ -716,7 +716,8 @@ tasks:
     size: M
     labels: [feature, agents, aws, govcloud]
     agent: ai-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/Add_aws_architect_agent"
     bench: .01
     blocked_by: []
@@ -752,7 +753,8 @@ tasks:
     size: M
     labels: [feature, adopter, upgrade, tooling]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/adopter-upgrade-path"
     bench: .01
     blocked_by: []
@@ -784,7 +786,8 @@ tasks:
     size: M
     labels: [feature, governance, privacy, plane, adoption]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/plane-scoped-privacy"
     bench: .01
     blocked_by: []
@@ -813,7 +816,8 @@ tasks:
     size: M
     labels: [feature, codex, agents, adapter]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/codex-agents"
     bench: .01
     blocked_by: []
@@ -864,7 +868,8 @@ tasks:
     size: L
     labels: [feature, adopter, migration, mddocs, navigation, skill]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/project-migration-clean-nav"
     bench: .01
     blocked_by: []
@@ -901,7 +906,8 @@ tasks:
     size: M
     labels: [feature, mddocs, navigation, tooling, skill, python]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/project-migration-clean-nav"
     bench: .01
     blocked_by: []
@@ -941,7 +947,8 @@ tasks:
     size: L
     labels: [feature, mddocs, taxonomy, reorg, adopter]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/taxonomy-reorg"
     bench: .01
     blocked_by: [AC-0023]
@@ -983,7 +990,8 @@ tasks:
     size: L
     labels: [feature, adopter, tooling, governance, adr]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v1.1.0"
     branch: "feat/restore-adoption-toolchain"
     bench: .01
     blocked_by: []
@@ -1012,9 +1020,1394 @@ tasks:
     size: S
     labels: [release]
     agent: baseline-steward
-    status: in_progress
+    status: released
+    released_in: "v1.1.0"
+    completed_at: "2026-12-12"
     branch: "release/v1.1.0-prep"
     bench: .01
     blocked_by: []
     created: "2026-12-11"
-    updated: "2026-12-11"
+    updated: "2026-12-12"
+
+  - id: AC-0028
+    title: "Add additive per-file project-context recovery + disposition contract (migrate-projects.py)"
+    description: |
+      Framework improvement drawn from a working adopter recovery (see the sanitized
+      field report archived at tag `archive/fix-friction-on-project-upgrades`
+      (`ab7b380`), "Improvement opportunity for
+      additive recovery of existing project contexts"). The fresh-adoption migration
+      script `migrate-projects.py` (SH-0055) skips content inside a project context
+      directory that already exists at the destination, so a second migration into an
+      already-populated adopter release cannot add missing files per-file. The ad-hoc
+      recovery that was used instead collapsed distinct states into broad category
+      labels and called a complete inventory a full recovery - which produced the
+      "can't do a full restore" friction and category-level (rather than item-level)
+      refusal rationales.
+
+      Purpose: remove that friction by (1) making additive per-file recovery a
+      first-class mode of the migration tool, and (2) turning the boundary/decision
+      behavior into a machine-checked disposition contract so genuine policy boundaries
+      escalate to the HIL instead of being guessed and refused at a category level.
+
+      Governance posture: consistent with ADR-0043 D5 - a guardrail/constraint may never
+      be the basis for removing a legitimate artifact; when a check cannot be satisfied it
+      escalates to the HIL rather than rejecting. Keep the existing fresh-adoption behavior
+      for existing callers.
+    acceptance_criteria:
+      - "migrate-projects.py gains an explicit 'additive recovery' mode (separate from fresh adoption) that copies missing files inside an already-existing project context; fresh-adoption behavior unchanged"
+      - "Mode pins source + target revisions and inventories the approved scope before writing, reporting files already present, missing, or changed at the same path"
+      - "Per-source-path disposition recorded as one of: verified copy | already present | explicitly excluded | pending inspection | HIL decision required; each held item carries source path+revision, concrete reason, applicable rule if any, decision owner, and a way forward"
+      - "Distinct items are grouped only when the same evidence supports the same decision; no bundle of unrelated items under one broad category label"
+      - "A path cannot be held without a distinct HIL decision or an explicit accepted disposition; on a hard boundary the item + proposed resolution is reported to the HIL and independent approved items proceed"
+      - "'Complete recovery' is reserved for a result where every required path has a verified copy, verified existing equivalent, or explicit accepted disposition; tracked and local-only scope reported separately"
+      - "Source/destination hashes verified for copied artifacts; representative downloads and runnable-tool references checked, not just sidebar/Markdown links"
+      - "Policy intake, scope approval, content coverage, and merge approval kept distinguishable in the outcome"
+      - "Regression tests cover: an existing project with a missing binary; two differently-edited editions of a deck; newer same-path destination text; a legacy registry link that resolves while its target asset is absent; a held item that later passes targeted review; an excluded nested repository"
+      - "update the ac-project-context-migration skill + adopt-project-context.md to document additive recovery, dispositions, and the escalate-to-HIL rule; reconcile-metadata-registry --check CLEAN; validate-docs ALL GATES PASS"
+    adr: [ADR-0043]
+    priority: P2
+    size: L
+    labels: [feature, adopter, migration, tooling, governance]
+    agent: lead-engineer
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0028-additive-recovery"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-13"
+    updated: "2026-12-14"
+
+  - id: AC-0029
+    title: "Add project-context assurance/certification contract (verify-before-trust; ADR-0044)"
+    description: |
+      Formalize the assurance/certification model drawn from the adopter experience
+      behind AC-0028. A certified, content-unchanged project context is a trusted
+      bundle that migrates as-is (no re-adjudication); anything uncertified or
+      changed is verify-before-trust (surfaced to the HIL). Extends the plane /
+      trust-boundary model (ADR-0042 D5, ADR-0043 D5) without editing the released
+      ADR-0042 in place (a new ADR, per ADR-0035 D2). Adds the `assurance` field
+      contract + per-path manifest, the migrate-projects.py trust path and
+      `--certify-bundle` hybrid backfill, and the sanctioned-remote single trust
+      anchor. Customer's canonical source repo stays out of scope; secrets/CUI never.
+    acceptance_criteria:
+      - "ADR-0044 published (new ADR; ADR-0042 released, not edited in place)"
+      - "assurance contract + per-path manifest documented in metadata-standard section 11; reconcile --check CLEAN"
+      - "migrate-projects.py trusts a certified+unchanged bundle; uncertified/changed is verify-before-trust; --certify-bundle hybrid backfill; customer repo referenced not copied"
+      - "certifier scope: only docs-reviewer / security-reviewer / HIL are a framework trust anchor"
+      - "regression tests cover certified+unchanged trusted, uncertified not trusted, changed-since-cert re-verify, and certify-bundle"
+      - "ac-project-context-migration skill + adopt-project-context.md + migrate-projects.md document assurance, verify-before-trust, and escalate-to-HIL"
+      - "validate-docs ALL GATES PASS"
+    adr: [ADR-0044]
+    priority: P2
+    size: M
+    labels: [feature, governance, migration, metadata, security]
+    agent: lead-engineer
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0028-additive-recovery"
+    merged_to: dev
+    bench: .01
+    blocked_by: [AC-0028]
+    created: "2026-12-14"
+    updated: "2026-12-14"
+
+  - id: AC-0030
+    title: "Harness scratch-space boundary + safe .tmp cleanup + worktree-teardown enforcement"
+    description: |
+      Hardening of the harness scratch/workspace-boundary handling, from the
+      archived `harness.cleanup.bug` finding (`archive/harness.cleanup.bug` tag,
+      `563bfb2`; harness-scratch-cleanup-bug.md) plus
+      HIL-confirmed observations. Scope:
+
+      - Define the workspace root as the `.01` management-plane directory
+        (`<some-project>.01`) - the git collection root / startup dir used by
+        start-codex / start-opencode. Remove the `.tmp/README.md` "shared .tmp
+        outside the repo" manifestations - no such location exists; `.tmp`
+        resolves to `<workspace-root>/.tmp`.
+      - Clarify the intent of the "Ephemeral work stays local" standing rule: it
+        is a BOUNDARY rule (never place ephemeral work outside the `.01` /
+        workbench location), NOT a keep-forever rule; ephemeral content is subject
+        to session-close cleanup.
+      - Address real `.tmp` clutter observed: automated config-backup files
+        (backup rule taken to the extreme - backing up whole dirs and consuming
+        disk), durable files referencing living docs under
+        `mddocs/projects/<activity>`, and 4 git worktrees placed in `.tmp`
+        instead of peer `<project>.<NN>` benches.
+      - Author a new ADR that establishes the workspace-root / scratch-space
+        boundary and the worktree-teardown enforcement, superseding the current
+        standing-rule-only scratch basis. ADR-0001 / ADR-0013 remain the
+        bench-model governance; exact supersession target + ADR number decided at
+        authoring per ADR-0035.
+
+      Correctness / information:
+      - Drop claims that do not stand to facts (e.g., "standing instructions omit
+        the scratch rule" - AGENT.md:105 has it).
+      - Durable-vs-scratch has NO metadata/frontmatter contract today; a durable
+        artifact is defined only by convention (tracked/committed, or in docs/ /
+        .agents/ / .core/). We CANNOT rm -rf durable content; need a safe,
+        machine-checkable durable-vs-scratch distinction (or a targeted scrub).
+    acceptance_criteria:
+      - "workspace root (.01 / <project>.01) defined durably in startup instructions + AGENT.md; collection-root / launch-dir terminology aligned; start-codex / start-opencode target the same root"
+      - ".tmp/README.md + .gitignore comments + AGENT.md standing rule reconciled: no 'shared .tmp outside the repo' references; .tmp = <workspace-root>/.tmp resolved deterministically"
+      - "session-close-checklist adds a .tmp scrub step + verification, with a FIRST-RUN empty-baseline check before trusting new content is ephemeral"
+      - "worktree-teardown `locked` guardrail made machine-enforceable for `git worktree remove` (hook resolves the target path and blocks locked benches); recursive scrub / prune governed by the durable-vs-scratch rule + targeted session-close scrub; provision process confirmed to place benches as peer <project>.<NN>, not .tmp"
+      - "durable-vs-scratch distinction documented/validated (metadata field or targeted scrub rules); rm -rf patterns never target durable content; unknown dirs preserved"
+      - "cleanup + prevention policy for accumulated .tmp clutter (codex backups, durable docs, worktree copies): migrate durable content to tracked homes, prevent re-accumulation"
+      - "new ADR authored + accepted (workspace-root/scratch-space boundary + worktree-teardown enforcement, superseding the standing-rule-only scratch basis); supersession ledger + decision index + knowledge-map updated per ADR-0035"
+      - "validate-docs ALL GATES PASS; reconcile-metadata-registry --check CLEAN where touched"
+    adr: [ADR-0045, ADR-0013]
+    priority: P1
+    size: L
+    labels: [harness, scratch, guardrail, governance, process]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0030-workspace-scratch-boundary"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-15"
+    updated: "2026-12-24"
+    completed_at: "2026-12-24T21:52:41"
+
+  - id: AC-0031
+    title: "Reconcile .core session-state working-files contract: machine-local notes + ADR-0045 D10 clarification"
+    description: |
+      Gap 1 of the 2026-12-28 `.core` / working-files audit. `.core/work/session-state-*.md`
+      were declared machine-local / never-commit by `.gitignore` (rule added 2026-11-23,
+      commit 5632517: "machine-local working notes ... never commit (adopter state must
+      not leak private/personal paths)"), but AGENT.md, the session-close procedure,
+      repository-structure.md, the hil-assistant / Pattern H session-save templates, and
+      provision-worker-bench.md still told agents to checkout/add/commit them (wording
+      tracing to the 2026-11-02 baseline c377a2c and 2026-11-17 d54f8ac). No session-state
+      file has ever been tracked (`git log --all -- .core/work/session-state-*.md` is empty).
+
+      HIL decision (2026-12-28): Option A - session-state notes are local-only (keep
+      `.gitignore`). Align the docs to the `.gitignore` rule and clarify ADR-0045 D10
+      (pre-release in-place revision per ADR-0035 D1): a sanctioned durable home is a
+      location boundary, not a git-tracking mandate; the durable decision record is the
+      ADRs, tickets, and git history, not the session note.
+    acceptance_criteria:
+      - "ADR-0045 revised in place (pre-release, ADR-0035 D1) with `Revised:` metadata + body note: D10 states a sanctioned home is a location boundary, not a git-tracking mandate; `.core/work/session-state-*.md` are machine-local, gitignored, never committed"
+      - "session-close-checklist.md reconciled: Step 2 lands tracked artifacts only; Step 6 drops `git add`/`git commit` of session-state; verification says note written (machine-local, not committed)"
+      - "AGENT.md Session-Close steps 2a/8, repository-structure.md tree + conventions, and .core/work/README.md Files table/Rules state session-state notes are machine-local/gitignored/never committed"
+      - "hil-assistant + Pattern H session-save templates drop git add/commit; generated .opencode/.codex agent outputs regenerated via sync-agents.sh"
+      - "provision-worker-bench.md Pattern W teardown names tracked artifacts only (session-state gitignored)"
+      - "no tracked references instruct committing session-state remain; validate-docs ALL GATES PASS; knowledge-map regenerated (no diff); mdbook clean"
+    adr: [ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, metadata]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/session-state-local-only"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T19:50:05"
+    completed_at: "2026-12-28T19:54:54"
+
+  - id: AC-0032
+    title: "Drop phantom next-release-notes scratch; UNRELEASED.md is the single running release-notes draft"
+    description: |
+      Gap 2 of the 2026-12-28 `.core` / working-files audit. Several tracked docs named
+      `.core/work/next-release-notes.md` as a per-session scratch that is "gitignored"
+      (AGENT.md step 5 / standing rule; `.core/Core.md` close step 5;
+      `.agents/baseline-steward.md` + generated `.opencode`/`.codex` outputs;
+      session-close-checklist Step 3 + verification), but `.gitignore` has no rule for it,
+      the file has never existed (`git log --all -- .core/work/next-release-notes.md` is
+      empty), and actual sessions appended candidate entries directly to
+      `mddocs/management/delivery/releases/UNRELEASED.md` (commits aacd4f1, 2e3470b,
+      912ffd2). Following Step 3 literally created a non-ignored untracked file,
+      conflicting with the clean-worktree close rule.
+
+      Historical intent (HIL, 2026-12-28): the original idea was a running "state" of the
+      dev branch (as-built style) that could be wrapped up at release. Creating that file
+      caused contention from the start because it had to pose as a next-release version,
+      which cannot be known - an emergency PATCH, a MAJOR, or a MINOR may be chosen, and
+      the release itself should determine the number (ADR-0039). HIL decision: Option B -
+      drop the phantom scratch; `UNRELEASED.md` is the single committed running draft, not
+      tied to a fixed version at session close (the release cut sets the version).
+
+      Expanded per HIL (2026-12-28): make `UNRELEASED.md` itself version-agnostic (remove
+      the `v1.2.0` / "expected MINOR" guesses; keep only the factual `Last release`) and
+      clean the docs that reference the file or the baseline-steward role/tasks (the
+      `ac-release` skill).
+    acceptance_criteria:
+      - "AGENT.md Session-Close step 5 and the 'Running release notes draft' standing rule point to `mddocs/management/delivery/releases/UNRELEASED.md` as the single committed running draft (no `.core/work/next-release-notes.md` scratch)"
+      - ".core/Core.md close step 5 and session-close-checklist Step 3 + verification point to UNRELEASED.md; version-agnostic running-draft note cites ADR-0039"
+      - ".agents/baseline-steward.md scratch sentence removed; generated .opencode/agents/baseline-steward.md and .codex/agents/baseline-steward.toml regenerated via sync-agents.sh"
+      - "`UNRELEASED.md` is version-agnostic: unversioned `## Candidate entries` heading; no `v1.2.0` / expected-MINOR guess in the draft; next version set at release cut (Step 1 / G-1) per ADR-0039"
+      - "`ac-release` skill (baseline-steward role/tasks) updated: names the version-agnostic running draft; release close reseeds UNRELEASED.md (Last release + clear released entries; no pre-assigned next version)"
+      - "no tracked references to `.core/work/next-release-notes.md` remain; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0031 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0045, ADR-0039]
+    priority: P2
+    size: XS
+    labels: [docs, governance, process, release]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/unreleased-single-running-draft"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T20:14:59"
+    completed_at: "2026-12-28T21:24:59"
+
+  - id: AC-0033
+    title: "Clean stale ADR/taxonomy references and README taxonomy guidance (Gap 3)"
+    description: |
+      Gap 3 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md:8-10`
+      still cited superseded `mddocs/adr/adr-0001-bootstrap-architecture.md` (superseded by
+      ADR-0045; ledger `superseded: ADR-0001 / superseding: ADR-0045`, ticket AC-0030) and
+      the retired path `mddocs/reference.architecture/task-queue-operations.md` (folded by
+      the ADR-0029 taxonomy reorg; live procedure:
+      `mddocs/management/agentic/procedures/task-queue-operations.md`). ADR-0014 remains
+      accepted (not superseded) and stays cited.
+
+      Process review (ADR-0029 metadata-first taxonomy; ADR-0035 forward-only ADR
+      evolution - pre-release `Revised:` correction; released supersession by a new ADR in
+      the current decisions home that embodies the full prior decision; supersession
+      ledger; retire-and-remove gate): the fix is editorial - repoint citations to the
+      active superseding records and live taxonomy homes; no ADR text changed, nothing
+      weakened. Review also surfaced other stale/superseded non-ADR references and README
+      live guidance that contradicts ADR-0029/ADR-0035. HIL approved expanded scope
+      (items 1-8): `.core/work/README.md` governance list (ADR-0045 + ADR-0029 + ADR-0035
+      + ADR-0014 + live procedure path); `.core/invariants.md` ADR-0001 Decision 6 ->
+      ADR-0045 D6; `.gitignore` ADR-0001 D-2 -> ADR-0045 D2 and bootstrap-new-project path;
+      `.gitattributes` provision-worker-bench path; `CHANGELOG.md` broken release-process
+      link; `workspace-management.md` Related ADR-0001 -> ADR-0045; `README.md` repository
+      layout / Adding an ADR / Key sections aligned to the taxonomy. Frozen records
+      (released ADRs, historical activity/ticket text) untouched.
+    acceptance_criteria:
+      - ".core/work/README.md governance list points to active ADR-0045 (supersedes ADR-0001), ADR-0029, ADR-0035, accepted ADR-0014, and the live task-queue-operations procedure path"
+      - ".core/invariants.md cites ADR-0045 D6 (subsumes ADR-0001 Decision 6); .gitignore cites ADR-0045 D2 and the live bootstrap-new-project path; .gitattributes cites live provision-worker-bench path; CHANGELOG.md release-process link resolves"
+      - "workspace-management.md Related ADRs cite ADR-0045 (supersedes ADR-0001)"
+      - "README.md repository layout lists actual dirs (no .agentic/, examples/ or release-notes/ at mddocs root; .core/ + .codex/ shown; AGENT.md = baseline-steward); Adding an ADR gives the ADR-0029/0035-conformant flow (management/governance/decisions, active index, nav.yaml + generate-summary.py, knowledge-map, supersession-ledger); Key sections list real homes and ADR-0000..0028 historical / ADR-0029+ active"
+      - "no non-ADR tracked stale references to mddocs/reference.architecture or ADR-0001-as-active remain (excluding frozen historical records: ADRs, activity/ticket text); validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0032 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0029, ADR-0035, ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, taxonomy, process]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/gap3-stale-refs-taxonomy-cleanup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T22:14:27"
+    completed_at: "2026-12-28T22:28:40"
+
+  - id: AC-0034
+    title: "Enforce and backfill session-state Decision Ledger blocks (Gap 4)"
+    description: |
+      Gap 4 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md`
+      ("Session State Schema", added 2026-12-07 in commit 072c60fd - governance
+      hardening) requires every `session-state-<date>.md` to close with a Decision
+      Ledger block re-affirming: (1) governing ADRs & release state (pre-release vs
+      released), (2) authority order (ADR > ticket AC-* > ad-hoc plan), (3) decisions +
+      anchors (ADR per decision-bearing change; UNANCHORED flagged). The rule was
+      documented only in `.core/work/README.md` - AGENT.md, `.core/Core.md`, and the
+      session-close checklist never mentioned it, so post-requirement notes
+      2026-12-12, 12-14, 12-24 and 12-28 lacked the block (pre-requirement notes
+      11-24, 11-29, 12-04 predate the rule and remain untouched; 12-07, 12-09, 12-11
+      were compliant).
+
+      HIL decision (2026-12-28): Option A - strengthen (never weaken): wire the
+      requirement into AGENT.md Session-Close step 8, `.core/Core.md` close step 4, and
+      session-close checklist Step 6 + verification (with a grep check); backfill
+      Decision Ledger blocks into the four post-requirement notes (gitignored,
+      local-only). No ADR text changed.
+    acceptance_criteria:
+      - "AGENT.md Session-Close step 8, .core/Core.md close step 4, and session-close-checklist Step 6 template + instruction require a closing `## Decision Ledger` block (three facts per .core/work/README.md)"
+      - "session-close-checklist Step 6 includes the grep verification (`grep -q '^## Decision Ledger' .core/work/session-state-$(date +%Y-%m-%d).md`) and the verification item requires the block"
+      - "session-state-2026-12-12.md, -12-14.md, -12-24.md, -12-28.md backfilled with Decision Ledger blocks (governing ADRs & release state, authority order, decisions + anchors; UNANCHORED items flagged); pre-requirement notes 11-24/11-29/12-04 untouched"
+      - "no tracked doc other than .core/work/README.md + AGENT.md/Core.md/session-close-checklist describes the block; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0033 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0035, ADR-0045]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, agents]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/decision-ledger-enforcement"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T22:34:46"
+    completed_at: "2026-12-28T22:51:03"
+
+  - id: AC-0035
+    title: "Correct worktree location guidance in .core/work/README.md (peer benches; Gap 5)"
+    description: |
+      Gap 5 of the 2026-12-28 `.core` / working-files audit. `.core/work/README.md:30-32`
+      claimed a sibling gitignored `.core/worktrees/` holds per-task git worktrees managed
+      by lead-engineer (text from baseline c377a2c, 2026-11-02). `.core/worktrees/` does
+      not exist and `.gitignore` has no rule for it; ADR-0045 D4/D12 define benches as
+      peer `<project>.<NN>` git worktrees outside the repo (`.00` HIL, `.01`
+      lead-engineer, `.02+` worker benches), never `.tmp`;
+      `mddocs/scripts/provision-bench.sh:185-197` computes
+      `BENCH_DIR="${PARENT_DIR}/${PROJECT_NAME}.${BENCH_SUFFIX}"` accordingly.
+      `.gitignore:75-77` keeps legacy defensive ignores `.worktrees/` / `worktrees/`
+      (from ADR-0012) whose comment called them "Git worktree directories (ephemeral
+      benches)".
+
+      HIL decision (2026-12-28): Option A - correct the README paragraph to the
+      ADR-0045 D4/D12 peer-worktree model + provisioning/bench-registry pointers;
+      clarify the `.gitignore` comment as defensive-only (keep both ignore rules -
+      never weaken). Editorial alignment; no ADR change.
+    acceptance_criteria:
+      - ".core/work/README.md replaces the `.core/worktrees/` paragraph with the peer `<project>.<NN>` bench model (ADR-0045 D4/D12), pointer to provision-worker-bench.md and bench-registry.yaml, and explicit never under `.core/work/` or `.tmp`"
+      - ".gitignore worktree ignore rules kept and comment clarified as defensive-only (benches are peer `<project>.<NN>` worktrees outside the repo; never place a worktree inside the repo)"
+      - "no tracked reference to `.core/worktrees/` remains; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+      - "AC-0034 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0045]
+    priority: P2
+    size: XS
+    labels: [docs, governance, process, harness]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/gap5-worktree-guidance"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T23:04:54"
+    completed_at: "2026-12-28T23:28:50"
+
+  - id: AC-0036
+    title: "Anchor the session-state/working-files contract in ADR-0046 (Gap 6)"
+    description: |
+      Gap 6 of the 2026-12-28 `.core` / working-files audit. The `.core/work/`
+      working-files contract (inventory + tracked/local-only status, task schema +
+      lifecycle/transition rules, Session State Schema + Decision Ledger requirement,
+      authority order, non-weakening principle) lived only in `.core/work/README.md`,
+      `task-queue-operations.md`, AGENT.md, checklists and `.gitignore`; ADR-0045
+      D1/D10/D4/D12, ADR-0014, ADR-0029 and ADR-0035 cover only parts. ADR-0046 is
+      the new decision record in the current decisions home (ADR-0029 D1/D2,
+      ADR-0035 D5) anchoring the contract in D1-D5 without editing or superseding
+      any existing ADR. HIL decision (2026-12-28): Option A - new ADR-0046.
+
+      Unanchored items disposition: working-files inventory -> ADR-0046 D1; task
+      schema/lifecycle/transitions -> D2; Session State Schema + Decision Ledger ->
+      D3; authority order + non-weakening principle -> D4; relationships/precedence
+      -> D5. Out-of-scope unanchored items remain surfaced: `.00` skip decision and
+      strategic research isolation (session Decision Ledger UNANCHORED), 5 historical
+      unanchored tickets (knowledge-map).
+    acceptance_criteria:
+      - "ADR-0046 Session State and Working-Files Contract published in mddocs/management/governance/decisions/ (accepted; category Governance; supersedes none) with D1-D5"
+      - "D1 inventory/tracking; D2 task schema + lifecycle/transition rules; D3 Session State Schema + Decision Ledger; D4 authority order + non-weakening principle; D5 relationships to ADR-0045/0014/0029/0035/0039"
+      - "bookkeeping: active decision index row, nav.yaml entry, SUMMARY.md regenerated via generate-summary.py, knowledge-map.md regenerated, .core/work/README.md Governance list cites ADR-0046"
+      - "no existing ADR edited or superseded; no supersession-ledger entry; validate-docs ALL GATES PASS (reconcile CLEAN, links, nav sync, mdbook); mdbook clean"
+      - "AC-0035 bookkeeping (merged status, merged_to, completed_at) bundled in the same change"
+    adr: [ADR-0046, ADR-0029, ADR-0035]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, taxonomy]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/adr-0046-working-files-contract"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-28"
+    updated: "2026-12-28"
+    started_at: "2026-12-28T23:44:16"
+    completed_at: "2026-12-28T23:54:34"
+
+  - id: AC-0037
+    title: "Harden migrate-projects adopt flow: source discovery, coverage preflight, safe frontmatter, merge nav/SUMMARY, destination gates"
+    description: |
+      Hardening of mddocs/scripts/migrate-projects.py (SH-0055) before the v1.2.0
+      release, based on the 2026-12-29 review of the adopt flow for the
+      AgenticTeam.v8.01 -> AgenticTeam.v9.01 scenario (current-layout source
+      mddocs/projects/). P0/P1 items addressed:
+
+      P0:
+      - Resolve --source from a current-layout harness root (mddocs/projects/), a
+        legacy harness root (projects/), or a direct projects/ directory; clearer
+        error; docs/skill/bootstrap/export-framework usage updated.
+      - Full coverage preflight report (dry-run and --report): inventory every
+        source path, contexts, tracked/local-only counts, excluded/ignored paths,
+        nested Git repositories/symlinks explicitly excluded, uncovered top-level
+        files/dirs without index.md blocking until HIL adds index or --exclude.
+      - Safe minimal frontmatter repair: no rewrite when semantically unchanged;
+        preserve stable existing CTX-* IDs; preserve unknown keys; fail closed on
+        malformed YAML (no data loss); validate kind/status/id; surface assurance
+        manifest hash invalidation as blocking per ADR-0044 D3.
+      - Merge destination contexts/nav instead of replacing; read registry/nav
+        labels from frontmatter (id/title/purpose/status); carry old project
+        nav/SUMMARY subtree including sub-pages into Projects Plane; structural
+        nav update.
+      - Transactional preflight of destination gates before writing: metadata
+        vocabulary (document_type/category), redirect contract, em-dash, links and
+        anchors (code fences stripped), privacy/secret patterns, nav targets,
+        assurance manifests. Blocking findings leave target unchanged; --report
+        writes the preflight report; read-only source and source/destination
+        overlap guard.
+      - P1: align link extraction/anchors with check-links behavior; scan
+        privacy/secret content before copy; recover exits non-zero on unresolved
+        holds; certify_bundle stamps a generated timestamp.
+
+      Tests: adopt regression tests cover both source layouts, copy/hash/source
+      read-only, summary/nav/sub-page merge, metadata labels, stable ID, minimal
+      repair, malformed YAML, uncovered/exclude, nested repo/local-only report,
+      assurance mismatch, metadata/link/anchor/em-dash/privacy/secret findings,
+      nav target missing, existing destination merge, overlap guard, recover exit
+      code, certify timestamp; existing recover tests unchanged.
+    acceptance_criteria:
+      - "migrate-projects.py resolves --source for mddocs/projects/, projects/, and direct projects dir; source read-only guard and overlap refusal implemented; docs + skill + bootstrap/adopt runbooks + export-framework usage updated"
+      - "Adopt preflight coverage report (dry-run + --report) inventories contexts/files/tracked/local-only/excluded/nested repos/symlinks/uncovered paths; uncovered paths block or require explicit --exclude; nothing skipped silently"
+      - "Context index repair is minimal/semantic-only, preserves stable CTX IDs and unknown keys, fails closed on malformed YAML, validates ADR-0031 fields, and reports assurance manifest invalidation"
+      - "Registry/nav update merges existing destination contexts and nav, reads frontmatter id/title/purpose/status, carries old project nav/SUMMARY sub-pages, and preserves management nav; SUMMARY regenerated"
+      - "Destination gate preflight (metadata vocab, redirect contract, em-dash, links/anchors with code fences stripped, privacy/secret patterns, nav targets, assurance) blocks before writes; target unchanged on findings; --report writes the report"
+      - "P1 fixes included: link/asset extraction aligned with check-links; privacy/secret scan before copy; recover exits 1 on unresolved holds; certify_bundle generated timestamp"
+      - "tests/test_migrate_projects.py has adopt + recover tests passing; validate-docs ALL GATES PASS (reconcile, links, nav sync, mdbook); knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0029, ADR-0031, ADR-0033, ADR-0042, ADR-0044]
+    priority: P1
+    size: L
+    labels: [fix, adopter, migration, tooling, docs, tests]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0037-migrate-projects-adopt-hardening"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T01:08:13"
+    completed_at: "2026-12-29T14:15:12"
+  - id: AC-0038
+    title: "Clean up adopt.sh header/help notes and step labels"
+    description: |
+      The top-of-file notes in mddocs/scripts/setup/adopt.sh had drifted from the
+      actual argument parser and usage() help: missing --profile/--regen docs,
+      orphan option text after --force, a malformed rehome example, an unused
+      exit-code 9, stale Step 7/Step 8 references, and a stale "OpenCode has no
+      generation step" note. Clean the header to a concise purpose/stage/exit-
+      code block that points to usage()/--help as the single source of truth for
+      parameters and examples; update usage() to include --profile in the synopsis,
+      describe the actual profile effect accurately (recorded as AGENTICCORE_PROFILE
+      and passed to tool-adapter/model-distribution; it does not select the
+      OpenCode/Codex model/provider), and correct step labels in comments/logs.
+      Editorial only - no behavior change.
+
+      Also surfaced while reviewing --profile for the HIL: the declarative profile
+      is not wired into OpenCode/Codex model or provider selection; the runtime
+      model comes from opencode.json / global opencode config (or opencode -m).
+    acceptance_criteria:
+      - "adopt.sh top header accurately lists actual stages and exit codes, has no stale/orphan option notes, and points to --help/usage() for the authoritative parameter list"
+      - "usage() synopsis includes --profile <name> and matches the options parser; profile description accurately states current effect (AGENTICCORE_PROFILE + tool-adapter/model-distribution pass-through; no OpenCode/Codex model selection)"
+      - "step comments and completion/error logs consistently use Step 7 validation and Step 8 tool adapter; no unused exit code 9 claim"
+      - "bash -n adopt.sh passes; adopt.sh --help exits 0 and shows the full parameter list; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0038]
+    priority: P2
+    size: XS
+    labels: [docs, tooling, cleanup]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/AC-0038-adopt-sh-notes-cleanup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T16:28:21"
+    completed_at: "2026-12-29T16:54:54"
+
+  - id: AC-0039
+    title: "Single-PR task finalization: record merged state in the ticket's final PR; remove verify CI row from PR template"
+    description: |
+      Two-PR churn per ticket (feature PR + bookkeeping PR to flip status to merged)
+      is emergent from ADR-0036 dev-strict (PR-only dev/main, local pre-push-pr-only
+      hook) plus ADR-0046 D2 / session-close bookkeeping recording merged after the
+      feature merge - not from an explicit two-PR rule. Adopt single-PR finalization:
+      the ticket's final PR records status: merged, merged_to: dev, and completed_at
+      in tasks.yaml in the same PR as the work; because dev is PR-only the state lands
+      atomically on merge and never changes dev if the PR is closed/unmerged. Earlier
+      PRs for a multi-PR ticket leave it in_progress/branch_ready; only the final PR
+      marks merged. completed_at is defined as the UTC timestamp when the ticket is
+      marked merged in that final PR commit; the PR merge commit/SHA remains the
+      authoritative merge event. Session close verifies/corrects state via normal PR
+      flow and does not open a bookkeeping PR solely to flip merged.
+
+      Also remove the redundant "The required verify CI check passes" checklist row
+      from .github/PULL_REQUEST_TEMPLATE.md - branch protection/CI enforces verify;
+      a PR cannot merge without it, so the author checkbox is not a meaningful gate.
+
+      ADR-0046 is pre-release (not on main); D2 is corrected in place with a
+      Revised: 2026-12-29 line per ADR-0035 D1. ADR-0036 is unchanged.
+    acceptance_criteria:
+      - "ADR-0046 D2 (pre-release) revised in place (Revised: 2026-12-29) with single-PR finalization, multi-PR final-PR rule, completed_at convention, and no separate bookkeeping-PR-for-merged rule"
+      - "operational docs updated consistently: .core/work/README.md, task-queue-operations.md, session-close-checklist.md, PROCESS.md, AGENT.md, .core/Core.md, .agents/bootstrap/adopter-root-AGENT.md"
+      - "PR template removes the verify CI checklist row (enforced by branch protection/CI); no redundant CI checkbox"
+      - "tasks.yaml AC-0039 recorded; knowledge-map regenerated; validate-docs ALL GATES PASS; mdbook clean"
+    adr: [ADR-0026, ADR-0035, ADR-0036, ADR-0046]
+    priority: P2
+    size: S
+    labels: [docs, governance, process, workflow]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/AC-0039-single-pr-task-finalization"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T17:54:55"
+    completed_at: "2026-12-29T17:57:03"
+
+  - id: AC-0040
+    title: "Align profile/model documentation with current behavior (contract tightening)"
+    description: |
+      Tighten profile/model contract documentation to match actual behavior without
+      adding a model selector, skill, adoption flags, or runtime behavior changes.
+      Profiles are declarative behavior axes for the harness runtime adapter layer,
+      not a model selector; OpenCode/Codex do not read profiles.yaml or consume
+      AGENTICCORE_PROFILE to choose models/providers. Remaining overclaiming docs
+      identified: profiles.yaml header/comments (including start-opencode.sh
+      --profile), runtime/README.md profile section and resolver wording,
+      runtime/profile.py docstring, model-distribution.sh help/comments (--profile
+      is --review-only; --apply ignores it), tool-adapter.sh comment/help and
+      generated start-script comments, tracked start-opencode.sh/start-codex.sh
+      comments, getting-started.md profile bullet, and adopt.sh internal profile
+      comment. Editorial/alignment only; no behavior or schema change.
+    acceptance_criteria:
+      - "profiles.yaml comments describe behavior axes only, list actual consumers, state it is not a model selector, and no longer claim start-opencode.sh --profile or per-agent profile wiring exists"
+      - "runtime/README.md + runtime/profile.py docstrings accurately describe resolver consumers and that OpenCode/Codex do not consume profiles.yaml behavior axes"
+      - "model-distribution.sh help/comments state --profile is --review-only and --apply ignores it; tool-adapter.sh + generated start-opencode.sh/start-codex.sh comments state AGENTICCORE_PROFILE is recorded metadata not consumed by OpenCode/Codex for model/provider selection"
+      - "getting-started.md and adopt.sh comments align; no adoption flags, no new skill/service, no model-selector feature, no behavior/schema change; existing model-profile tests pass; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0038]
+    priority: P2
+    size: XS
+    labels: [docs, alignment, governance, profiles]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/AC-0040-profile-contract-tightening"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T18:29:08"
+    completed_at: "2026-12-29T18:31:10"
+
+  - id: AC-0041
+    title: "Align MCP server dependency pins with mcp 1.30.0 / fastmcp 3.4.10 and confirm explicit stdio"
+    description: |
+      Root requirements.txt already pins mcp==1.30.0, fastmcp==3.4.10, and
+      fastmcp-slim==3.4.10 (AC-0007/8/9 released in v0.7.0), and the repo .venv
+      reflects those. However the uv-run MCP servers still carried old inline
+      script/pyproject pins: mcp/review-ledger/server.py PEP 723 + pyproject.toml
+      pinned mcp==1.28.1, and mddocs/mcp/mcp-rag-docs/server.py PEP 723 +
+      mcp-tests/test-mcp-rag-docs.py + rag-docs README/cve-scan referenced
+      fastmcp==3.4.2. Since opencode/codex launch servers via uv run, those
+      script environments resolved old pins independently of root requirements.
+      Align all current server/test/metadata pins to mcp==1.30.0 and
+      fastmcp==3.4.10, make rag-docs transport explicitly stdio, refresh the
+      fastmcp CVE scan evidence, and add a regression test guarding pin drift.
+      Historical release notes/ADRs/tasks are not rewritten. Risk is low because
+      these are local stdio subprocess MCP servers, but the dependency drift must
+      be closed.
+    acceptance_criteria:
+      - "mcp/review-ledger/server.py PEP 723 and pyproject.toml pin mcp==1.30.0 (pyyaml==6.0.3)"
+      - "mddocs/mcp/mcp-rag-docs/server.py PEP 723, mcp-tests/test-mcp-rag-docs.py, and rag-docs README reflect fastmcp==3.4.10; rag-docs explicitly runs transport=stdio"
+      - "rag-docs cve-scan.txt refreshed with dated fastmcp==3.4.10 pip-audit scan (CLEAN, transitive mcp==1.30.0)"
+      - "tests/test_mcp_dependency_pins.py guards inline/pyproject pins against requirements.txt and explicit stdio for both servers; tests pass"
+      - "validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean; historical records untouched"
+    adr: [ADR-0002, ADR-0019]
+    priority: P1
+    size: XS
+    labels: [deps, security, fix]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0041-mcp-server-dependency-pins"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:20:42"
+    completed_at: "2026-12-29T19:21:46"
+
+  - id: AC-0042
+    title: "Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox)"
+    description: |
+      Running adopt.sh/export-framework.sh without --target from a working
+      directory (e.g. /home/<user>/files/sandbox) suggested
+      "<cwd>/<basename-of-cwd>" -> /home/<user>/files/sandbox (a
+      duplicate basename) instead of a new project directory under the working
+      directory. Fix both prompt_for_target implementations to suggest
+      <workdir>/my-project where <workdir> is the current directory, or the
+      clone's parent when invoked from inside the framework clone (so a target
+      is never suggested inside the framework tree). Add a regression test for
+      the suggested path in the target-handling test harness.
+    acceptance_criteria:
+      - "adopt.sh and export-framework.sh prompt_for_target no longer suggest <cwd>/<basename-of-cwd>; they suggest <workdir>/my-project using cwd or clone parent when run inside the clone"
+      - "interactive prompt regression test added to mddocs/scripts/test-adopt-target-handling.sh and passes"
+      - "bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015]
+    priority: P2
+    size: XS
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:32:42"
+    completed_at: "2026-12-29T19:33:24"
+
+  - id: AC-0043
+    title: "Improve adopt onboarding output UX: suppress intermediate export cold-start, quiet Python install, final next-step block at bottom"
+    description: |
+      During adopt.sh with a runtime adapter (e.g. --tool codex), export-framework.sh
+      printed its Flow A cold-start details ("You are here...", .01, "Lead-engineer,
+      session open") at the end of Step 4, then adopt.sh continued Steps 5-8
+      (Python venv/dependency install output scrolled several pages) and printed its
+      own final block with notes after the next-step lines. The actionable next-step
+      details scrolled off the visible terminal above the cursor.
+
+      Changes: (1) adopt.sh sets EXPORT_FRAMEWORK_SKIP_COLD_START=1 when invoking
+      export-framework.sh so the intermediate cold-start block is suppressed while
+      standalone export-framework.sh behavior is unchanged; (2) Step 5 captures
+      python-env.sh output to $TARGET/.tmp/adopt-python-env.log, prints concise
+      progress, shows the tail + log path on failure, removes the log on success;
+      (3) adopt.sh final summary is concise and reordered so the actionable "Next
+      step" (cd $TARGET, start script/opencode/codex, "Lead-engineer, session open")
+      is the last thing printed above the cursor, preceded by target/release/.01,
+      benches, profile note, persona, and adapter note. Add regression checks for
+      final output ordering and cold-start suppression in the e2e target-handling
+      test.
+    acceptance_criteria:
+      - "adopt.sh suppresses export-framework.sh cold-start block via EXPORT_FRAMEWORK_SKIP_COLD_START=1; standalone export-framework.sh still prints its cold-start block"
+      - "Step 5 captures python-env.sh output to target .tmp log (concise progress; tail+path on failure; removed on success) instead of streaming pages of pip output"
+      - "Step 6 toolchain --check non-zero exit no longer aborts adopt.sh under set -e; install/skip decision and Steps 7-8 + final output continue"
+      - "adopt.sh final block shows Target (.01), Release, benches, profile note, persona, adapter note, then ends with Next step (cd TARGET, start command, Say Lead-engineer session open) as last lines"
+      - "target-handling test harness checks final output ordering/cold-start suppression; bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015]
+    priority: P2
+    size: S
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T19:42:10"
+    completed_at: "2026-12-29T19:43:00"
+
+  - id: AC-0044
+    title: "Make ac-project-context-migration the primary post-adopt entry point"
+    description: |
+      A HIL testing the dev adoption flow tried to carry project contexts from a
+      prior harness by running migrate-projects.py by hand from mddocs/scripts and
+      looked for a --destination flag. The script intentionally has no
+      --destination: the destination is the harness repo containing the script
+      (mddocs/projects/), and the source is read-only. The harness-native entry
+      point already exists as the ac-project-context-migration skill (an agent
+      activity; the HIL owns boundary decisions and LGTM), but adoption output and
+      docs did not surface it, so manual script operation looked like the
+      intended path.
+
+      Changes: (1) adopt.sh final output and --help point adopters to the skill for
+      carrying existing project contexts from a prior harness (no new CLI flags;
+      the final output still ends with the actionable Next step lines);
+      (2) export-framework.sh help and cold-start pointer mention the skill as the
+      agent path for carrying contexts (adopt.sh still suppresses the intermediate
+      cold-start block); (3) migrate-projects.md presents the skill/agent as the
+      primary entry point and the CLI as its mechanics, and documents that the
+      destination is implicit (the harness containing the script; run from the
+      target harness root; no --destination flag), with the one-shot
+      --migrate-projects form noted as export-framework.sh adoption wiring (base
+      --target name; .01 appended, so do not pass an already-suffixed target);
+      (4) adopt-project-context.md, bootstrap-new-project.md, hooks-index.md, and
+      ac-project-context-migration/SKILL.md align on the skill-first post-adopt
+      flow and the implicit destination; (5) test-adopt-target-handling.sh asserts
+      the adopt.sh output/help migration pointer and the unchanged Next step
+      tail.
+    acceptance_criteria:
+      - "adopt.sh final output and --help surface ac-project-context-migration as the agent path for carrying existing project contexts from a prior harness"
+      - "migrate-projects.md makes the skill the primary entry point and states destination is implicit (the harness containing the script, no --destination) and the script runs from the target harness root"
+      - "bootstrap-new-project.md, adopt-project-context.md, hooks-index.md, and ac-project-context-migration/SKILL.md agree on the skill-first post-adopt flow and the export-framework.sh --migrate-projects one-shot path (base --target; .01 appended)"
+      - "standalone export-framework.sh help and cold-start mention the skill; adopt.sh still suppresses the intermediate cold-start block and ends with the Next step prompt"
+      - "test-adopt-target-handling.sh asserts adopt.sh output/help include the migration pointer and the final line remains the Next step prompt; bash -n passes"
+      - "validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0029, ADR-0033]
+    priority: P2
+    size: S
+    labels: [docs, adopter, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-onboarding-ux"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T20:34:47"
+    completed_at: "2026-12-29T20:34:47"
+
+  - id: AC-0045
+    title: "Fix toolchain version comparison, platform-aware installers, and stop managing shellcheck"
+    description: |
+      During adopt.sh on Ubuntu, Step 6 toolchain.sh --check reported installed
+      versions NEWER than the manifest pin as needing an update/downgrade:
+      mdbook 0.5.4 vs pin 0.5.3, mdbook-mermaid 0.17.1 vs pin 0.17.0, typos
+      1.52.2 vs pin 1.48.0. The check used exact string equality and treated any
+      difference as out of date, so --install would also downgrade newer tools.
+      Optional system tools (shellcheck, gh) were hardcoded to the brew
+      installer; on Ubuntu the missing-tool hint printed "brew install
+      shellcheck" even though Homebrew is not supported there. HIL decision:
+      shell-script lint is beyond current harness scope and should not be
+      checked, warned, or installed by toolchain.sh/adoption.
+
+      Changes: (1) toolchain.sh compares installed vs pinned versions
+      semantically and accepts installed >= pinned as OK; only installed <
+      pinned reports UPDATE/warn and triggers install; --install skips
+      newer/equal tools (no downgrade). (2) shellcheck is removed from the
+      toolchain manifest (no --check report/hint/exit effect; no --install
+      action) and from legacy verify-toolchain.sh / phase2-dev-toolchain.sh
+      checks and installs; adopters/contributors may install/run it separately
+      (CONTRIBUTING/PR template stay advisory). gh (and any remaining system
+      installer) uses a platform-aware "system" installer: brew on macOS, apt
+      on Linux (Linux hints/commands use apt, never brew); --install runs the
+      resolved platform package manager. (3) toolchain.md and bootstrap wording
+      explain pins are minimum/target compatibility versions and shellcheck is
+      unmanaged/optional for contributors. (4)
+      adopt.sh Step 6 prompt distinguishes exit 2 optional advisories from
+      exit 1 required items. (5) regression tests in tests/test_toolchain.py
+      cover newer-than-pin acceptance, older-than-pin update, --install
+      skip/no-downgrade, Linux apt (not brew) hints, and shellcheck not being
+      reported/installed.
+    acceptance_criteria:
+      - "toolchain.sh --check treats installed version >= pinned as OK (mdbook 0.5.4/0.5.3, mdbook-mermaid 0.17.1/0.17.0, typos 1.52.2/1.48.0) and reports UPDATE/warn only when installed < pinned"
+      - "toolchain.sh --install skips newer/equal tools (never downgrades); installs only missing or older tools"
+      - "shellcheck is not in the toolchain manifest: --check never reports it and its presence/absence does not affect exit status; --install never installs it; legacy verify/phase2 scripts no longer check or install it"
+      - "remaining system installer (gh) is platform-aware: apt hints/commands on Linux (never brew), brew on macOS"
+      - "docs state pins are minimum/target versions, newer accepted, and shellcheck is not managed (adopter/contributor choice)"
+      - "adopt.sh Step 6 distinguishes optional-only advisories (exit 2) from required toolchain items (exit 1)"
+      - "tests/test_toolchain.py regression tests pass; bash -n passes; validate-docs ALL GATES PASS; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0017]
+    priority: P2
+    size: S
+    labels: [fix, adopter, toolchain]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0045-toolchain-versions-platform"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-29T21:32:37"
+    completed_at: "2026-12-29T21:32:37"
+
+  - id: AC-0046
+    title: "Fix Codex MCP wiring (omit explicit server cwd) and exclude machine-local session-state notes from export"
+    description: |
+      After adopt.sh --tool codex on Ubuntu, ./start-codex.sh crashed during
+      app-server thread/start with code -32603: "required MCP servers failed to
+      initialize: review-ledger-reviews/review-ledger-security: handshaking with
+      MCP server failed: connection closed: initialize response". Reproduced by
+      running codex app-server outside the project root (e.g. an app-server
+      daemon whose process cwd is elsewhere): the generated .codex/config.toml
+      set cwd = "." per server, and Codex resolves an explicit server cwd
+      against the app-server process cwd, not the thread/project cwd. Relative
+      command/args then resolve from the wrong directory, the server exits
+      before answering initialize, and required MCP startup fails. Omitting the
+      explicit cwd makes Codex use the thread cwd (the project root), so
+      workspace-relative paths work regardless of where the app-server process
+      runs (verified with app-server launched from /tmp).
+
+      Changes: mcp/mcp-config.py stops emitting cwd = "." for Codex servers and
+      check-codex now flags any explicit cwd (old generated config must be
+      regenerated) while still rejecting absolute paths; check-env message
+      updated; tool-adapter/Codex README and MCP docs aligned; ADR-0047
+      supersedes ADR-0040 to record the portable no-explicit-cwd wiring;
+      supersession ledger + active ADR index updated; regression tests added.
+
+      Also found while reproducing: export-framework.sh's tar walk copied
+      .core/work/session-state-*.md (gitignored machine-local notes, ADR-0046
+      D1) into adopter targets. Exclude that pattern explicitly (tracked
+      README/PR drafts still ship) and add a regression assertion that it is
+      absent from Flow A/B targets.
+    acceptance_criteria:
+      - "mcp/mcp-config.py --codex omits cwd for every server (workspace-relative command/args only); --check-codex accepts the generated config and rejects an explicit cwd (old config drift) and absolute paths"
+      - "tool-adapter.sh --tool codex output/README and mcp/configure-mcp docs describe no explicit cwd (Codex uses thread/project cwd)"
+      - "check-env.sh passes with generated .codex/config.toml and fails drift/explicit-cwd/absolute-path configs"
+      - "ADR-0047 supersedes ADR-0040; supersession ledger, active ADR index, and knowledge-map regenerated consistently"
+      - "regression tests cover codex config generation/check (no cwd, reject explicit cwd, reject absolute path); pass"
+      - ".core/work/session-state-*.md excluded from export (ADR-0046 machine-local notes never ship) while .core/work/README.md still ships; export/severance harness asserts absence in Flow A/B"
+      - "bash -n passes; validate-docs ALL GATES PASS; mdbook clean"
+    adr: [ADR-0045, ADR-0046, ADR-0047]
+    priority: P1
+    size: S
+    labels: [fix, adopter, codex, mcp]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0046-codex-mcp-cwd"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-29"
+    updated: "2026-12-29"
+    started_at: "2026-12-30T03:15:06"
+    completed_at: "2026-12-30T03:15:06"
+
+  - id: AC-0047
+    title: "Provision .00 as part of fresh adoption, remove agent auto-provisioning, harden overlays, and close the upgrade .00 gap"
+    description: |
+      After a fresh adoption, the first Codex session-open attempted to run
+      `./mddocs/scripts/provision-bench.sh --pattern h` (first-startup
+      auto-provision introduced in 00c9e33), but automatic review rejected the
+      command: it creates a sibling .00 worktree outside the workspace and
+      overlays tracked AGENT.md/opencode.json via skip-worktree without a
+      restricted backup or SHA256 record. The seeded bench-registry.yaml also
+      pre-registered .00 locked: true with a placeholder created: YYYY-MM-DD
+      even though .00 did not exist. The auto-provision exception conflicts
+      with Invariant 7 (.00 is HIL-owned; no agent edits without explicit
+      per-action HIL direction).
+
+      Changes: (1) adopt.sh provisions the .00 HIL worktree after export has
+      created the repo/initial commit and after the adapter step (Step 9) via
+      the target's provision-bench.sh --pattern h; checks for an existing
+      sibling .00 (never overwrites), verifies the worktree/AGENT.md/
+      opencode.json, and adds the .00 bench-registry entry with locked: true
+      and a real created date only on success; dry-run reports only; failure
+      is a post-export validation failure and leaves .00 absent/unrecorded.
+      (2) Seed bench-registry.yaml records only .01 with the real export date
+      (placeholder __EXPORT_DATE__ substituted by seed_adopter_state); .00 is
+      added when provisioning succeeds. (3) Remove all first-startup
+      auto-provision instructions from adopter-root-AGENT, lead-engineer
+      role/IR/derived agents, session-open checklist, bench-status NOTICE,
+      provision-worker-bench docs, and bench-model docs: agents never
+      provision/modify .00 on their own; absent .00 is surfaced to HIL.
+      (4) Harden provision-bench.sh Pattern H overlays with a restricted
+      backup + SHA256 journal under .bench/overlay-backup/ before overwriting
+      AGENT.md/opencode.json. (5) Close the upgrade .00 gap in
+      adopter-upgrade.md and upgrade-check.sh output: in-place UPGRADE /
+      UPGRADE_VALIDATE preserves .00 and refreshes Pattern H overlays in place
+      if canonical inputs changed; hard-stop RE-EXPORT/RE-ADOPT keeps the old
+      .01+.00 pair intact for rollback, does not break/reattach or delete the
+      old .00 worktree, and requires explicit HIL direction to provision a new
+      .00 for the fresh .01 and move customer repos into it.
+    acceptance_criteria:
+      - "adopt.sh Step 9 provisions .00 after repo init/adapter when sibling .00 is absent; seeds .00 registry entry with locked: true and real created date only on success; dry-run has zero side effects; existing .00 is refused without overwrite; failure is post-export validation failure (exit 8)"
+      - "bench-registry seed has real .01 created date via __EXPORT_DATE__ substitution and no placeholder .00 entry before provisioning"
+      - "no agent/session-open/bench-status doc instructs automatic .00 provisioning; absent .00 is advisory/HIL-directed only; agent role docs and derived .opencode/.codex agents synced"
+      - "provision-bench.sh Pattern H writes restricted backup copies + SHA256 journal of original AGENT.md/opencode.json before overlay; originals recoverable"
+      - "adopter-upgrade.md and upgrade-check.sh explicitly cover .00 preservation/overlay refresh on in-place upgrade and keep old .01+.00 intact for rollback; RE-EXPORT/RE-ADOPT requires HIL-directed new .00 provisioning/customer-repo move and never deletes/reattaches the old .00"
+      - "tests cover adoption .00 provisioning/registry/dry-run/existing-.00 refusal, no-auto-provision guidance, backup/SHA256 journal, and upgrade .00 guidance; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0045, ADR-0048]
+    priority: P1
+    size: M
+    labels: [fix, adopter, bench, upgrade, governance]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0047-adopt-00-provisioning"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T18:35:29"
+    completed_at: "2026-12-30T18:35:29"
+
+  - id: AC-0048
+    title: "Add Step 9 working-tree cleanup: commit adoption-generated tracked changes in .01"
+    description: |
+      Fresh adopt.sh runs currently leave the .01 working tree dirty after
+      Step 9: bench-registry.yaml is modified by the .00 registry append after
+      the initial export commit, and adapter-generated tracked outputs (e.g.
+      start-opencode.sh/start-codex.sh when --profile differs from the exported
+      default) can also be modified. Add a working-tree cleanup at the end of
+      Step 9: stage ONLY adoption-managed tracked paths
+      (bench-registry.yaml, start-opencode.sh, start-codex.sh,
+      .opencode/agents, .codex/agents) with git add -u and commit them in .01
+      with a clear adoption commit message; never stage untracked/customer
+      files (Flow B customer files remain untouched); skip when there are no
+      tracked changes; report/validation-fail on commit failure. Also exclude
+      gitignored .envrc/.envrc.local from export-framework's tar/manifest copy
+      so Flow B's manifest force-add cannot track .envrc (adopt.sh builds it
+      from .envrc.template). Dry-run remains zero-side-effect. Update ADR-0048
+      D1 (pre-release revision), adopt docs, and tests (fresh adopt clean
+      working tree, registry in HEAD, profile-changed adapter output committed,
+      Flow B untracked customer files stay untracked, dry-run no side effects,
+      existing-.00 refusal preserved).
+    acceptance_criteria:
+      - "adopt.sh Step 9 commits adoption-managed tracked changes in .01 (bench-registry.yaml + adapter outputs) with git add -u on managed paths only; working tree is clean after fresh adoption"
+      - "untracked/customer files in Flow B remain untracked and untouched; no git add -A; gitignored .envrc/.envrc.local excluded from export so Flow B cannot force-track .envrc"
+      - "Step 9 cleanup is skipped when there are no tracked changes; dry-run remains zero-side-effect; existing-.00 refusal behavior unchanged"
+      - "ADR-0048 D1 revised plus adopt.md/README wording updated"
+      - "tests cover clean tree after adopt, registry committed in HEAD, profile-changed adapter output committed, Flow B untracked files untouched, dry-run, existing-.00 refusal; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0048]
+    priority: P2
+    size: S
+    labels: [fix, adopter, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:06:35"
+    completed_at: "2026-12-30T20:06:35"
+
+  - id: AC-0049
+    title: "Ensure rag-docs MCP starts at adoption: require all manifest servers and preflight initialize handshake"
+    description: |
+      After adoption, rag-docs was seen not started while the two review-ledger
+      MCP servers started. rag-docs was marked required: false in mcp/manifest.json
+      (optional servers can be omitted/deferred at runtime startup), and
+      adopt.sh had no check that manifest MCP servers actually start and complete
+      the MCP initialize handshake at adoption (check-env only checked manifest/
+      entry points/wiring).
+
+      Changes: (1) mcp/manifest.json marks rag-docs required: true (all framework
+      MCP servers required; Codex/opencode generated configs then enforce/start
+      it). (2) mcp/mcp-config.py gains --check-servers: start each manifest server
+      with its manifest command/args, send an MCP initialize request, verify a
+      JSON-RPC result with serverInfo, print [ok]/[FAIL], exit 1 if any server
+      fails. (3) adopt.sh Step 7 runs mcp-config.py --check-servers in the target
+      (after mdbook build) so every server - including rag-docs - is verified to
+      start/initialize during adoption and each server's dependency environment
+      is warmed before the first agent session; failure marks post-export
+      validation failure. (4) tool-adapter Codex README table + MCP docs +
+      ADR-0047 (pre-release revision) updated; tests cover check-servers success/
+      failure, manifest required flags, and adopt output reporting all three MCP
+      servers initialize.
+    acceptance_criteria:
+      - "mcp/manifest.json marks rag-docs required: true; all framework MCP servers are required"
+      - "mcp/mcp-config.py --check-servers starts each manifest server, verifies MCP initialize result/serverInfo, prints [ok]/[FAIL], exits 0/1"
+      - "adopt.sh Step 7 runs --check-servers in .01 and fails validation if any server cannot initialize; output reports rag-docs and both review-ledger servers"
+      - "ADR-0047 revised; tool-adapter Codex README + MCP/adopt docs aligned"
+      - "tests cover check-servers pass/fail, required manifest flags, and adopt preflight; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0047, ADR-0048]
+    priority: P1
+    size: S
+    labels: [fix, adopter, mcp, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:25:52"
+    completed_at: "2026-12-30T20:25:52"
+
+  - id: AC-0050
+    title: "Add --migrate-projects pass-through to adopt.sh with source validation and confirmation"
+    description: |
+      adopt.sh had no --migrate-projects option even though export-framework.sh
+      supports it for Flow A initial adoption, so adopters using adopt.sh had to
+      run the migration separately (skill/post-adopt). Add optional
+      --migrate-projects <dir> to adopt.sh: parse and resolve source to absolute;
+      validate before any mutation that it exists and is an accepted prior-harness
+      shape (mddocs/projects/, projects/, or a direct projects/ directory); reject
+      combinations with --flow rehome, --regen, or an existing-git target (Flow B)
+      rather than silently ignoring; display source/shape in the target
+      confirmation for HIL acknowledgment (read-only source); pass through to
+      export-framework.sh --migrate-projects. Dry-run passes/reports without side
+      effects. Update adopt help/docs/README/bootstrap/SKILL.md/migrate-projects
+      docs (adopt.sh now accepts the flag; skill remains for existing harnesses).
+      Add regression tests for valid migration source, invalid source rejection,
+      source shown in confirmation, rehome/regen rejection, and dry-run.
+    acceptance_criteria:
+      - "adopt.sh accepts --migrate-projects <dir>, resolves/validates source shape before mutation, shows source in target confirmation, and passes it to export-framework.sh"
+      - "invalid/missing source fails with clear error before any mutation; --flow rehome, --regen, and existing-git Flow B target with --migrate-projects are rejected"
+      - "--dry-run reports would-migrate without creating target/.00 or writing source"
+      - "docs (adopt.md/README/bootstrap/migrate-projects.md/SKILL.md/adopt.sh help) state adopt.sh supports --migrate-projects (Flow A only; skill remains for existing harnesses)"
+      - "tests cover valid migrate, invalid source rejection, confirmation display, rehome/regen rejection, dry-run; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0029, ADR-0033]
+    priority: P2
+    size: S
+    labels: [feat, adopter, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T20:43:22"
+    completed_at: "2026-12-30T20:43:22"
+
+  - id: AC-0051
+    title: "Add project-plane preserve import, migration provenance, and scoped reference/gate policy"
+    description: |
+      Project migration applied framework management-plane gates to adopter-owned
+      project content, producing thousands of advisory findings, per-file
+      customer-source/ownership interrogation, and assurance friction. Add a
+      preserve/raw project-import mode (ADR-0049) and make adopt.sh/export-framework
+      --migrate-projects use it: copy project files byte-for-byte with SHA-256
+      verification, keep structural CTX/registry/nav checks, record migration
+      provenance in mddocs/projects/migration-manifest.yaml plus per-context
+      migration.manifest.yaml sidecars, treat metadata/em-dash/link/nav/non-secret
+      privacy/assurance findings as advisory counts, preserve uncovered paths as
+      unscoped content, treat binaries/session DBs as opaque artifacts, and block
+      only secrets/credentials/CUI. Implement the three-zone reference policy:
+      project-internal links unchanged; management-plane links under mddocs/
+      verified with opt-in --relink-mddocs for redirect stubs; references outside
+      mddocs/ opaque and never verified or rewritten. Simplify the migration skill
+      to one HIL scope approval and repository-level customer-source boundary.
+      Scope framework metadata/link/privacy gates away from project-context
+      content while keeping management docs, projects/index.md, and generated nav
+      gated. Update docs + ADR-0049 + knowledge map; add preserve/ledger/link/gate
+      tests.
+    acceptance_criteria:
+      - "migrate-projects.py --mode preserve copies project files byte-for-byte with hash verification, records top-level migration-manifest.yaml and per-context migration.manifest.yaml provenance, and reports non-secret findings as advisory"
+      - "preserve mode blocks only secrets/credentials/CUI; preserves uncovered paths and opaque binaries/session DBs; prunes stale nav targets; detects prior migration entries"
+      - "reference policy: links resolving outside mddocs/ are not verified/rewritten; project links unchanged; management redirect links relink only with opt-in --relink-mddocs"
+      - "export-framework.sh/adopt.sh --migrate-projects use preserve mode; skill asks one HIL scope approval and uses repository-level customer-source boundary"
+      - "reconcile-metadata-registry.py, check-links.sh/validate-docs.sh, and check-privacy.sh exclude project-context content while keeping management docs/projects/index.md gated"
+      - "ADR-0049 present and indexed; docs/metadata-standard/README/bootstrap/adopt-project-context/migrate-projects/SKILL updated"
+      - "tests cover preserve raw copy, advisory counts, secret blocking, link policy, unscoped/nav, opt-in relink, provenance/prior detection, gate scope; pass"
+      - "bash -n passes; validate-docs ALL GATES PASS; check-privacy clean; knowledge-map regenerated; mdbook clean"
+    adr: [ADR-0015, ADR-0031, ADR-0042, ADR-0044, ADR-0049]
+    priority: P1
+    size: L
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-step9-cleanup-mcp-startup"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T21:48:52"
+    completed_at: "2026-12-30T21:48:52"
+
+  - id: AC-0052
+    title: "Fix --migrate-projects PyYAML failure during adoption"
+    description: |
+      A fresh adoption with --migrate-projects failed in export-framework.sh
+      because migrate-projects.py ran under the host python3 before adopt.sh
+      Step 5 created the target .venv; the host python lacked PyYAML
+      (ModuleNotFoundError: No module named 'yaml'). Additionally,
+      export-framework.sh's working-tree tar copy did not exclude the
+      gitignored framework .venv, so a framework venv could leak into the
+      adopter target with machine-local absolute symlinks. Fix: exclude .venv
+      from export; bootstrap the target Python env via python-env.sh before
+      migration and run migrate-projects.py (and its generate-summary.py
+      child) with target .venv/bin/python; keep Step 5 idempotent; update docs
+      and skill commands to use .venv/bin/python.
+    acceptance_criteria:
+      - "export-framework.sh excludes .venv from the adopter tree (no framework venv leak)"
+      - "with --migrate-projects, export bootstraps target .venv via python-env.sh before migration and runs migrate-projects.py with target .venv/bin/python"
+      - "fresh adoption with --migrate-projects succeeds when system python3 lacks PyYAML; no host PyYAML dependency"
+      - "adopt.sh Step 5 reuses/validates the same .venv idempotently"
+      - "docs/skill/hooks-index commands point at .venv/bin/python and explain why"
+      - "tests cover venv bootstrap/migration interpreter and exclusion; shell Group10 passes"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0048, ADR-0049]
+    priority: P1
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/AC-0052-adopt-migrate-pyyaml"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T23:25:32"
+    completed_at: "2026-12-30T23:25:32"
+
+  - id: AC-0053
+    title: "Expose --migrate-exclude pass-through during adoption and clarify failed-export retry state"
+    description: |
+      Adoption with --migrate-projects exposed a blocking secret-scan false
+      positive on a project evidence resource ID. migrate-projects.py already
+      supports --exclude <glob>, but adopt.sh and export-framework.sh had no
+      pass-through option, so HIL could not retry with an exclusion without
+      bypassing the adoption flow. Add repeatable --migrate-exclude <glob> to
+      adopt.sh and export-framework.sh (requires --migrate-projects), show
+      excludes in target confirmation/dry-run, pass through to
+      migrate-projects.py --exclude, and reject migrate-exclude without
+      migrate-projects before mutation. Clarify that exclude drops paths from
+      import and is not a false-positive secret waiver. When migration fails
+      during Flow A export, print that the target was partially created and
+      that it must be removed before retrying. Update docs/help/tests.
+    acceptance_criteria:
+      - "adopt.sh and export-framework.sh accept repeatable --migrate-exclude <glob>; reject it when --migrate-projects is absent"
+      - "excludes are passed to migrate-projects.py --exclude; target confirmation and dry-run show the excludes"
+      - "failed migration during Flow A reports partial target path and instructs removal before retry"
+      - "docs/help state exclude is source-relative, repeatable, and not a false-positive secret waiver"
+      - "tests cover pass-through exclude, dry-run output, rejection, partial-target guidance; pass"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0048, ADR-0049]
+    priority: P1
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-migrate-exclude-provenance"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-30"
+    updated: "2026-12-30"
+    started_at: "2026-12-30T23:52:59"
+    completed_at: "2026-12-30T23:52:59"
+
+  - id: AC-0054
+    title: "Simplify preserve migration provenance to compact snapshot digests; make per-file hashes opt-in"
+    description: |
+      Preserve import persisted source and destination SHA-256 for every project
+      file in per-context migration.manifest.yaml sidecars. That per-file map is
+      large tracked metadata, largely duplicates unchanged source/destination
+      hashes, and is not re-checked by the harness; copy verification already
+      hashes files transiently. Replace the default with compact per-context
+      provenance (file_count, source_snapshot_sha256, index_repair) plus compact
+      context records (including snapshot_sha256) in the top-level ledger.
+      Remove per-file hashes from unscoped records by default. Keep per-file
+      source/destination SHA-256 entries behind opt-in
+      --record-file-hashes. Update ADR-0049 D3, metadata-standard section 12,
+      docs, skill, and tests.
+    acceptance_criteria:
+      - "default preserve provenance writes compact context records with snapshot_sha256 and sidecar file_count/source_snapshot_sha256/index_repair, with no per-file files map"
+      - "default unscoped ledger records paths without per-file hashes; top-level source_snapshot_sha256 remains"
+      - "migrate-projects.py --record-file-hashes opts in to per-file source/destination SHA-256 entries and ledger records file_hashes_recorded"
+      - "transient copy SHA-256 verification remains mandatory for every copied file"
+      - "ADR-0049 D3, metadata-standard section 12, migrate-projects docs/skill/help updated to compact provenance"
+      - "tests cover compact default, opt-in per-file hashes, and unchanged copy verification; pass"
+      - "bash -n passes; unit suite passes; validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0015, ADR-0049]
+    priority: P2
+    size: S
+    labels: [fix, adopter, migration, ux]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "fix/adopt-migrate-exclude-provenance"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T13:58:19"
+    completed_at: "2026-12-31T13:58:19"
+
+  - id: AC-0055
+    title: "Document authority hierarchy, synchronized specification, and command/workbench ADRs"
+    description: |
+      Establish ADRs as collective decision authority, mddocs/AGENTICCORE_SPEC.md
+      as the synchronized normative specification derived from ADRs, and all other
+      markdown documentation as derived from the SPEC. Add ADR-0050 (command
+      structure, workbench authority, persona model; supersedes ADR-0019), ADR-0051
+      (workbench provisioning, branch retention, Git reconciliation), ADR-0052
+      (documentation authority/spec sync), and ADR-0053 (Codex runtime wiring and
+      delegation parity). Rewrite AGENTICCORE_SPEC.md to remove stale v0.4 cluster/
+      Codex-placeholder/POC-lifecycle content and reflect the current bench,
+      command, persona, Git, and task model. Add spec-sync tests.
+    acceptance_criteria:
+      - "ADR-0050 supersedes ADR-0019 via supersession ledger; command/workbench/persona model recorded"
+      - "ADR-0051 records workbench provisioning, .00 request workflow, branch retention, .01 Git/reconciliation, and optional remote policy"
+      - "ADR-0052 records ADR > SPEC > derived-doc authority and same-PR spec sync gate"
+      - "AGENTICCORE_SPEC.md rewritten as synchronized normative spec with no stale Codex placeholder/POC lifecycle/status contradictions"
+      - "tests/test_spec_sync.py validates authority/model/spec/ADR links and stale drift"
+      - "validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0050, ADR-0051, ADR-0052, ADR-0053]
+    priority: P1
+    size: L
+    labels: [docs, governance, adopter, architecture]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0056
+    title: "Align derived docs, quick reference, persona/roster model, and workbench workflows"
+    description: |
+      Update derived documentation to the ADR/SPEC model: PROCESS.md, AGENT.md/
+      AGENTS.md/adopter root, .core/agents/_context.md, bench-model.md,
+      agentic-workflow-overview.md, visual-overview.md, agent-roster.md,
+      provision-worker-bench.md, bench-registry.md, task-queue-operations.md,
+      ticket-lifecycle.md, shared-context docs, and bench AGENT templates. Reflect
+      complete AgenticTeam per bench; .01 top authority and sole Git/worktree/scale
+      owner; .00 Lead-Engineer requests workbenches via .01; POC/COA/R&D as ordinary
+      tasks; persona vs agent model (lead-engineer canonical, hil-assistant/
+      baseline-steward personae, attendant retired); optional remote; branch
+      retention/reconciliation.
+    acceptance_criteria:
+      - "PROCESS.md removes POC lifecycle section and records workbench branch retention/reconciliation, delegation/skill protocol, and .01 authority"
+      - "AGENT.md/AGENTS.md/adopter template carry command/delegation/skill protocol and persona model"
+      - ".core/agents/_context.md quick reference updated and aligned; no stale Codex-deferred/.00-never-agent-tasks claims"
+      - "bench-model/workflow/visual/roster/provision/registry/task/ticket/shared-context docs aligned with ADR-0050/0051"
+      - "_poc/README.md marks separate POC lifecycle retired"
+      - "bench AGENT templates include complete-team/Git-yield rules"
+      - "validate-docs ALL GATES PASS; check-privacy clean; unit/shell tests pass"
+    adr: [ADR-0050, ADR-0051]
+    priority: P1
+    size: M
+    labels: [docs, agentic, benchmark, adopter]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0057
+    title: "Fix Codex agent runtime wiring, delegation/skill protocol, and adapter drift"
+    description: |
+      Implement Codex wiring fixes from ADR-0053: generate root AGENTS.md as a full
+      synchronized copy of AGENT.md (sync-agents + adopter export); require
+      delegation/skill-first protocol in lead-engineer/adopter/root instructions;
+      make tool-adapter --tool codex regenerate .codex/agents + AGENTS.md and
+      generate .codex/config.toml agents settings; document Codex permission parity
+      limitation and read-only session/wrapper requirement for hard evaluator
+      isolation; add tests for AGENTS.md sync, Codex agent config, delegation/skill
+      wording, and adapter drift.
+    acceptance_criteria:
+      - "AGENTS.md equals AGENT.md after sync and adopter export refreshes AGENTS.md from adopter AGENT.md"
+      - "lead-engineer/adopter/root agent surfaces require delegation before task work and skill-first loading with named specialists"
+      - "tool-adapter --tool codex regenerates .codex/agents and AGENTS.md and writes config.toml [agents] enabled/concurrency settings"
+      - "Codex permission parity limitation documented in ADR-0053, tooling-contract, and .codex README template"
+      - "tests cover Codex config agents settings, AGENTS.md sync, generated agent delegation/skill content; pass"
+      - "validate-docs ALL GATES PASS; check-privacy clean; mdbook clean"
+    adr: [ADR-0047, ADR-0050, ADR-0052, ADR-0053]
+    priority: P0
+    size: M
+    labels: [fix, codex, agentic, adopter]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "feat/AC-0055-harness-spec-codex-integration"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T19:49:29"
+    completed_at: "2026-12-31T19:49:29"
+
+  - id: AC-0058
+    title: "Align documentation with current ADRs and durable-item references"
+    description: |
+      Review the AgenticCore documentation set for conflicts with current governance
+      (ADR-0050/0051/0052/0053 and related governing ADRs) and broken references to
+      durable items. Fix stale branch/push/integration guidance, task lifecycle naming,
+      persona/role authority wording, ADR locations/navigation, seed templates, hook
+      and configuration paths, and generated adapter text. Report ADR-level conflicts
+      (released ADRs that cannot be edited in place) for HIL decision.
+    acceptance_criteria:
+      - "Root docs (PROCESS.md, AGENT.md/AGENTS.md, CONTRIBUTING.md, README.md, configuration docs) align with ADR-0050/0051/0052/0053 and ADR-0026/0036/0046"
+      - "Derived procedures/runbooks/templates align on .01 command authority, branch retention, optional remote, PR-only integration, lifecycle awaiting_user_review/released, and persona overlays"
+      - "Stale .agentic/, .mcp.json.template, settings.json.template, old ADR-template/index instructions, and AI-toolchain wording fixed in active docs and seed templates"
+      - "Seed context and .tmp README align with ADR-0045/0046/0050/0051/0052/0053"
+      - "Agent sources and generated adapters refreshed (AGENTS.md == AGENT.md); .agents/ir role IRs aligned"
+      - "AGENT.md and AGENTS.md are always shipped and synchronized regardless of selected tool; bench overlays and .00 refresh include both"
+      - "ADR-level conflicts reported for HIL decision (no released ADR edited in place)"
+      - "validate-docs ALL GATES PASS; check-privacy clean; unit/shell tests pass; mdbook clean"
+    adr: [ADR-0026, ADR-0036, ADR-0045, ADR-0046, ADR-0050, ADR-0051, ADR-0052, ADR-0053]
+    priority: P1
+    size: M
+    labels: [docs, governance, agentic, adopter]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "docs/AC-0058-doc-governance-alignment"
+    merged_to: dev
+    bench: .01
+    blocked_by: []
+    created: "2026-12-31"
+    updated: "2026-12-31"
+    started_at: "2026-12-31T21:57:07"
+    completed_at: "2026-12-31T21:57:07"
+
+  - id: AC-0059
+    title: "Release v2.0.0"
+    description: |
+      Cut the v2.0.0 release from dev to main under the formalized release process:
+      curate release/v2.0.0-prep (all-selected from dev), gate via security/docs
+      review + HIL, tag v2.0.0, cut release/v2.0.0, update README as-built, and
+      merge main back to dev. Scope: AC-0028..AC-0058 (project-context recovery +
+      assurance, workspace/session-state contracts, command/workbench/persona
+      authority, documentation authority, Codex/MCP wiring parity, adoption .00
+      provisioning/upgrade preservation, preserve import, adoption/migration
+      tooling hardening). MAJOR per ADR-0039 (removed/restructured roles and
+      adoption paths + deliberate authority boundary; full-reconciliation).
+    acceptance_criteria:
+      - "mddocs/management/delivery/releases/v2.0.0.md published"
+      - "v2.0.0 tag pushed"
+      - "release/v2.0.0 branch pushed"
+      - "README as-built updated"
+      - "main -> dev merge-back complete; tickets released"
+    adr: [ADR-0039]
+    priority: P1
+    size: S
+    labels: [release]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "release/v2.0.0-prep"
+    bench: .01
+    blocked_by: []
+    created: "2027-01-02"
+    updated: "2027-01-02"
+    completed_at: "2027-01-02"

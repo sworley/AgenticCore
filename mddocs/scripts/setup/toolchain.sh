@@ -3,7 +3,7 @@
 #
 # PURPOSE
 #   The harness's non-Python dependencies (mdbook, mdbook-mermaid, typos-cli,
-#   shellcheck, gh, jq) are resolved here. This is the toolchain analogue of
+#   gh, jq) are resolved here. This is the toolchain analogue of
 #   python-env.sh: a single, generic entry point that validates what is present
 #   (and whether versions match the pinned standard), and can install/update
 #   what is missing or drifted - without forcing installs on an adopter.
@@ -12,15 +12,20 @@
 #   mode (--check) only VALIDATES and reports status + an install hint;
 #   --install is the explicit, opt-in path that actually builds/updates it.
 #
+#   Pins are minimum/target compatibility versions: an installed version NEWER
+#   than the pin is accepted as OK; only an older installed version is flagged
+#   for update (--install never downgrades a newer tool).
+#
 # USAGE
 #   toolchain.sh [--check] [--install] [--dry-run] [-h]
 #
 #   --check     Validate every tool (default). Read-only; reports each tool's
 #               status (ok / update / missing / optional) and an install hint.
-#               Exit 1 if a REQUIRED tool is missing or a pinned version is
-#               out of date. Optional drifts are warnings.
-#   --install   Install/update missing or drifted tools via cargo/brew/apt
-#               (best-effort; opt-in).
+#               Exit 1 if a REQUIRED tool is missing or below its pinned
+#               version. Optional misses/older versions are warnings (exit 2).
+#   --install   Install/update missing or older tools via cargo or the
+#               platform package manager (brew on macOS, apt on Linux);
+#               opt-in, never downgrades newer tools.
 #   --dry-run   Report the actions --install would take, without running.
 #   -h, --help  Show this help and exit.
 #
@@ -56,8 +61,11 @@ err()  { printf 'ERROR: %s\n' "$*" >&2; }
 #   BIN       the binary name the tool exposes (as it appears on PATH / cargo bin)
 #   TIER      required = needed for the framework's CI/gates; optional = docs/
 #             authoring quality tooling that is nice to have
-#   INSTALLER cargo | brew | apt | none (none = system tool, not installed here)
-#   VERSION   the pinned standard used by --install / --check (empty = no pin)
+#   INSTALLER cargo | brew | apt | system | none
+#             (system = brew on macOS / apt on Linux; none = system tool, not
+#             installed here)
+#   VERSION   the pinned minimum/target version used by --check / --install
+#             (empty = no pin; installed newer than the pin is accepted)
 #   PKG       the install package (differs from BIN only for some cargo tools,
 #             e.g. the `typos-cli` package installs the `typos` binary)
 #
@@ -65,6 +73,10 @@ err()  { printf 'ERROR: %s\n' "$*" >&2; }
 # .github/workflows/ci.yml, phase2-dev-toolchain.sh, and README's "0.5.x"
 # prerequisite. The custom check-links.sh (not mdbook-linkcheck) validates
 # internal links and stays compatible with mdbook 0.5.x.
+#
+# shellcheck is intentionally NOT managed here: shell-script lint is an
+# adopter/contributor choice (see CONTRIBUTING.md), not a harness toolchain
+# dependency, so --check does not report it and --install does not install it.
 # ---------------------------------------------------------------------------
 TOOLS=(
   "git|required|none||"
@@ -74,17 +86,37 @@ TOOLS=(
   "uv|required|none||"
   "mdbook-mermaid|optional|cargo|0.17.0|mdbook-mermaid"
   "typos|optional|cargo|1.48.0|typos-cli"
-  "shellcheck|optional|brew||"
-  "gh|optional|brew||"
+  "gh|optional|system||"
 )
+
+system_installer() {
+  case "$(uname -s 2>/dev/null)" in
+    Darwin) echo "brew" ;;
+    Linux)
+      if command -v apt-get >/dev/null 2>&1; then echo "apt"; else echo "none"; fi
+      ;;
+    *) echo "none" ;;
+  esac
+}
+
+resolve_installer() {
+  local installer="$1"
+  if [ "$installer" = "system" ]; then
+    system_installer
+  else
+    printf '%s' "$installer"
+  fi
+}
 
 install_hint() {
   # $1 bin  $2 tier  $3 installer  $4 version  $5 pkg
   local pkg="${5:-$1}"
-  case "$3" in
+  local resolved
+  resolved="$(resolve_installer "$3")"
+  case "$resolved" in
     cargo) echo "cargo install $pkg ${4:+--version $4}" ;;
     brew)  echo "brew install $1" ;;
-    apt)   echo "apt-get install $1" ;;
+    apt)   echo "sudo apt-get install $1" ;;
     *)     echo "(system tool - install via your OS package manager)" ;;
   esac
 }
@@ -94,6 +126,25 @@ get_version() {
   local out
   out="$("$1" --version 2>/dev/null | head -1)"
   printf '%s' "$out" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
+}
+
+# version_ge A B - true (0) when semver A >= B, false (1) otherwise.
+# Compares numeric major/minor/patch; missing components default to 0.
+version_ge() {
+  local a="${1#v}" b="${2#v}"
+  local IFS=.
+  local -a av bv
+  read -r -a av <<< "$a"
+  read -r -a bv <<< "$b"
+  local i x y
+  for i in 0 1 2; do
+    x="${av[i]:-0}"; y="${bv[i]:-0}"
+    x="${x//[^0-9]/}"; y="${y//[^0-9]/}"
+    x="${x:-0}"; y="${y:-0}"
+    if [ "$x" -gt "$y" ]; then return 0; fi
+    if [ "$x" -lt "$y" ]; then return 1; fi
+  done
+  return 0
 }
 
 # find_bin - resolve the binary across PATH and the common cargo bin dirs.
@@ -115,8 +166,9 @@ Usage: toolchain.sh [--check] [--install] [--dry-run] [-h]
 Manage the docs/dev toolchain (validate + optional install). The default mode
 (--check) is read-only and reports each tool's status and an install hint.
 
-  --check     Validate every tool is present at the pinned version (default)
-  --install   Install/update missing or drifted tools via cargo/brew/apt (opt-in)
+  --check     Validate every tool is present at or above its pinned version (default)
+  --install   Install/update missing or older tools via cargo or the platform
+              package manager (brew on macOS, apt on Linux); opt-in
   --dry-run   Report the install/update actions without running them
   -h, --help  Show this help and exit
 EOF
@@ -159,7 +211,7 @@ tool_status() {
 
   if [ -n "$version" ]; then
     inst_ver="$(get_version "$bin")"
-    if [ -n "$inst_ver" ] && [ "$inst_ver" != "$version" ]; then
+    if [ -n "$inst_ver" ] && ! version_ge "$inst_ver" "$version"; then
       if [ "$tier" = "required" ]; then
         UPDATE_REQ=$((UPDATE_REQ+1))
         log "  [UPDATE]  $name - installed $inst_ver, pinned $version. Update: $(install_hint "$name" "$tier" "$installer" "$version" "$pkg")"
@@ -167,6 +219,11 @@ tool_status() {
         OPT_UPDATE=$((OPT_UPDATE+1))
         log "  [warn]    $name - installed $inst_ver, pinned $version (optional). Update: $(install_hint "$name" "$tier" "$installer" "$version" "$pkg")"
       fi
+      return
+    fi
+    if [ -n "$inst_ver" ] && [ "$inst_ver" != "$version" ]; then
+      OK_COUNT=$((OK_COUNT+1))
+      log "  [ok]   $name (installed $inst_ver >= pinned $version)"
       return
     fi
   fi
@@ -177,30 +234,43 @@ tool_status() {
 
 do_install() {
   local name="$1" tier="$2" installer="$3" version="$4" pkg="$5"
-  local bin inst_ver
+  local bin inst_ver resolved
   bin="$(find_bin "$name" "$installer")"
-  # Skip if present and (unpinned, or already at the pinned version).
+  # Skip if present and unpinned, or installed >= the pinned minimum/target.
   if [ -n "$bin" ]; then
     if [ -z "$version" ]; then
       log "  [skip] $name - already present"
       return 0
     fi
     inst_ver="$(get_version "$bin")"
-    if [ "$inst_ver" = "$version" ]; then
-      log "  [skip] $name - already $version"
+    if [ -n "$inst_ver" ] && version_ge "$inst_ver" "$version"; then
+      log "  [skip] $name - installed $inst_ver >= pinned $version (no downgrade)"
       return 0
     fi
   fi
+  resolved="$(resolve_installer "$installer")"
   log "  [install] ${pkg:-$name}${version:+ $version}"
   if [ "$DRY_RUN" -eq 1 ]; then
     log "      would run: $(install_hint "$name" "$tier" "$installer" "$version" "$pkg")"
     return 0
   fi
-  case "$installer" in
+  case "$resolved" in
     cargo) export PATH="$CARGO_BIN:$HOME/.cargo/bin:$PATH"; cargo install "$pkg" ${version:+--version "$version"} ;;
-    brew)  brew install "$name" ;;
-    apt)   sudo apt-get install -y "$name" ;;
-    *)     warn "$name - no managed installer; install manually" ;;
+    brew)
+      if command -v brew >/dev/null 2>&1; then
+        brew install "$name"
+      else
+        warn "$name - brew not found on this platform; install manually"
+      fi
+      ;;
+    apt)
+      if command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get install -y "$name"
+      else
+        warn "$name - apt-get not found on this platform; install manually"
+      fi
+      ;;
+    *) warn "$name - no managed installer; install manually" ;;
   esac
 }
 
@@ -216,12 +286,12 @@ if [ "$DO_CHECK" -eq 1 ]; then
   echo "  ok: $OK_COUNT   update-required: $UPDATE_REQ   missing-required: $MISSING_REQ   optional-missing: $OPT_MISSING   optional-update: $OPT_UPDATE"
   if [ "$MISSING_REQ" -gt 0 ] || [ "$UPDATE_REQ" -gt 0 ]; then
     echo ""
-    warn "one or more REQUIRED tools are missing or out of date - resolve before proceeding (see hints above)"
+    warn "one or more REQUIRED tools are missing or below the pinned version - resolve before proceeding (see hints above)"
     exit 1
   fi
   if [ "$OPT_MISSING" -gt 0 ] || [ "$OPT_UPDATE" -gt 0 ]; then
     echo ""
-    warn "optional tools missing or out of date (advisory) - no required dependency is affected"
+    warn "optional tools missing or below the pinned version (advisory) - no required dependency is affected"
     exit 2
   fi
 fi

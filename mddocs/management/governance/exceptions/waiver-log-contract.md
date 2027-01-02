@@ -15,14 +15,14 @@ purpose: Contract governing WAV-XXXX waivers and the waiver log
 **Purpose.** This is the governing contract for governed exceptions. A waiver is
 a recorded, risk-accepted exception to a rule, guardrail, or gate. Waivers are
 identified by a `WAV-XXXX` identifier and recorded in this
-`management/governance/exceptions/` home (ADR-0029 D; ADR-0032 contract;
+`management/governance/exceptions/` home (ADR-0029 D; ADR-0043 contract;
 forward-only rule ADR-0035).
 
 ## WAV-XXXX identifiers
 
 - Format: `WAV-XXXX`, a flat global sequence (`WAV-0001`, `WAV-0002`, ...).
 - A waiver ID is stable and immutable once published; never renumber or reuse.
-- Waivers are governance records, not classification metadata (ADR-0032). They
+- Waivers are governance records, not classification metadata (ADR-0043). They
   carry by themselves no authority beyond the bounded, recorded exception.
 
 ## Waiver record contract

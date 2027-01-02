@@ -120,11 +120,13 @@ DRY_RUN=0
 FORCE=0
 YES=0   # TC-085: -y/--yes skips the --target confirmation prompt
 MIGRATE_PROJECTS=""   # optional: carry project contexts from a prior harness
+MIGRATE_EXCLUDES=()   # optional repeatable source-relative globs to exclude from migration
 
 usage() {
   cat >&2 << 'EOF'
 Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>]
-                            [--dry-run] [--force] [--migrate-projects <dir>] [-y|--yes]
+                            [--dry-run] [--force] [--migrate-projects <dir>]
+                            [--migrate-exclude <glob>]... [-y|--yes]
 
   --target <dir>       Target directory for the adopter repo.
                        Prompted interactively if omitted and stdin is a TTY
@@ -135,8 +137,28 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --slug <SLUG>        Adopter project slug (non-empty uppercase ASCII)
   --dry-run            Report only - zero side effects
   --force              Override the Flow B dirty-tree guard ONLY
+  --migrate-projects <dir>
+                       Carry project contexts from a prior harness root
+                       (mddocs/projects/ or projects/) or a projects/ directory
+                       into the new adopter's projects plane (Flow A only).
+                       Uses preserve/raw import mode (ADR-0049): byte-for-byte
+                       copy, advisory framework-doc findings, secrets block,
+                       and migration provenance recorded in
+                       mddocs/projects/migration-manifest.yaml. Bootstraps the
+                       target .venv via python-env.sh first so migration has
+                       pinned PyYAML.
+  --migrate-exclude <glob>
+                       Repeatable. Exclude a source-relative path/glob from the
+                       project migration (passed to migrate-projects.py
+                       --exclude). Requires --migrate-projects. Drops the path
+                       from the import; it is not a false-positive waiver.
   -y, --yes            Skip the --target confirmation prompt (non-interactive
                        / scripted adoption)
+
+Carrying existing project contexts? Use --migrate-projects <dir> at adoption
+time, or run the ac-project-context-migration skill in the new harness after
+adoption (see mddocs/scripts/migrate-projects.md). The destination is implicit
+(the harness containing the script); there is no --destination flag.
 
 See mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
 EOF
@@ -150,11 +172,17 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1;    shift ;;
     --force)   FORCE=1;      shift ;;
     --migrate-projects)  MIGRATE_PROJECTS="$2";  shift 2 ;;
+    --migrate-exclude)   MIGRATE_EXCLUDES+=("$2"); shift 2 ;;
     -y|--yes)  YES=1;        shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage; exit 1 ;;
   esac
 done
+
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ] && [ -z "$MIGRATE_PROJECTS" ]; then
+  echo "ERROR: --migrate-exclude requires --migrate-projects" >&2
+  exit 1
+fi
 
 if [ -n "$FLOW" ]; then
   case "$FLOW" in
@@ -199,8 +227,16 @@ prompt_for_target() {
     err "--target is required in non-interactive mode (stdin is not a tty)"
     exit 1
   fi
+  # Suggest <workdir>/my-project where <workdir> is cwd, or the clone's parent
+  # when run from inside the framework clone (never create inside the clone).
+  local _workdir _cwd
+  _cwd="$(pwd -P)"
+  case "$_cwd" in
+    "$FRAMEWORK_ROOT"|"$FRAMEWORK_ROOT"/*) _workdir="$(dirname "$FRAMEWORK_ROOT")" ;;
+    *) _workdir="$_cwd" ;;
+  esac
   local _suggested
-  _suggested="$(pwd)/$(basename "$(pwd)")"
+  _suggested="$_workdir/my-project"
   printf '\n' >&2
   printf 'No --target supplied. Where should the adopter project directory be created?\n' >&2
   printf '\n' >&2
@@ -583,6 +619,11 @@ swap_adopter_root_agent() {
   fi
 
   cp "$template" "$repo_dir/AGENT.md"
+  # Codex loads AGENTS.md as its project instruction surface. Keep it in sync
+  # with the adopter root AGENT.md so the framework's baseline-steward pointer
+  # never leaks into the adopter and Codex receives the full Lead-Engineer
+  # persona, delegation/skill protocol, and policy rules.
+  cp "$repo_dir/AGENT.md" "$repo_dir/AGENTS.md"
 }
 
 write_slug_files() {
@@ -633,6 +674,12 @@ write_slug_files() {
   if [ -f "$repo_dir/PROCESS.md" ]; then
     sed -i.bak -E "s#Branch naming: \`<type>/<ticket-id>-<short-slug>\`#Branch naming: \`<type>/${slug}-NNNN-<short-slug>\`#" "$repo_dir/PROCESS.md" 2>/dev/null || true
     rm -f "$repo_dir/PROCESS.md.bak"
+  fi
+
+  # AGENTS.md is the Codex-loaded instruction surface; keep it synchronized with
+  # the slug-updated adopter root AGENT.md.
+  if [ -f "$repo_dir/AGENT.md" ]; then
+    cp "$repo_dir/AGENT.md" "$repo_dir/AGENTS.md"
   fi
 }
 
@@ -1010,6 +1057,18 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # reference (.tmp/README.md) IS seeded to adopters by seed_adopter_state()
   # below, so only the README reaches an adopter - never scratch files.
   ".tmp"
+  # .envrc is gitignored and never committed (ADR-0045 D2 / ADR-0021 D-4).
+  # The tar walk would otherwise carry the framework's placeholder .envrc and
+  # Flow B's manifest-scoped `git add -f` would force-track it in the adopter.
+  # adopt.sh builds .envrc from .envrc.template after export.
+  ".envrc"
+  ".envrc.local"
+  # .venv is gitignored and machine-local (absolute interpreter symlinks,
+  # host-specific pyvenv.cfg, installed packages). The tar working-tree walk
+  # does not honor gitignore, so exclude it explicitly; the adopter's own
+  # .venv is created by python-env.sh (before migration when --migrate-projects
+  # is used, otherwise in adopt.sh Step 5).
+  ".venv"
   # .codex/config.toml + README.md are GENERATED at adoption (tool-adapter.sh
   # --tool codex) from mcp/manifest.json; never ship a static or machine-generated
   # copy (a stale absolute-path config caused the v1.0.0 codex MCP failure).
@@ -1031,6 +1090,12 @@ FRAMEWORK_EXCLUDE_PATTERNS=(
   # continue to ship (D-4/D-6).
   "tasks.yaml"
   ".core/agents/_context.md"
+  # AC-0046 - machine-local session-state notes (ADR-0046 D1: gitignored,
+  # never committed; may contain local absolute paths) must never reach an
+  # adopter. The tar copy walks the working tree and does not honor gitignore,
+  # so exclude them explicitly. .core/work/README.md and tracked PR drafts still
+  # ship; only session-state-*.md is excluded.
+  ".core/work/session-state-*.md"
   # SF-123 - bench-registry.yaml is the framework's own LIVE bench-provenance
   # record: it names internal AC-* ticket IDs, security/review finding IDs
   # (SF-*, RF-*), reviewer-run IDs (SR-*, RR-*), commit SHAs, and teardown
@@ -1213,13 +1278,15 @@ SEED_RELATIVE_PATHS=(
 )
 
 seed_adopter_state() {
-  local repo_dir="$1" slug="$2"
+  local repo_dir="$1" slug="$2" export_date="${3:-}"
   local seed_dir="$FRAMEWORK_ROOT/mddocs/scripts/seed"
-  local rel dest
+  local rel dest created_date
+  created_date="${export_date%%T*}"
+  [ -n "$created_date" ] || created_date="$(date -u +%Y-%m-%d)"
 
   if [ "$DRY_RUN" -eq 1 ]; then
     for rel in "${SEED_RELATIVE_PATHS[@]}"; do
-      dry_note "would seed $repo_dir/$rel from $seed_dir/$rel (placeholder __SLUG__ -> $slug)"
+      dry_note "would seed $repo_dir/$rel from $seed_dir/$rel (placeholder __SLUG__ -> $slug, __EXPORT_DATE__ -> $created_date)"
     done
     return 0
   fi
@@ -1231,7 +1298,7 @@ seed_adopter_state() {
     fi
     dest="$repo_dir/$rel"
     mkdir -p "$(dirname "$dest")"
-    sed "s/__SLUG__/$slug/g" "$seed_dir/$rel" > "$dest"
+    sed "s/__SLUG__/$slug/g; s/__EXPORT_DATE__/$created_date/g" "$seed_dir/$rel" > "$dest"
   done
 }
 
@@ -1380,6 +1447,49 @@ write_reconciliation_report() {
 }
 
 # ---------------------------------------------------------------------------
+# ensure_target_python_for_migration - make the target's Python environment
+# available before migrate-projects.py runs.
+#
+# migrate-projects.py (and its generate-summary.py child) import PyYAML. On a
+# fresh adopter tree the system python3 may not have PyYAML, and adopt.sh's
+# Step 5 creates .venv only AFTER export returns. Bootstrap the target's
+# pinned .venv here (using the exported python-env.sh) so migration runs under
+# the same interpreter every time. adopt.sh Step 5 then reuses/validates the
+# existing .venv idempotently. Output is captured to keep the adoption log
+# quiet; failures surface the tail of the captured log.
+# ---------------------------------------------------------------------------
+ensure_target_python_for_migration() {
+  local target="$1"
+  local target_python="$target/.venv/bin/python"
+  local env_script="$target/mddocs/scripts/setup/python-env.sh"
+  local pyenv_log
+
+  if [ -x "$target_python" ] && "$target_python" -c 'import yaml' >/dev/null 2>&1; then
+    return 0
+  fi
+  if [ ! -x "$env_script" ]; then
+    err "cannot migrate project contexts: $env_script is missing or not executable"
+    err "the target Python environment is required for PyYAML (migrate-projects.py + generate-summary.py)"
+    return 1
+  fi
+
+  log "==> Preparing target Python environment for project migration (PyYAML)"
+  pyenv_log="$(mktemp "${TMPDIR:-/tmp}/export-framework-pyenv.XXXXXX")" || return 1
+  if ! ( cd "$target" && "$env_script" ) >"$pyenv_log" 2>&1; then
+    err "python-env.sh failed while preparing migration dependencies in $target:"
+    tail -n 30 "$pyenv_log" >&2 || true
+    rm -f "$pyenv_log"
+    return 1
+  fi
+  rm -f "$pyenv_log"
+  if [ ! -x "$target_python" ] || ! "$target_python" -c 'import yaml' >/dev/null 2>&1; then
+    err "target Python environment is missing PyYAML after python-env.sh: $target_python"
+    return 1
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # Flow A - empty-dir init (D-7.1)
 # ---------------------------------------------------------------------------
 do_flow_empty() {
@@ -1413,10 +1523,13 @@ do_flow_empty() {
   if [ "$DRY_RUN" -eq 1 ]; then
     log "[dry-run] would create: $target"
     copy_framework_content "$target"
-    seed_adopter_state "$target" "$SLUG"
+    seed_adopter_state "$target" "$SLUG" "$export_date"
     swap_adopter_root_agent "$target"
     if [ -n "$MIGRATE_PROJECTS" ]; then
-      dry_note "would migrate project contexts from $MIGRATE_PROJECTS into $target/mddocs/projects/"
+      dry_note "would migrate project contexts (preserve mode, ADR-0049) from $MIGRATE_PROJECTS into $target/mddocs/projects/"
+      if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+        dry_note "would exclude from migration: ${MIGRATE_EXCLUDES[*]}"
+      fi
     fi
     dry_note "would run: git init in $target"
     dry_note "would write framework-version.txt (release=$version, exported=$export_date)"
@@ -1431,14 +1544,31 @@ do_flow_empty() {
   copy_framework_content "$target"
   git -C "$target" init -q
   write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
-  seed_adopter_state "$target" "$SLUG"
+  seed_adopter_state "$target" "$SLUG" "$export_date"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
 
   # Optional: carry project contexts from a prior harness (AC-0023). Fail-closed.
+  # Bootstrap the target Python env first so migrate-projects.py + its
+  # generate-summary.py child run with pinned PyYAML, not an arbitrary system
+  # python3 that may lack it on a fresh adopter workstation.
   if [ -n "$MIGRATE_PROJECTS" ]; then
-    log "==> Migrating project contexts from $MIGRATE_PROJECTS"
-    python3 "$target/mddocs/scripts/migrate-projects.py" --source "$MIGRATE_PROJECTS" --yes
+    ensure_target_python_for_migration "$target" || return $?
+    local migration_python="$target/.venv/bin/python"
+    local -a migration_args=(--source "$MIGRATE_PROJECTS" --mode preserve --yes)
+    local mig_exclude
+    if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+      for mig_exclude in "${MIGRATE_EXCLUDES[@]}"; do
+        migration_args+=(--exclude "$mig_exclude")
+      done
+    fi
+    log "==> Migrating project contexts from $MIGRATE_PROJECTS (preserve mode, ADR-0049)"
+    if ! "$migration_python" "$target/mddocs/scripts/migrate-projects.py" "${migration_args[@]}"; then
+      err "project migration failed during Flow A export."
+      err "No initial commit was made; the target was partially created at: $target"
+      err "Remove that target directory before retrying adoption with corrected flags/source."
+      return 1
+    fi
   fi
 
   # D-7.3 / D-7.5 run before the initial commit too - a fresh git init has
@@ -1541,7 +1671,7 @@ do_flow_rehome() {
       sed 's/^/    /' "$dr_customer" >&2
     fi
     dry_note "would write .framework-rehome-report.txt listing the above for the operator (report-only; NOT written in dry-run)"
-    seed_adopter_state "$target" "$SLUG"
+    seed_adopter_state "$target" "$SLUG" "$export_date"
     swap_adopter_root_agent "$target"
     dry_note "would create a commit recording release $version, staged to framework manifest paths ONLY (never a blind 'git add -A')"
     assert_remote_severance "$target" || return $?
@@ -1604,14 +1734,14 @@ do_flow_rehome() {
   throwaway=""
 
   write_version_file "$target" "$version" "$export_date" "$SOURCE_COMMIT"
-  seed_adopter_state "$target" "$SLUG"
+  seed_adopter_state "$target" "$SLUG" "$export_date"
   swap_adopter_root_agent "$target"
   write_slug_files "$target" "$SLUG"
 
   # TC-051 - extend the manifest with the generated files this script
   # writes directly into $target. framework-version.txt is genuinely new
   # (never part of $FRAMEWORK_ROOT, so write_framework_manifest above could
-  # not have seen it). AGENT.md / PROCESS.md are DIFFERENT - RF-010: they
+  # not have seen it). AGENT.md / AGENTS.md / PROCESS.md are DIFFERENT - RF-010: they
   # already exist in $FRAMEWORK_ROOT and are not in
   # FRAMEWORK_EXCLUDE_PATTERNS, so write_framework_manifest's `find` walk
   # already picked them up; write_slug_files only edits their CONTENT
@@ -1634,7 +1764,7 @@ do_flow_rehome() {
   # from the re-home commit despite having just written them to disk.
   printf 'framework-version.txt\0' >> "$manifest_file"
   local _slugfile
-  for _slugfile in AGENT.md PROCESS.md; do
+  for _slugfile in AGENT.md AGENTS.md PROCESS.md; do
     if [ -f "$target/$_slugfile" ]; then
       printf '%s\0' "$_slugfile" >> "$manifest_file"
     fi
@@ -1791,8 +1921,13 @@ if [ "${EXPORT_FRAMEWORK_SOURCED:-0}" != "1" ]; then
   # use, or that .00/.01/.02+ benches exist. Print once, flow-agnostic,
   # after either flow completes. --dry-run has zero side effects (D-7.4) and
   # never sees this block.
+  #
+  # Wrappers that continue post-export work (adopt.sh runs Python env,
+  # toolchain, validation, and adapter steps after export) set
+  # EXPORT_FRAMEWORK_SKIP_COLD_START=1 so this pointer is not printed before
+  # the long install output; the wrapper prints the final next-step block.
   # ---------------------------------------------------------------------------
-  if [ "$DRY_RUN" -ne 1 ]; then
+  if [ "$DRY_RUN" -ne 1 ] && [ "${EXPORT_FRAMEWORK_SKIP_COLD_START:-0}" != "1" ]; then
     cold_start_release="$(grep '^release:' "$TARGET/framework-version.txt" 2>/dev/null | cut -d' ' -f2-)"
     cold_start_release="${cold_start_release:-unknown}"
     log ""
@@ -1811,5 +1946,9 @@ if [ "${EXPORT_FRAMEWORK_SOURCED:-0}" != "1" ]; then
     log ""
     log ".00 (HIL) / .01 (lead-engineer) / .02+ (worker) benches may be provisioned as"
     log "needed. Read more: mddocs/management/reference/adoption/bootstrap-new-project.md"
+    log ""
+    log "Carrying existing project contexts from a prior harness?"
+    log "  Ask your agent to run the ac-project-context-migration skill in the new harness."
+    log "  (mddocs/scripts/migrate-projects.md)"
   fi
 fi

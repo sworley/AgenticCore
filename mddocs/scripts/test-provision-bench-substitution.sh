@@ -279,15 +279,18 @@ else
     a_branch_line="$(grep '^\*\*BRANCH:\*\*' "$E2E_DIR_A/AGENT.md" 2>/dev/null || true)"
     a_task_line="$(grep '^\*\*TASK:\*\*' "$E2E_DIR_A/AGENT.md" 2>/dev/null || true)"
     a_status="$(git -C "$E2E_DIR_A" status --short 2>/dev/null || echo "MISSING")"
+    a_surfaces_match=0
+    cmp -s "$E2E_DIR_A/AGENT.md" "$E2E_DIR_A/AGENTS.md" && a_surfaces_match=1
 
     if [ "$e2e_a_rc" -eq 0 ] \
        && [ "$a_branch_line" = "**BRANCH:** fix/TC-081-e2e-smoke-a" ] \
        && [ "$a_task_line" = "**TASK:** detect/offer & fix e2e things" ] \
        && [ -z "$a_status" ] \
+       && [ "$a_surfaces_match" -eq 1 ] \
        && ! grep -qi 'sed: bad flag' "$e2e_a_out"; then
-      pass_case "Group5a: Pattern A e2e - BRANCH correct, TASK complete with '/' and '&', clean git status, no sed error"
+      pass_case "Group5a: Pattern A e2e - BRANCH correct, TASK complete with '/' and '&', AGENT.md/AGENTS.md synced, clean git status, no sed error"
     else
-      fail_case "Group5a: Pattern A e2e - BRANCH correct, TASK complete with '/' and '&', clean git status, no sed error"
+      fail_case "Group5a: Pattern A e2e - BRANCH correct, TASK complete with '/' and '&', AGENT.md/AGENTS.md synced, clean git status, no sed error"
       echo "  rc=$e2e_a_rc branch_line=[$a_branch_line] task_line=[$a_task_line] status=[$a_status]"
       sed 's/^/  /' "$e2e_a_out"
     fi
@@ -301,14 +304,17 @@ else
 
     w_branch_line="$(grep '^\*\*BRANCH:\*\*' "$E2E_DIR_W/AGENT.md" 2>/dev/null || true)"
     w_task_line="$(grep '^\*\*TASK:\*\*' "$E2E_DIR_W/AGENT.md" 2>/dev/null || true)"
+    w_surfaces_match=0
+    cmp -s "$E2E_DIR_W/AGENT.md" "$E2E_DIR_W/AGENTS.md" && w_surfaces_match=1
 
     if [ "$e2e_w_rc" -eq 0 ] \
        && [ "$w_branch_line" = "**BRANCH:** fix/TC-081-e2e-smoke-w" ] \
        && [ "$w_task_line" = '**TASK:** handle a/b & c\d cases' ] \
+       && [ "$w_surfaces_match" -eq 1 ] \
        && ! grep -qi 'sed: bad flag' "$e2e_w_out"; then
-      pass_case "Group5b: Pattern W e2e - BRANCH correct, TASK complete with '/', '&', '\\', no sed error"
+      pass_case "Group5b: Pattern W e2e - BRANCH correct, TASK complete with '/', '&', '\\', AGENT.md/AGENTS.md synced, no sed error"
     else
-      fail_case "Group5b: Pattern W e2e - BRANCH correct, TASK complete with '/', '&', '\\', no sed error"
+      fail_case "Group5b: Pattern W e2e - BRANCH correct, TASK complete with '/', '&', '\\', AGENT.md/AGENTS.md synced, no sed error"
       echo "  rc=$e2e_w_rc branch_line=[$w_branch_line] task_line=[$w_task_line]"
       sed 's/^/  /' "$e2e_w_out"
     fi

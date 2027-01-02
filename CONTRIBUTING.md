@@ -10,10 +10,11 @@ There are **two distinct paths** for improvements to reach AgenticCore, dependin
 on how you came to the framework:
 
 - **Contributing to this repo directly** - you cloned or forked
-  `<owner>/AgenticCore`. Your branch shares history with `main`, so a standard
-  PR works: branch, open a PR against `main`, attach the `AC-NNNN` task id and
-  governing ADR, and pass the required gates (below). This is the normal OSS
-  contribution flow.
+  `<owner>/AgenticCore`. Feature work branches from `dev` (the integration and
+  durability surface, ADR-0026) and lands through a HIL-owned pull request:
+  branch, open a PR against `dev`, attach the `AC-NNNN` task id and governing ADR,
+  and pass the required gates (below). `main` receives curated releases only and is
+  append-only/merge-only.
 
 - **You adopted the framework via `export-framework.sh`** - your copy is a
   **severed** release with no shared history with this repo, so a raw PR cannot
@@ -27,15 +28,17 @@ on how you came to the framework:
 ## Ground Rules
 
 - **All work goes through branches and pull requests.** No direct commits or
-  pushes to `main`. `main` is append-only and merge-only (see
-  `mddocs/adr/adr-0004-main-branch-protection.md`).
+  pushes to `main` or `dev`. `main` is append-only and merge-only; `dev` is
+  PR-only (ADR-0036). See `mddocs/management/governance/decisions/adr-0036-github-branch-protection-rulesets.md`
+  and `mddocs/adr/adr-0004-main-branch-protection.md` (superseded by ADR-0036 for
+  server-side enforcement). Both branches require PRs.
 - **ADR discipline.** If a change affects governed behavior (task-queue rules,
   bench model, HIL gates, agent roster, security controls, branch protection),
   it must be authorized by an accepted ADR. Proposing new governed behavior
   requires a proposed ADR as part of the change.
 - **No self-approval.** Your own change must be reviewed by a different
   reviewer (documentation and security use a two-role implementer/evaluator
-  model - see `mddocs/AGENTICCORE_SPEC.md` §8).
+  model - see `mddocs/AGENTICCORE_SPEC.md` §6.2 and §7).
 - **Secrets hygiene.** Never commit credentials, tokens, or secrets. Use the
   credential store and reference variables.
 - **External content gate.** Any change that incorporates external content
@@ -84,8 +87,9 @@ the append-only/merge-only `main` model.
 
 ## Getting Started
 
-1. Read `mddocs/AGENTICCORE_SPEC.md` (the authoritative definition) and
-   `.core/invariants.md` (absolute prohibitions).
+1. Read `mddocs/AGENTICCORE_SPEC.md` (the synchronized normative reference derived
+   from the ADRs; ADRs are the decision authority) and `.core/invariants.md`
+   (absolute prohibitions).
 2. Read `mddocs/management/reference/adoption/getting-started.md`.
 3. Provision a worker bench for your change (see
    `mddocs/management/architecture/system/provision-worker-bench.md`).
@@ -137,7 +141,7 @@ its rationale persist.
 
 ## Pull Requests
 
-- Open a PR against `main`.
+- Open a PR against `dev` (the integration branch); `main` is for curated releases only.
 - Attach the task id (`AC-NNNN`) and the governing ADR(s).
 - Ensure the docs build cleanly: `cd mddocs && mdbook clean && mdbook build`.
 - Ensure all scripts pass `bash -n` and (where applicable) `shellcheck`.
@@ -146,19 +150,28 @@ its rationale persist.
 
 ## Documentation
 
-- All documentation lives in `mddocs/` and builds via mdBook.
+- All documentation lives in `mddocs/` and builds via mdBook. Documentation authority
+  is ADRs > synchronized `AGENTICCORE_SPEC.md` > all other `.md` docs (ADR-0052).
 - **No em-dashes.** Never use the em-dash character (U+2014) in any doc, code, or
   comment. Use an ASCII hyphen, comma, colon, or parentheses instead; remove any
   em-dash you encounter rather than preserving it. The `check-links.sh` em-dash
   guard fails on any em-dash, so keep new prose clean.
-- ADRs are forward-only and append-only; update `mddocs/adr/index.md` and
-  `mddocs/SUMMARY.md` when adding or modifying docs.
+- ADRs are forward-only: released ADRs are never edited in place and supersessions
+  are recorded in `mddocs/management/governance/decisions/supersession-ledger.yaml`
+  (ADR-0035). Add new active ADRs under `mddocs/management/governance/decisions/`,
+  update `mddocs/management/governance/decisions/index.md`, register pages in
+  `mddocs/nav.yaml`, regenerate `mddocs/SUMMARY.md` with
+  `python3 mddocs/scripts/generate-summary.py`, and regenerate
+  `knowledge-map.md`. Update `mddocs/AGENTICCORE_SPEC.md` in the same PR when
+  governed behavior changes (ADR-0052).
 - Run `mdbook clean && mdbook build` after any `mddocs/` change - zero errors required.
 - Keep node labels short in diagrams; prefer Mermaid only when it helps.
 
 ## Testing
 
-- Every script should have a companion runbook in `mddocs/operations/runbooks/`.
+- Every script should have a companion runbook in
+  `mddocs/management/agentic/procedures/` (the `mddocs/operations/runbooks/` pages
+  are compatibility redirects).
 - Run the agent sync to confirm the roster is consistent:
   `sh .agents/sync-agents.sh`
 - Run the environment check: `sh mddocs/scripts/check-env.sh`.

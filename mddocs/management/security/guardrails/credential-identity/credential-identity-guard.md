@@ -64,7 +64,7 @@ surface - a git-native pre-commit hook.
 
 ### What it does
 
-`.agentic/hooks/pre-commit-credential-identity-check.py` is a Python 3 git `pre-commit`
+`.core/hooks/pre-commit-credential-identity-check.py` is a Python 3 git `pre-commit`
 hook. Before each commit it reads `git var GIT_AUTHOR_IDENT` and
 `git var GIT_COMMITTER_IDENT` and scans both the name and email portions of each against
 a conservative set of credential patterns. If any field matches, the commit is
@@ -89,8 +89,8 @@ purpose. This was verified during implementation (see Validation below).
 
 A git-native `pre-commit` hook fires on **every** commit to this repo regardless of which
 tool or CLI produced it - a human at a terminal, opencode's git usage, an editor's git
-integration, or CI. The `.agentic/hooks/` PreToolUse hooks (e.g. `secret-guard.py`,
-`secret-scan-output.py`) only fire on AI toolchain tool calls and, critically, none of them
+integration, or CI. The `.core/hooks/` PreToolUse hooks (e.g. `secret-guard.py`,
+`secret-scan-output.py`) only fire on runtime tool calls and, critically, none of them
 inspect **git identity metadata**. This is the same parallel-surface reasoning that
 ADR-0022 applied to the permission-order check: the two mechanisms are complementary, not
 a replacement.
@@ -105,13 +105,13 @@ history.
 ### hook-class sentinel (TC-047)
 
 The hook carries the exact sentinel token `# hook-class: git` on its second line. This is
-**required**: `check-hook-wiring.py` uses that sentinel to exclude git-native hooks from
-the tool-event-wiring assertion. Without it, session-open `check-env.sh` would falsely
-flag the hook as an unwired AI-tool hook.
+**required** classification metadata so hook-audit/wiring tooling can distinguish
+git-native hooks from runtime hooks. (The current `check-hook-wiring.py` validates hook
+presence, executability, and shebang; keep the sentinel for class separation.)
 
 ### Installation and composition
 
-Installation is via `.agentic/scripts/install-git-hooks.sh` - the same installer that
+Installation is via `.core/scripts/install-git-hooks.sh` - the same installer that
 wires the permission-order check. The installer copies each tracked hook into the git
 hooks directory under a stable name and maintains a single `pre-commit` **dispatcher**
 that chains both checks, each guarded by its own idempotent marker:
@@ -144,7 +144,7 @@ Use an obviously-synthetic placeholder token, never a real credential shape:
 
 ```bash
 TMPD="$(mktemp -d)"
-HOOK=".agentic/hooks/pre-commit-credential-identity-check.py"
+HOOK=".core/hooks/pre-commit-credential-identity-check.py"
 cd "$TMPD" && git init -q
 git config user.name "Clean Bot"; git config user.email "clean-bot@example.com"
 
@@ -183,7 +183,7 @@ changed. What was checked, in this bench:
 | Effective `user.email` / `user.name` | clean human identity from global `~/.gitconfig`, no token |
 | `git var GIT_AUTHOR_IDENT` / `GIT_COMMITTER_IDENT` | clean - no credential pattern |
 | `.envrc.template` | sets `GIT_HOST`, `GIT_TOKEN`, `GIT_ASKPASS`, `GIT_TERMINAL_PROMPT` only - **never** `user.email`, `user.name`, `GIT_AUTHOR_*`, or `GIT_COMMITTER_*` |
-| `.agentic/scripts/git-askpass.sh` | supplies the token to git **auth** (password/username prompts) only - it does not set, read, or influence git **identity** |
+| `.core/scripts/git-askpass.sh` | supplies the token to git **auth** (password/username prompts) only - it does not set, read, or influence git **identity** |
 
 This matches the SF-019 empirical finding: the framework credential model (ADR-0018,
 TC-046) fixed the leak **source** and never writes identity fields. The identity leak in
@@ -264,4 +264,4 @@ accepted, verified-dead residual - do not re-open as a new finding:**
 - [Runbook: secret-guard Hook](../secret-management/secret-guard.md) - the PreToolUse credential guard (complementary surface)
 - [Procedure: Rotate Git PAT](../../../../management/agentic/procedures/rotate-git-pat.md) - token rotation procedure
 - [Procedure: Hook Rollback](../../../../management/agentic/procedures/hook-rollback.md) - emergency disable / revert for hooks
-- `.agentic/scripts/install-git-hooks.sh` - the installer that wires both git-native pre-commit checks
+- `.core/scripts/install-git-hooks.sh` - the installer that wires both git-native pre-commit checks

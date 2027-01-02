@@ -54,7 +54,7 @@ predated `export-framework.sh` and is retained below only as a **manual fallback
 - `bash` - the script uses bash-only features and must not be run under `/bin/sh` or
   `dash`
 - **Toolchain** - the docs/dev toolchain (`mdbook`, `mdbook-mermaid`, `typos-cli`,
-  `shellcheck`, `gh`, `jq`) is **not** installed by adoption. Validate what's present with
+  `gh`, `jq`) is **not** installed by adoption. Validate what's present with
   `./mddocs/scripts/setup/toolchain.sh --check`, and install anything missing (opt-in)
   with `./mddocs/scripts/setup/toolchain.sh --install`. See
   [toolchain.sh](../../../scripts/setup/toolchain.md).
@@ -86,12 +86,33 @@ If the target directory exists, is non-empty, and is **not** a git repository, f
 detection is ambiguous and the script stops rather than guessing - pass `--flow`
 explicitly.
 
-> **Carrying existing project contexts?** Add `--migrate-projects <dir>` (Flow A
-> only) to bring a prior harness's `projects/<context>/` into the adopter's
-> `projects/` plane and rewire the nav. See
-> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055) and the
+> **Carrying existing project contexts?** Migration is an **agent activity**
+> via the
 > [`ac-project-context-migration`](../../../../.agents/skills/ac-project-context-migration/SKILL.md)
-> skill. If you already adopted, run `migrate-projects.py` afterward.
+> skill: the HIL makes the boundary decisions and gives LGTM; the agent runs the
+> mechanics. Two entry points:
+>
+> - **During initial adoption (Flow A):** pass `--migrate-projects <dir>` to
+>   `adopt.sh` (validated pass-through to `export-framework.sh`; the source is
+>   shown in the target confirmation) or directly to `export-framework.sh`
+>   (shown in the command reference below). `<dir>` may be the prior harness root
+>   containing `mddocs/projects/` (current layout) or `projects/` (legacy), or a
+>   direct `projects/` directory. `--target` is the BASE project name; the `.01`
+>   suffix is appended (pass `my-project`, not `my-project.01`). Migration is
+>   Flow A only; it cannot be combined with `--flow rehome` or `--regen`.
+> - **After adoption:** ask your agent in the new harness to run the
+>   `ac-project-context-migration` skill against the prior harness. The script's
+>   destination is implicit - the harness containing it (`mddocs/projects/`);
+>   there is no `--destination` flag.
+>
+> Either way the adopt flow uses **preserve/raw project import** (ADR-0049):
+> project-context files copy byte-for-byte with hash verification; framework-doc
+> metadata/link/em-dash/nav/non-secret privacy findings are advisory counts; only
+> secrets/credentials/CUI block; migration provenance is recorded in
+> `mddocs/projects/migration-manifest.yaml` plus per-context sidecars. References
+> outside `mddocs/` are opaque and not verified/rewritten. Use `--report <path>`
+> for the migration report. See
+> [`migrate-projects.py`](../../../scripts/migrate-projects.md) (SH-0055).
 
 > **Give the base project name; the `.01` suffix is appended automatically.** `--target`
 > is your *base* project name (e.g. `~/dev/my-project`, or `~/dev/myproject.v0.01`). The
@@ -104,9 +125,10 @@ explicitly.
 > the suffix - only the directory does. See the
 > [Bench Model](../../architecture/bench/bench-model.md) for the full `.00`/`.01`/`.02`+ hierarchy.
 >
-> `.00` (HIL) and `.02`+ (worker) benches are then provisioned as siblings of that layer
-> in the same parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...);
-> `provision-bench.sh` derives the base name by stripping the trailing `.NN` suffix.
+> A fresh adoption also provisions the `.00` HIL workspace as a sibling of that layer
+> in the same parent (`myproject.v0.01.00`); `.02`+ worker benches are provisioned later
+> as siblings (`myproject.v0.01.02`, ...). `provision-bench.sh` derives the base name by
+> stripping the trailing `.NN` suffix; agents never auto-provision or modify `.00`.
 
 ---
 
@@ -138,8 +160,8 @@ is what the README Quick Start uses.
 ## One-command onboarding (recommended)
 
 `mddocs/scripts/setup/adopt.sh` wraps the create-target, run-export, validate, and
-generate-AI toolchain-settings steps below (README Quick Start steps 3-7) into a single
-call.
+generate runtime adapter settings steps below (README Quick Start steps 3-7) into a
+single call.
 
 Preview first (zero side effects):
 
@@ -188,10 +210,13 @@ Type `y` to proceed. Any other input aborts with no side effects.
 
 > **The toolchain is checked (and optionally installed) during adoption (Step 6).**
 > `adopt.sh` runs `toolchain.sh --check` against the docs/dev toolchain (`mdbook`,
-> `typos`, `shellcheck`, `gh`, `jq`). If something is missing or out of date it offers to
-> **install/update or skip**; skipping prints a note on what was skipped and its impact,
-> and does not fail the adoption. Nothing is installed unless you choose to. See
-> [toolchain.sh](../../../scripts/setup/toolchain.md).
+> `typos`, `gh`, `jq`). Pins are minimum/target versions - an installed
+> tool newer than the pin is accepted as OK; only missing or older tools are flagged.
+> If something is missing or older it offers to **install/update or skip** (optional
+> advisories are distinguished from required items); skipping prints a note on what
+> was skipped and its impact, and does not fail the adoption. Nothing is installed
+> unless you choose to; install hints use the platform package manager (brew on
+> macOS, apt on Linux). See [toolchain.sh](../../../scripts/setup/toolchain.md).
 
 > **Choosing your target path:** See [Choosing your target path](#choosing-your-target-path)
 > below for the recommended TC-074 path convention. A simple flat path such as
@@ -338,7 +363,10 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
   --dry-run            Report only - zero side effects (skips confirmation prompt)
   --force              Override the Flow B dirty-tree guard ONLY
   --migrate-projects <dir>  Flow A only: carry project contexts from a prior
-                       harness into the adopter's projects/ plane (AC-0023, SH-0055)
+                       harness into the adopter's projects/ plane in preserve/raw
+                       mode with provenance (ADR-0049; AC-0023, SH-0055)
+  --migrate-exclude <glob>  Repeatable: drop a source-relative path/glob from
+                       migration (requires --migrate-projects)
   -y, --yes            Skip the --target confirmation prompt (scripted use)
 ```
 
@@ -349,7 +377,8 @@ Usage: export-framework.sh [--target <dir>] [--flow empty|rehome] [--slug <SLUG>
 | `--slug <SLUG>` | Only in non-interactive mode | Uppercase ASCII only; prompted interactively otherwise |
 | `--dry-run` | No | Report-only preview; guarantees zero side effects (D-7.4); skips confirmation |
 | `--force` | No | Overrides the Flow B dirty-tree guard (D-7.2) **only** - see below |
-| `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane and rewire the nav (AC-0023, SH-0055). Ignored in Flow B. |
+| `--migrate-projects <dir>` | No (Flow A only) | Carry the prior harness's `projects/<context>/` into the adopter's `projects/` plane in preserve/raw mode (byte-for-byte copy, advisory findings, secrets/CUI block, migration provenance ledger; ADR-0049) and rewire the nav (AC-0023, SH-0055). Not for Flow B. |
+| `--migrate-exclude <glob>` | No; requires `--migrate-projects` | Repeatable source-relative path/glob excluded from migration (passed to `migrate-projects.py --exclude`). Drops the path from import; not a secret waiver. |
 | `-y, --yes` | No | Skips the `--target` confirmation prompt for scripted/non-interactive adoption |
 
 ### Exit codes
@@ -449,15 +478,15 @@ caught even on a repeat invocation.
 - [ ] `git remote -v` in the target repo shows no remote resolving to the framework
 - [ ] `framework-version.txt` present at the repo root with the correct release tag
 - [ ] `AGENT.md`, `tasks.yaml`, and `PROCESS.md` carry the adopter's slug
+- [ ] `AGENTS.md` matches the adopter `AGENT.md` (Codex-loaded synchronized copy)
+- [ ] `.00` HIL worktree provisioned as the sibling of `.01` and registered with `locked: true` (fresh adoption)
 - [ ] `mddocs/` builds without errors (`mdbook build mddocs/`)
 - [ ] `./mddocs/scripts/check-env.sh` passes (tools, `.venv`, Python deps, MCP wiring)
 - [ ] `.venv` exists and `./mddocs/scripts/setup/python-env.sh --check` reports imports OK
 - [ ] `direnv allow` run in the project (one-time), and `echo $VIRTUAL_ENV` shows `<project>/.venv`
 - [ ] Initial commit message records the framework release version
-- [ ] A remote Git project exists and is wired (`git remote add origin <adopter-repo-url>`), if desired - the script never adds an adopter remote on its own initiative
-- [ ] Working/integration branch created and pushed, per the adopter's own branch
-      strategy (the framework does not prescribe a branch layout - see
-      [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
+- [ ] A remote Git project is wired (`git remote add origin <adopter-repo-url>`) only if desired - a remote is optional and HIL-decided, and the script never adds one on its own initiative
+- [ ] Working/integration branch created per the adopter's own branch strategy; push only if a remote is configured and HIL approves (the framework does not prescribe a branch layout - see [ADR-0015](../../../adr/adr-0015-framework-distribution-adoption-model.md) D-8)
 
 ---
 
@@ -466,9 +495,10 @@ caught even on a repeat invocation.
 The framework ships its `.gitignore` (see the header comment for the two rule
 classes). These rules are inherited by the adopter by design:
 
-- **Universal** rules (machine-local config/secrets/build output: `.agentic/`,
-  `.envrc`, `.mcp.json`, `mddocs/book/`, `__pycache__/`, ...) - keep in every repo.
-  Do not un-ignore these; they prevent committing local secrets/config.
+- **Universal** rules (machine-local config/secrets/build output: `opencode.json.local`,
+  `.codex/config.toml`, `.envrc`, `.envrc.local`, `_scratch/`, `mddocs/book/`,
+  `__pycache__/`, ...) - keep in every repo. Do not un-ignore these; they prevent
+  committing local secrets/config.
 - **Framework-bench** rules (`.bench/`, `relay-pending.md`, `.worktrees/`,
   `_oob/*.log`, `_scratch/sessions/`) - the adopter's own bench mechanism uses
   these too.
@@ -634,6 +664,7 @@ here, not the customer's ignore rules.)
 ## Related
 
 - [ADR-0015: Framework Distribution and Adoption Model](../../../adr/adr-0015-framework-distribution-adoption-model.md) - D-1, D-5, D-7 (binding spec for this runbook)
+- [ADR-0049: Project-Plane Preserve Import and Reference Policy](../../governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md) - preserve import and migration provenance
 - [Adopter Reconciliation Model](adopter-reconciliation.md) - how framework improvements reach adopters after initial adoption
 - `mddocs/scripts/export-framework.sh` - the script this runbook documents
 - `mddocs/scripts/test-export-framework-severance.sh` - the confidentiality-assertion test harness (D-7.3 / D-7.5 proof)

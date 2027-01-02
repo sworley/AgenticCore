@@ -99,6 +99,8 @@ nav:
     children:
     - path: management/delivery/releases/UNRELEASED.md
       title: Unreleased
+    - path: management/delivery/releases/v2.0.0.md
+      title: v2.0.0
     - path: management/delivery/releases/v1.1.0.md
       title: v1.1.0
     - path: management/delivery/releases/v1.0.0.md
@@ -161,6 +163,26 @@ nav:
         title: 'ADR-0042: Plane Separation and Trust-Boundary Content Privacy'
       - path: management/governance/decisions/adr-0043-adopter-facing-tooling-runtime-context-boundary-control.md
         title: 'ADR-0043: Adopter-Facing Tooling and the Runtime-Context Boundary Control'
+      - path: management/governance/decisions/adr-0044-project-context-assurance-certification.md
+        title: 'ADR-0044: Project-Context Assurance / Certification Contract (Verify-Before-Trust)'
+      - path: management/governance/decisions/adr-0045-workspace-root-scratch-space-workbench-teardown.md
+        title: 'ADR-0045: AgenticCore Bootstrap Architecture and Workspace-Boundary Enforcement'
+      - path: management/governance/decisions/adr-0046-session-state-working-files-contract.md
+        title: 'ADR-0046: Session State and Working-Files Contract'
+      - path: management/governance/decisions/adr-0047-mcp-manifest-portable-codex-wiring.md
+        title: 'ADR-0047: MCP Server Manifest and Portable Per-Runtime Wiring'
+      - path: management/governance/decisions/adr-0048-adoption-hil-workspace-provisioning-upgrade.md
+        title: 'ADR-0048: Adoption-Time HIL Workspace Provisioning and Upgrade Preservation'
+      - path: management/governance/decisions/adr-0049-project-plane-preserve-import-and-reference-policy.md
+        title: 'ADR-0049: Project-Plane Preserve Import and Reference Policy'
+      - path: management/governance/decisions/adr-0050-harness-command-structure-workbench-authority.md
+        title: 'ADR-0050: Harness Command Structure, Workbench Authority, and Agent Persona Model'
+      - path: management/governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md
+        title: 'ADR-0051: Workbench Provisioning, Branch Retention, and Git Reconciliation'
+      - path: management/governance/decisions/adr-0052-documentation-authority-specification-sync.md
+        title: 'ADR-0052: Documentation Authority and Specification Synchronization'
+      - path: management/governance/decisions/adr-0053-codex-agent-runtime-wiring-parity.md
+        title: 'ADR-0053: Codex Agent Runtime Wiring and Delegation Parity'
       - path: management/governance/decisions/knowledge-map.md
         title: Knowledge Map (derived)
     - path: adr/index.md

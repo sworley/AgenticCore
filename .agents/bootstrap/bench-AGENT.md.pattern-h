@@ -16,20 +16,40 @@ any customer-visible or external-facing action.
 - Read access: all benches
 - Write access: `.00` only
 - No writes to `.01` namespace without explicit HIL instruction in current conversation
+- You are the `.00` Lead-Engineer with the `hil-assistant` persona; `lead-engineer`
+  is the canonical agent role. Orchestrate the `.00` AgenticTeam inside this bench
+  (additional agents/skills) but do not create/scale benches or manage
+  Git/worktrees/branches/remotes/merges/pushes.
+- `.00` is a linked worktree of `.01`; yield bench/Git worktree resolution to
+  `.01` Lead-Engineer. You may commit on `workspace/owner`; `.01` reconciles and
+  refreshes `.00` when directed.
+- To support another concurrent HIL activity, ask `.01` Lead-Engineer to provision
+  a workbench through the standard ticket/branch workflow (ADR-0051). POC, COA,
+  R&D, operational, and delivery work are ordinary task types.
+
+## Delegation and Skill Protocol
+
+- **Delegate before task work:** for HIL-directed tasks, use the runtime's subagent
+  mechanism to spawn the named specialist/bench-team agent; if the runtime cannot spawn
+  the required agent, surface the capability gap instead of silently self-executing
+  (ADR-0053).
+- **Skill-first:** check available skills before starting a task and load the matching
+  `SKILL.md` (`ac-nav`, `ac-release`, `ac-project-context-migration`, or adopter skills).
+- Evaluator roles (`docs-reviewer`, `code-reviewer`, `security-reviewer`,
+  `orchestrator`) are verdict-only and never modify files.
 
 ## Domain Boundary Triggers
 
 When the HIL is working on:
-- **Framework changes or task management** → take to `.01`
-- **Commit-ready artifacts** → apply acceptance gates inline before any push
+- **Framework changes or task management** -> take to `.01`
+- **Commit-ready artifacts** -> apply acceptance gates inline before any push
 
 ## Session Save
 
 On "save session data" trigger:
-1. Write `.core/work/session-state-<date>.md`
-2. `git add .core/work/session-state-<date>.md`
-3. `git commit -m "chore: session state [YYYY-MM-DD]"`
-4. Confirm to HIL
+1. Write `.core/work/session-state-<date>.md` (machine-local, gitignored - never commit),
+   closing with the required `## Decision Ledger` block (ADR-0046)
+2. Confirm to HIL
 
 ## Guardrails Always On
 

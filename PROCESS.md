@@ -9,10 +9,10 @@ for this repository. All agents and contributors must follow these rules.
 
 | Role | Namespace | Owns | May Not |
 |---|---|---|---|
-| **HIL** (Human-in-the-Loop) | `.00` | Final approval, all pushes, all external-facing actions | Delegate final authority |
-| **baseline-steward** | `.01` (framework) | Framework improvement lifecycle - versioning, scrubbing, release | Modify project-scoped repos; execute customer work |
-| **lead-engineer** | `.01` (project) | Task queue, bench lifecycle, agent coordination - Pattern A project flavor | Execute task work directly in `.01`; edit `.00` without HIL instruction |
-| **bench-lead** | `.02`+ | Ticket-scoped work within assigned bench (attendant for Pattern W; specialist agents for Pattern A) | Write to `.01` namespace; approve own work |
+| **HIL** (Human-in-the-Loop) | owner of all benches | Final approval, all pushes, all external-facing actions | Delegate final authority |
+| **lead-engineer** | `.01` (top agent under HIL) | Entire management level and `<project>.01` coordination; coordinates `.00` and `.02+` bench orchestration/management; task queue, bench lifecycle, Git/worktree authority | Execute task work directly in `.01`; edit `.00` without HIL instruction |
+| **lead-engineer personae** | context | `baseline-steward` persona for framework `.01`; `hil-assistant` persona for `.00`; `lead-engineer` for project `.01`/`.02+` | Be treated as separate command authorities |
+| **bench-lead** | `.00` / `.02`+ | Complete bench team around one task/activity; orchestrates local agents/skills inside that bench | Create/scale benches, manage Git/worktrees, write to `.01`/`tasks.yaml`, approve own work |
 | **docs-engineer** | any | `mddocs/` only | Run bash; modify infrastructure |
 | **ops-engineer** | any | Scripts, automation, runbooks | Approve or merge work |
 | **release-engineer** | any | CI/CD pipeline, tagging, release branches | Trigger production deployments without HIL confirmation |
@@ -22,16 +22,20 @@ for this repository. All agents and contributors must follow these rules.
 ## 2. Namespace and Bench Hierarchy
 
 ```
-.00  - HIL workbench. Long-living. Owner-controlled. Provides oversight and approvals.
-.01  - Lead-engineer bench. Long-living. Manages all agentic work, task queue, and bench lifecycle.
-.02+ - Ephemeral worker benches. Provisioned per ticket. Decommissioned on ticket close.
+.00  - Long-lived HIL-owned workbench (<project>.00). HIL interacts directly with its local bench; lead uses hil-assistant persona.
+.01  - Management repo / top agent bench (<project>.01). Lead-engineer under HIL; owns task queue, bench lifecycle, Git/worktrees, and coordinates .00/.02+.
+.02+ - Ephemeral worker workbenches. Provisioned per ticket/branch through .01; complete team around one task; decommissioned after task completion.
 ```
 
 **Rules:**
 - `.01` is the sole writer of `tasks.yaml`.
-- Bench leads (`.02`+) may not write to `.01` namespace or task queue directly.
-- Worktree teardown requires HIL authorization. Check for `locked` field before any `git worktree remove`.
-- `.00` and `.01` are never torn down.
+- Every bench is provisioned as a complete AgenticTeam around one task/activity; bench leads orchestrate local agents/skills but do not create benches or manage Git.
+- Only `.01` provisions/scales benches and owns Git/worktree/branch/remote/merge/push operations.
+- `.00` and `.02+` are linked worktrees of `.01`; bench agents may commit on their assigned branch but yield worktree/branch/remote administration to `.01`.
+- `.00` Lead-Engineer requests additional HIL-assisted workbenches through `.01` Lead-Engineer.
+- POC, COA, R&D, operational, and delivery work are ordinary task types; there is no separate POC lifecycle.
+- Worktree teardown requires HIL authorization. Check for `locked` field before any `git worktree remove`; branches remain durable after worktree removal.
+- `.00` and `.01` are never torn down. Local Git is initialized at adoption; remote is optional and HIL-decided.
 
 **Trust boundary.** A same-repo `.00`→`.01` merge, and a push to the sanctioned private
 remote, is **internal** - no identifier stripping. A push to a different remote, a
@@ -44,13 +48,19 @@ Secrets, credentials, tokens, CUI, and classified data are prohibited in **every
 
 ## 3. Routing - Orchestrator Delegation
 
+**Delegation is required before task work.** The lead uses the runtime subagent
+mechanism to spawn the named specialist/bench team; if the runtime cannot spawn
+the required agent, the lead surfaces the capability gap instead of silently
+self-executing. **Skill-first:** the lead checks available skills and loads the
+matching `SKILL.md` before starting a task.
+
 During the **soak phase**, lead-engineer delegates multi-specialist routing decisions to the
 `orchestrator` subagent. Single-specialist requests with unambiguous triggers may be routed
 directly by lead-engineer without consulting orchestrator.
 
 **Soak phase scoping rule:**
-- **Multi-specialist routing** (2+ specialists or any ambiguous trigger) → always use `orchestrator`
-- **Clear single-specialist requests** → lead-engineer may route directly
+- **Multi-specialist routing** (2+ specialists or any ambiguous trigger) -> always use `orchestrator`
+- **Clear single-specialist requests** -> lead-engineer may route directly
 
 **Invocation:**
 Lead-engineer passes the request to `orchestrator`, receives a `ROUTING_PLAN` block, and
@@ -73,7 +83,7 @@ See: `ADR-0008`, `.agents/orchestrator.md`, `.agents/lead-engineer.md`
 ## 4. Task Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_review → accepted → merged → released
+backlog → ready → claimed → in_progress → branch_ready → awaiting_user_review → accepted → merged → released
 ```
 
 | Status | Meaning |
@@ -82,8 +92,8 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `ready` | Scheduled, claimable by any bench |
 | `claimed` | Bench assigned, not yet started |
 | `in_progress` | Active work underway |
-| `branch_ready` | Deliverables committed, awaiting HIL review |
-| `awaiting_review` | Explicit HIL review requested |
+| `branch_ready` | Deliverables committed on the bench branch, awaiting HIL review (push only when a remote is configured and HIL approves) |
+| `awaiting_user_review` | Explicit HIL review requested |
 | `accepted` | HIL LGTM received; ready to merge to `dev` |
 | `merged` | Landed on `dev` - integrated and backed up, but **not necessarily** release-selected |
 | `released` | The ticket's commits were cherry-picked into a release prep branch and shipped to `main` under a tag (terminal) |
@@ -138,7 +148,7 @@ track provenance across the branch → `dev` → release lifecycle:
   is fine - expected - for this branch to be deleted after merge to `dev`; the field still
   records where the work was born. It is not a live pointer to "where the commits are now."
 - `merged_to:` - where Event A (feature branch → `dev`, `--no-ff`; see below) landed,
-  normally `dev`. Set when the ticket reaches `merged`.
+  normally `dev`. Set in the ticket's final PR when it records `status: merged`.
 - `released_in:` - which release shipped the ticket (e.g. `v1.4.0`). Empty until the
   ticket reaches `released`.
 
@@ -172,6 +182,17 @@ A rename (e.g. to `integrated` / `on_dev`) was considered and rejected: the blas
 a find-replace across roughly 68 tickets plus docs and tooling - is disproportionate to a
 naming nicety. This clarifying definition removes the ambiguity at far lower cost.
 
+**Single-PR task finalization** (AC-0039; ADR-0046 D2). Because `dev` is PR-only
+(ADR-0036), a ticket's **final PR** records its terminal task state in `tasks.yaml`
+(`status: merged`, `merged_to: dev`, `completed_at`) in the same PR that carries
+its last change. The state lands atomically on `dev` only when the HIL merges the
+PR; a closed, rejected, or unmerged PR never changes `dev`. Earlier PRs for a
+multi-PR ticket leave it `in_progress`/`branch_ready`; only the final PR marks it
+`merged`. `completed_at` is the UTC timestamp when the ticket is marked `merged`
+in that final PR commit; the PR merge commit/SHA remains the authoritative merge
+event. Do not create a separate bookkeeping PR solely to flip `merged`; session
+close verifies state and corrects late state through the normal PR flow.
+
 **Three-strikes rule:** After three failed attempts on the same approach, stop and present options.
 
 ### Gap Tickets
@@ -195,26 +216,34 @@ See: `ADR-0008`, `.agents/orchestrator.md`
 
 ## 5. Branch and Merge Convention
 
-- Sync `main` before branching: `git pull origin main`
+- Branch from the repository integration branch: `dev` in this framework repository
+  (ADR-0026), or the adopter's chosen integration branch. If a remote is configured,
+  sync that branch first (`git pull --ff-only origin <branch>`); a remote is optional
+  (ADR-0051).
 - Branch naming: `<type>/<ticket-id>-<short-slug>`
-  - Types: `feat`, `fix`, `docs`, `security`, `poc`, `review`, `release`
+  - Types: `feat`, `fix`, `docs`, `chore`, `security`, `review`, `release`
 - Merge strategy: `git merge --no-ff` - preserve branch history
 - Every non-trivial change lives on its own branch
-- Delete branches after merge (remote and local)
+- Every bench branch remains durable when its worktree is decommissioned. Do not delete
+  a branch as part of teardown; retire a branch only on explicit HIL direction (ADR-0051).
+- `.01` Lead-Engineer is the sole Git/worktree/branch/remote authority; bench leads
+  commit on their assigned branch and yield integration to `.01` (ADR-0050/ADR-0051).
 
 **`dev` is the integration + durability surface - releases are curated** (see ADR-0026):
 - Feature/task branches merge to `dev`; `dev` holds both in-development artifacts and
   complete tickets awaiting release selection. `dev` is **never** the release candidate.
-- HIL-confirmed work is pushed to `origin/dev` promptly - `dev` is the backup surface, so
-  confirmed work must not sit unpushed across a turn or session boundary (durability rule).
+- `dev` is PR-only (ADR-0036): HIL-confirmed work is committed and pushed promptly to
+  its feature branch, and lands on `dev` through a HIL-owned pull request. Do not push
+  directly to `dev`; do not leave confirmed work stranded across a session boundary.
 - A release is **curated**, not wholesale:
   1. Cut `release/vX.Y.Z-prep` **from `main`** (starts clean at the last release baseline).
   2. **Cherry-pick** only complete, closed tickets' commits from `dev` onto the prep branch.
   3. Write release notes on the prep branch; run security-reviewer + docs-reviewer.
-  4. On HIL LGTM: merge prep → `main` (`--no-ff`); tag `vX.Y.Z` from `main`; cut
-     `release/vX.Y.Z` from the tag.
-  5. **Merge** `main` → `dev` (`--no-ff`) to catch `dev` up to the release baseline -
-     **never rebase** (`main` is append-only per ADR-0004; `dev` is shared/pushed).
+  4. On HIL LGTM: land prep → `main` through a HIL-owned PR (`--no-ff`); tag `vX.Y.Z`
+     from `main`; cut `release/vX.Y.Z` from the tag.
+  5. **Merge** `main` → `dev` (`--no-ff`) via a HIL-owned PR to catch `dev` up to the
+     release baseline - **never rebase** (`main` is append-only per ADR-0004; `dev` is
+     shared/pushed).
 - This is **framework-development scoped**. Adopters inherit no `dev`-staging or
   release-curation obligation (ADR-0015, ADR-0025, TC-063).
 
@@ -227,63 +256,43 @@ See: `ADR-0008`, `.agents/orchestrator.md`
 
 ---
 
-## 6. POC Lifecycle
+## 6. Workbench Branch Retention and Reconciliation
 
-### Directory convention
+POC, COA, R&D, operational, and delivery work are ordinary task types in the
+bench/workbench model (ADR-0051); they do not have a separate lifecycle.
 
-All POC work lives exclusively under `_poc/` using a slug-named subdirectory:
+- Every bench is created through the ticket/branch process by `.01`
+  Lead-Engineer, including `.00` Lead-Engineer requests for additional
+  HIL-assisted workbenches.
+- A bench branch remains durable when the worktree is decommissioned. Removing
+  a worktree does not delete its branch.
+- If the HIL determines a retained branch has value, `.01` Lead-Engineer
+  reconciles/integrates it into `main` under the applicable governance,
+  review, and HIL approval rules. Unselected branches remain retained unless
+  the HIL explicitly retires them.
+- HIL commits in `.00` on `workspace/owner` are handed to `.01` Lead-Engineer
+  for reconciliation; `.01` merges/pushes under HIL approval and refreshes
+  worktrees (including `.00`) when directed, preserving untracked customer
+  repositories and overlays.
+- Only `.01` may manage worktrees, branches, merges, remotes, tags, hooks, or
+  pushes. `.00`/`.02+` agents yield these operations to `.01`.
+- Local Git is initialized at adoption. A remote is optional and HIL-decided;
+  the harness does not require remote backup or reference links.
 
-```
-_poc/
-  <coa-slug>/          e.g. coa-a-mdbook/, coa-b-zola/
-    content/           self-contained copy of representative docs (not mddocs/)
-    templates/         toolchain-specific templates
-    static/            static assets
-    config.toml        toolchain config (if applicable)
-    HOW-TO-RUN.md      exact reproduce steps
-    EVALUATION.md      scored assessment
-    SECURITY-REVIEW.md security-reviewer verdict
-```
-
-**Isolation rules:**
-- `_poc/<coa-slug>/` is entirely self-contained. Content files inside it are copies,
-  never symlinks or references to `mddocs/`.
-- POC work must not modify `mddocs/`, `.agentic/`, or any other production directory.
-  If a POC branch includes a change outside `_poc/`, it is out of scope for the POC
-  and must be extracted to its own task and branch before the POC is reviewed.
-- All POC branches follow the naming convention `poc/<AC-ID>-<coa-slug>`.
-
-### Lifecycle rules
-
-1. **POC branches never merge to `main`** until an owner selection has been made and
-   a formal implementation task has been created. No COA has any advantage over another
-   by virtue of being on `main`. All POC artifacts live exclusively on their branches.
-2. **POC branches are preserved after close.** Unlike feature branches, POC branches
-   are not deleted after the selection decision. The branch is the reference. To evaluate
-   a COA at any time: `git checkout poc/<AC-ID>-<coa-slug>`.
-3. **When a COA is not selected**, set its ticket status to `closed` with a
-   `closed_reason` recording the rationale and date. The branch remains intact.
-4. **When the owner selects a COA**, the POC is complete. baseline-steward:
-   a. Sets the winning ticket to `closed` (POC phase ends; a new task covers implementation).
-   b. Creates a new implementation task with its own ticket ID.
-   c. Authors an ADR scoping the implementation - toolchain choice, migration plan,
-      security requirements, IL scope declaration (if applicable).
-   d. The implementation proceeds on a fresh branch from that ADR. No POC code or
-      `_poc/` content is carried forward; the implementation is written from scratch
-      using the POC findings as reference.
-5. **`_poc/` on `main` is empty** except for `_poc/README.md` (the unified scorecard)
-   and any evaluation artifacts committed directly to `main` that do not belong on a
-   POC branch. Individual `_poc/<coa-slug>/` directories belong on their branches only.
+See `ADR-0051` and `mddocs/AGENTICCORE_SPEC.md` for the normative workflow.
 
 ---
 
 ## 7. Human Acceptance Gate
 
 The HIL (owner) is the sole approval authority for:
-- All merges to `main`
+- All merges to integration and release branches (including `dev` and `main` PRs)
 - All pushes to remote
 - All external-facing actions
 - All worktree teardowns
+
+The HIL creates and merges all pull requests; agents surface PR content for the HIL
+to open and merge. `dev` and `main` are PR-only (ADR-0036).
 
 No prior approval, session-level permission, or "proceed autonomously" instruction covers a specific
 commit or push. Each git write operation requires its own HIL confirmation.
@@ -316,12 +325,20 @@ protected variable mechanism.
 
 All significant decisions, changes, and workflows must be documented before or alongside implementation:
 
-- **ADRs** - architectural decisions in `mddocs/adr/`
+- **ADRs** - architectural decisions in `mddocs/management/governance/decisions/`
+  (ADR-0029 onward; historical ADR-0000 through ADR-0028 remain in `mddocs/adr/`)
+- **Normative specification** - `mddocs/AGENTICCORE_SPEC.md`, synchronized from the
+  accepted ADRs in the same change (ADR-0052)
 - **Runbooks** - operational procedures in `mddocs/management/agentic/procedures/`
-- **Session state** - work-in-progress notes in `.core/work/` (tracked)
+  (the `mddocs/operations/runbooks/` pages are compatibility redirects)
+- **Session state** - machine-local, gitignored resume notes in
+  `.core/work/session-state-<date>.md`; never committed (ADR-0045/ADR-0046)
 - **Backlog** - all items in `tasks.yaml`, mirrored to `mddocs/backlog.md`
 
-The mdBook at `mddocs/` is the single source of truth for all documentation.
+**Documentation authority:** ADRs collectively are the decision authority; the
+synchronized `mddocs/AGENTICCORE_SPEC.md` is the derived normative reference; all other
+`.md` documentation derives from the spec. On conflict, the ADR wins and the spec and
+derived docs are corrected (ADR-0052). The mdBook at `mddocs/` is the documentation hub.
 Build with: `mdbook build mddocs/`
 
 ---
@@ -340,25 +357,39 @@ Build with: `mdbook build mddocs/`
 
 ## 11. Cross-Bench Coordination
 
-- No direct peer-to-peer communication between benches
-- All relay requests go through `.01` lead-engineer via `relay-pending.md`
-- `.01` is sole writer of `tasks.yaml`
-- Human-mediated coordination for all cross-bench work
+- No direct peer-to-peer communication between benches.
+- Formal tasking, status, merge, push, remote, and bench-lifecycle traffic goes
+  through `.01` Lead-Engineer via the relay/workbench-request workflow.
+- HIL interacts directly with the `.00` local bench (`hil-assistant` persona)
+  for `.00` activity; `.00` still coordinates cross-plane needs through `.01`.
+- `.01` is sole writer of `tasks.yaml` and sole Git/worktree authority.
+- Human-mediated coordination for all cross-bench work.
+- No `.02+` bench reports directly to the HIL.
 
 ---
 
-## 10. Agent Team
+## 12. Agent Team
 
-| Agent | Role |
-|---|---|
-| `orchestrator` | Routes complex multi-step tasks across agents |
-| `lead-engineer` | Task queue, bench lifecycle, agent coordination |
-| `docs-engineer` | Runbooks, ADRs, and mddocs/ maintenance |
-| `docs-reviewer` | Documentation quality gate - spell check, link check, style review before branch_ready |
-| `code-reviewer` | Code quality gate - correctness, clarity, and convention review before branch_ready |
-| `ops-engineer` | Operational scripts, automation, and runbooks |
-| `release-engineer` | CI/CD pipeline and tactical release execution (adopter project scope) |
-| `security-engineer` | Security controls and hook logic |
-| `security-reviewer` | Adversarial review of security-relevant changes |
-| `ai-engineer` | AI agent configuration, MCP server development, and AI-assisted workflow integration |
-| `baseline-steward` | Framework improvement lifecycle, versioning, scrubbing, release coordination |
+`lead-engineer` is the canonical lead agent role at every bench. Personae are
+contextual overlays, not separate command authorities:
+
+| Role | Kind | Role |
+|---|---|---|
+| `lead-engineer` | canonical lead agent | Task queue, bench lifecycle, coordination, Git/worktree authority |
+| `baseline-steward` | framework `.01` persona | Framework improvement lifecycle, versioning, scrubbing, release coordination |
+| `hil-assistant` | `.00` persona | HIL-proximate `.00` workbench collaborator |
+| `orchestrator` | subagent | Routes complex multi-step tasks across agents |
+| `docs-engineer` | subagent | Runbooks, ADRs, and mddocs/ maintenance |
+| `docs-reviewer` | subagent | Documentation quality gate - spell check, link check, style review before branch_ready |
+| `code-reviewer` | subagent | Code quality gate - correctness, clarity, and convention review before branch_ready |
+| `ops-engineer` | subagent | Operational scripts, automation, and runbooks |
+| `release-engineer` | subagent | CI/CD pipeline and tactical release execution |
+| `security-engineer` | subagent | Security controls and hook logic |
+| `security-reviewer` | subagent | Adversarial review of security-relevant changes |
+| `ai-engineer` | subagent | AI agent configuration, MCP server development, and AI-assisted workflow integration |
+| `ux-engineer` | subagent | UI/UX and accessibility |
+| `azure-cloud-engineer` | subagent | Azure cloud architecture and IaC |
+| `aws-architect` | subagent | AWS GovCloud architecture and guardrails |
+| `infra-engineer` | subagent | Infrastructure, IaC, and networking |
+
+`attendant` is retired; legacy Pattern W compatibility alias only.

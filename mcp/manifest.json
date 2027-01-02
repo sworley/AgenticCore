@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "AgenticCore MCP server registry - single source of truth for the framework MCP servers. Consumed by the opencode adapter (opencode.json), the codex adapter (.codex/config.toml), and check-env.sh. Regenerate runtime config with mddocs/scripts/mcp-config.py; see mddocs/management/tooling/mcp/README.md.",
+  "description": "AgenticCore MCP server registry - single source of truth for the framework MCP servers. Consumed by the opencode adapter (opencode.json), the codex adapter (.codex/config.toml), and check-env.sh. Regenerate runtime config with mcp/mcp-config.py; see mddocs/management/tooling/mcp/README.md.",
   "servers": [
     {
       "id": "rag-docs",
@@ -12,7 +12,7 @@
         "mddocs"
       ],
       "entrypoint": "mddocs/mcp/mcp-rag-docs/server.py",
-      "required": false
+      "required": true
     },
     {
       "id": "review-ledger-security",

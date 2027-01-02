@@ -25,17 +25,20 @@ purpose: Task queue operations - routing and lifecycle
   acceptance_criteria:
     - Specific, verifiable criterion 1
     - Specific, verifiable criterion 2
-  priority: P2          # P1=critical P2=high P3=normal P4=low
+  priority: P2          # P0=critical/blocking P1=high P2=normal P3=low
   size: M               # XS=<1h S=1-4h M=4-8h L=1-2d XL=>2d
   agent: docs-engineer  # preferred agent
   status: backlog       # see lifecycle
   branch: ""            # set when claimed
+  merged_to: ""         # integration branch where the final PR landed
+  released_in: ""       # release tag that shipped the ticket (framework only)
+  review: {}            # optional reviewer verdict records
   bench: ""             # set when claimed (e.g. ".02")
   blocked_by: []        # list of task IDs
   created: YYYY-MM-DD
   updated: YYYY-MM-DD
   started_at: ""
-  completed_at: ""
+  completed_at: ""      # UTC when marked merged in the ticket's final PR
   labels: []            # free-form tags
   note: ""              # lead-engineer notes
   steps:
@@ -48,7 +51,7 @@ purpose: Task queue operations - routing and lifecycle
 ## Lifecycle
 
 ```
-backlog → ready → claimed → in_progress → branch_ready → awaiting_review → accepted → merged
+backlog -> ready -> claimed -> in_progress -> branch_ready -> awaiting_user_review -> accepted -> merged -> released
 ```
 
 | Status | Set by | Meaning |
@@ -57,10 +60,13 @@ backlog → ready → claimed → in_progress → branch_ready → awaiting_revi
 | `ready` | lead-engineer | Schedulable; bench can be assigned |
 | `claimed` | lead-engineer | Bench assigned, work not started |
 | `in_progress` | bench-lead (via relay) | Active work underway |
-| `branch_ready` | bench-lead (via relay) | Deliverables committed, awaiting HIL review |
-| `awaiting_review` | lead-engineer | HIL review explicitly requested |
+| `branch_ready` | bench-lead (via relay) | Deliverables committed on the bench branch, awaiting HIL review. A push is required only when a remote is configured and HIL approves; without a remote, the commit alone satisfies `branch_ready`. |
+| `awaiting_user_review` | lead-engineer | HIL review explicitly requested |
 | `accepted` | lead-engineer (on HIL LGTM) | Approved; ready to merge |
-| `merged` | lead-engineer | Landed to `dev` (integration surface; not yet release-selected - ADR-0026) |
+| `merged` | lead-engineer (in the ticket's final PR) | Integrated into the repository integration branch (`main` for adopter/general work; framework `dev` per ADR-0026). Branch push/remote is optional and HIL-decided. |
+| `released` | lead-engineer in the release flow | Framework terminal state: curated onto a release and shipped to `main` under a tag (ADR-0026) |
+
+`cancelled` is available at any stage, with the reason recorded in `note` (ADR-0046).
 
 ---
 
@@ -105,13 +111,26 @@ Update in `tasks.yaml`:
   note: "Branch feat/AC-NNNN-short-slug ready for review. SHA: <sha>"
 ```
 
-### Close / merge
+### Close / merge (single-PR finalization)
+
+Record the terminal state in the ticket's **final PR** alongside the work:
 
 ```yaml
   status: merged
-  completed_at: YYYY-MM-DD
+  merged_to: dev
+  completed_at: YYYY-MM-DDTHH:MM:SS   # UTC when marked merged; PR merge commit/SHA is authoritative
   updated: YYYY-MM-DD
 ```
+
+- The final PR is the PR that carries the last change for the ticket. If a ticket
+  spans multiple PRs, earlier PRs leave it `in_progress`/`branch_ready`; only the
+  final PR marks it `merged`.
+- Because `dev` is PR-only (ADR-0036), the `tasks.yaml` change lands atomically
+  with the work when the HIL merges the PR. A closed, rejected, or unmerged PR
+  never changes the state on `dev`.
+- Do not open a separate bookkeeping PR solely to flip `merged` after the work PR
+  merges. If late state corrections are needed, make them through the normal
+  branch/PR flow (session close verifies/corrects state).
 
 ---
 
@@ -213,3 +232,20 @@ Bench leads cannot write `tasks.yaml` directly. Use `relay-pending.md`:
 ```
 
 The lead-engineer processes relay items at session open.
+
+### Workbench requests
+
+- Every bench is provisioned by `.01` Lead-Engineer through a ticket/branch.
+- Standard `.02+` requests: `.01` turns a `ready` task into a claimed ticket,
+  branch, and bench.
+- `.00` HIL-assisted request: the `.00` Lead-Engineer asks `.01` Lead-Engineer
+  for an additional workbench. `.01` records the request in `tasks.yaml` and
+  provisions the next free bench ID; the `.00` lead remains HIL-facing.
+- POC/COA/R&D/operational/delivery work are ordinary task types; there is no
+  separate POC lifecycle.
+- Bench leads cannot create/scale benches or manage Git/worktrees/remotes.
+- When a workbench is decommissioned, its branch remains durable; `.01` may
+  integrate a retained branch into the repository integration branch under HIL
+  approval and governance. Retire a branch only on explicit HIL direction.
+- Every bench is a complete AgenticTeam around one task/activity; bench leads may
+  orchestrate local agents/skills but cannot create/scale benches or manage Git.

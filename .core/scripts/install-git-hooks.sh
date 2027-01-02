@@ -11,9 +11,11 @@
 #   2. credential-identity-check (AP-068) - rejects commits whose author or
 #      committer identity (name/email) matches a credential pattern (glpat-, …).
 #
-# The pre-push trust-boundary check is installed as a `pre-push` dispatcher:
+# The pre-push checks are installed as a `pre-push` dispatcher:
 #   3. sanctioned-remote-check (ADR-0042) - blocks a push to a remote other
 #      than the sanctioned one (`origin` + agenticcore.allowedPushRemotes).
+#   4. pr-only-check (ADR-0036 / ADR-0004) - blocks a DIRECT push to
+#      `refs/heads/dev` or `refs/heads/main` (pull-request merge only).
 #
 # What it does:
 #   1. Resolves the correct hooks directory (worktree-safe via
@@ -39,8 +41,9 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 PERMISSION_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-commit-permission-order-check.py"
 IDENTITY_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-commit-credential-identity-check.py"
 PREPUSH_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-push-sanctioned-remote.py"
+PREPUSH_PR_HOOK_SRC="${REPO_ROOT}/.core/hooks/pre-push-pr-only.py"
 
-for src in "$PERMISSION_HOOK_SRC" "$IDENTITY_HOOK_SRC" "$PREPUSH_HOOK_SRC"; do
+for src in "$PERMISSION_HOOK_SRC" "$IDENTITY_HOOK_SRC" "$PREPUSH_HOOK_SRC" "$PREPUSH_PR_HOOK_SRC"; do
   if [[ ! -f "$src" ]]; then
     print "ERROR: hook source not found: $src" >&2
     exit 1
@@ -65,6 +68,7 @@ PREPUSH="${HOOKS_DIR}/pre-push"
 INSTALLED_PERMISSION_CHECK="${HOOKS_DIR}/permission-order-check.py"
 INSTALLED_IDENTITY_CHECK="${HOOKS_DIR}/credential-identity-check.py"
 INSTALLED_PREPUSH_CHECK="${HOOKS_DIR}/sanctioned-remote-check.py"
+INSTALLED_PREPUSH_PR_CHECK="${HOOKS_DIR}/pr-only-check.py"
 
 print "[install] repo root : ${REPO_ROOT}"
 print "[install] hooks dir  : ${HOOKS_DIR}"
@@ -84,6 +88,10 @@ print "[install] copied hook -> ${INSTALLED_IDENTITY_CHECK}"
 cp "$PREPUSH_HOOK_SRC" "$INSTALLED_PREPUSH_CHECK"
 chmod +x "$INSTALLED_PREPUSH_CHECK"
 print "[install] copied hook -> ${INSTALLED_PREPUSH_CHECK}"
+
+cp "$PREPUSH_PR_HOOK_SRC" "$INSTALLED_PREPUSH_PR_CHECK"
+chmod +x "$INSTALLED_PREPUSH_PR_CHECK"
+print "[install] copied hook -> ${INSTALLED_PREPUSH_PR_CHECK}"
 
 # ---------------------------------------------------------------------------
 # Install or update the pre-commit dispatcher.
@@ -143,6 +151,11 @@ PREPUSH_BLOCK="${PREPUSH_MARKER}
 \"${INSTALLED_PREPUSH_CHECK}\" \"\$@\"
 # <<< sanctioned-remote-check (ADR-0042) <<<"
 
+PREPUSH_PR_MARKER="# >>> pr-only-check (ADR-0036 / ADR-0004) >>>"
+PREPUSH_PR_BLOCK="${PREPUSH_PR_MARKER}
+\"${INSTALLED_PREPUSH_PR_CHECK}\" \"\$@\"
+# <<< pr-only-check (ADR-0036 / ADR-0004) <<<"
+
 if [[ ! -f "$PREPUSH" ]]; then
   {
     print '#!/usr/bin/env zsh'
@@ -154,7 +167,8 @@ if [[ ! -f "$PREPUSH" ]]; then
 fi
 
 append_check "$PREPUSH" "$PREPUSH_MARKER" "$PREPUSH_BLOCK" "sanctioned-remote-check"
+append_check "$PREPUSH" "$PREPUSH_PR_MARKER" "$PREPUSH_PR_BLOCK" "pr-only-check"
 chmod +x "$PREPUSH"
 
-print "[install] done. pre-commit permission-order-check + credential-identity-check and pre-push sanctioned-remote-check (ADR-0042) are active for this repo."
+print "[install] done. pre-commit permission-order-check + credential-identity-check; pre-push sanctioned-remote-check (ADR-0042) and pr-only-check (ADR-0036 / ADR-0004) are active for this repo."
 exit 0

@@ -16,7 +16,7 @@ purpose: Roll back git hooks
 
 ## Overview
 
-Use this runbook when a AI toolchain hook is misbehaving, blocking valid commands,
+Use this runbook when a runtime hook is misbehaving, blocking valid commands,
 or needs to be rolled back after a rule change. Covers three scenarios:
 
 1. **Emergency disable** - unhook a script for the current session without touching git
@@ -30,7 +30,7 @@ staged rollout), see [ADR-0010: Hook Rollback Strategy](../../../adr/adr-0010-ho
 
 ## Prerequisites
 
-- Working directory is a bench that has `.agentic/settings.local.json` generated
+- Working directory is a bench whose hook settings are generated from `.core/bootstrap/settings.local.json.template` (machine-local copy)
 - Git access to the branch where the hook change was committed
 
 ---
@@ -44,7 +44,7 @@ staged rollout), see [ADR-0010: Hook Rollback Strategy](../../../adr/adr-0010-ho
 | `read-scope-guard.py` | `PreToolUse` | `Read` | 2 (block-with-reason JSON) |
 | `secret-scan-output.py` | `PostToolUse` | `Bash`, `Read`, MCP filesystem | 0 (warns only) |
 | `egress-audit-log.py` | `PostToolUse` | `Bash`, `WebFetch`, `WebSearch` | 0 (logs only) |
-| `check-hook-wiring.py` | `PostToolUse` | - | 0 (warns only) |
+| `session-close-reminder.py` | `Stop` | - | 0 (warns only) |
 
 `PreToolUse` hooks that exit 1 block the tool call. `read-scope-guard.py` exits 2
 (block-with-reason JSON) - the harness consumes the JSON body and surfaces the reason
@@ -75,16 +75,17 @@ across sessions unless exported in `.envrc`. Clear it when done: `unset AGENT_SE
 `package-install-guard.py` has no circuit breaker by design - it is unconditional.
 See [ADR-0010](../../../adr/adr-0010-hook-rollback-strategy.md) for rationale.
 
-### Option B - Edit settings.local.json (fallback, requires restart)
+### Option B - Edit the machine-local hook settings (fallback, requires restart)
 
 Use this when the hook does not have a circuit breaker, or when the circuit breaker
 does not resolve the issue.
 
-**Step 1.** Open `.agentic/settings.local.json` in an editor (not the template - the
-live file):
+**Step 1.** Open the live machine-local hook settings file in an editor (the committed
+template `.core/bootstrap/settings.local.json.template` is the source of truth - edit
+the live copy, not the template):
 
 ```bash
-$EDITOR .agentic/settings.local.json
+$EDITOR "<runtime-settings-file>"
 ```
 
 **Step 2.** Find the hook entry under `PreToolUse` (or the relevant event) and remove
@@ -95,8 +96,8 @@ the command object for the offending script. Example - to disable `secret-guard.
 {
   "matcher": "Bash",
   "hooks": [
-    { "type": "command", "command": "python3 \".../.agentic/hooks/secret-guard.py\"" },
-    { "type": "command", "command": "python3 \".../.agentic/hooks/package-install-guard.py\"" }
+    { "type": "command", "command": "python3 \".../.core/hooks/secret-guard.py\"" },
+    { "type": "command", "command": "python3 \".../.core/hooks/package-install-guard.py\"" }
   ]
 }
 
@@ -104,12 +105,12 @@ the command object for the offending script. Example - to disable `secret-guard.
 {
   "matcher": "Bash",
   "hooks": [
-    { "type": "command", "command": "python3 \".../.agentic/hooks/package-install-guard.py\"" }
+    { "type": "command", "command": "python3 \".../.core/hooks/package-install-guard.py\"" }
   ]
 }
 ```
 
-**Step 3.** Restart the AI toolchain session. Hooks are loaded at session start.
+**Step 3.** Restart the runtime session. Hooks are loaded at session start.
 
 **Restore:** Re-install the git hooks to refresh their wiring in `.git/hooks/`:
 
@@ -129,13 +130,13 @@ the script to a prior state. Always use a forward commit - never rewrite history
 **Step 1.** Identify the last known-good commit for the script:
 
 ```bash
-git log --oneline -- .agentic/hooks/<script-name>.py
+git log --oneline -- .core/hooks/<script-name>.py
 ```
 
 **Step 2.** Restore the file from that commit:
 
 ```bash
-git checkout <commit-sha> -- .agentic/hooks/<script-name>.py
+git checkout <commit-sha> -- .core/hooks/<script-name>.py
 ```
 
 **Step 3.** Validate the restored script (see Scenario 3 below).
@@ -143,7 +144,7 @@ git checkout <commit-sha> -- .agentic/hooks/<script-name>.py
 **Step 4.** Commit the revert as a forward change:
 
 ```bash
-git add .agentic/hooks/<script-name>.py
+git add .core/hooks/<script-name>.py
 git commit -m "fix(AC-NNNN): revert <script-name>.py to <commit-sha> - <reason>"
 ```
 
@@ -152,7 +153,7 @@ git commit -m "fix(AC-NNNN): revert <script-name>.py to <commit-sha> - <reason>"
 ## Scenario 3 - Validate Before Committing
 
 Test any hook script change by feeding synthetic tool input directly to the script.
-The hook reads a JSON object from stdin - the same structure AI toolchain sends at runtime.
+The hook reads a JSON object from stdin - the same structure the runtime sends at runtime.
 
 ### Testing a PreToolUse hook
 
@@ -161,11 +162,11 @@ The hook reads a JSON object from stdin - the same structure AI toolchain sends 
 
 # Test a command that SHOULD be blocked
 echo '{"tool_name":"Bash","tool_input":{"command":"<command-to-test>"}}' \
-  | python3 .agentic/hooks/<script-name>.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/<script-name>.py 2>&1; echo "Exit: $?"
 
 # Test the safe alternative that SHOULD pass
 echo '{"tool_name":"Bash","tool_input":{"command":"<safe-form>"}}' \
-  | python3 .agentic/hooks/<script-name>.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/<script-name>.py 2>&1; echo "Exit: $?"
 ```
 
 ### Testing a PostToolUse hook (secret-scan-output.py)
@@ -175,11 +176,11 @@ echo '{"tool_name":"Bash","tool_input":{"command":"<safe-form>"}}' \
 ```bash
 # Should trigger a WARNING on stderr (exit 0)
 echo '{"tool_output":"glpat-ABCDEFGHIJ1234567890extra"}' \
-  | python3 .agentic/hooks/secret-scan-output.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-scan-output.py 2>&1; echo "Exit: $?"
 
 # Should produce no output (exit 0)
 echo '{"tool_output":"no sensitive content here"}' \
-  | python3 .agentic/hooks/secret-scan-output.py 2>&1; echo "Exit: $?"
+  | python3 .core/hooks/secret-scan-output.py 2>&1; echo "Exit: $?"
 ```
 
 ### Baseline test suite for secret-guard.py
@@ -190,22 +191,22 @@ Run this block in full after any `secret-guard.py` change:
 BASE='{"tool_name":"Bash","tool_input":{"command":'
 
 # ── SHOULD BLOCK ─────────────────────────────────────────────
-echo "$BASE\"cat ~/.zshrc\"}}" | python3 .agentic/hooks/secret-guard.py 2>/dev/null; \
+echo "$BASE\"cat ~/.zshrc\"}}" | python3 .core/hooks/secret-guard.py 2>/dev/null; \
   [ $? -eq 1 ] && echo "PASS: cat .zshrc blocked" || echo "FAIL: cat .zshrc should block"
 
-echo "$BASE\"pass show vault/x/y\"}}" | python3 .agentic/hooks/secret-guard.py 2>/dev/null; \
+echo "$BASE\"pass show vault/x/y\"}}" | python3 .core/hooks/secret-guard.py 2>/dev/null; \
   [ $? -eq 1 ] && echo "PASS: bare pass show blocked" || echo "FAIL: bare pass show should block"
 
-echo "$BASE\"echo \$AZURE_CLIENT_SECRET\"}}" | python3 .agentic/hooks/secret-guard.py 2>/dev/null; \
+echo "$BASE\"echo \$AZURE_CLIENT_SECRET\"}}" | python3 .core/hooks/secret-guard.py 2>/dev/null; \
   [ $? -eq 1 ] && echo "PASS: echo secret var blocked" || echo "FAIL: echo secret var should block"
 
 # ── SHOULD PASS ──────────────────────────────────────────────
 echo "$BASE\"VARNAME=\\\"\$(pass show vault/x/y 2>/dev/null)\\\"\"}}" \
-  | python3 .agentic/hooks/secret-guard.py 2>/dev/null; \
+  | python3 .core/hooks/secret-guard.py 2>/dev/null; \
   [ $? -eq 0 ] && echo "PASS: captured pass show allowed" || echo "FAIL: captured pass show should pass"
 
 echo "$BASE\"grep TOKEN ~/.zshrc | sed 's\/=.*\/=[REDACTED]\/'\"}}" \
-  | python3 .agentic/hooks/secret-guard.py 2>/dev/null; \
+  | python3 .core/hooks/secret-guard.py 2>/dev/null; \
   [ $? -eq 0 ] && echo "PASS: redaction pipe allowed" || echo "FAIL: redaction pipe should pass"
 ```
 
@@ -222,7 +223,7 @@ If this runbook's own steps produce an unexpected state:
 bash .core/scripts/install-git-hooks.sh
 
 # Restore a hook script to HEAD
-git checkout HEAD -- .agentic/hooks/<script-name>.py
+git checkout HEAD -- .core/hooks/<script-name>.py
 ```
 
 ---

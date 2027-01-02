@@ -10,109 +10,61 @@ purpose: Shared agent context file
 
 # Shared Agent Context
 
-**Category:** Reference Architecture
-**Last Updated:** 2026-07-21
+**Last Updated:** 2026-12-31
 
 ## Overview
 
-The shared context file is a vendor-neutral markdown document that every agent reads at
-the start of a session. It provides authoritative facts about the project - identity,
-bench model, agent roster, key paths, and environment - without duplicating that
-information across individual agent definitions.
-
-The pattern is described in ADR-0009 (Agent Portability Model). All toolchains -
-AI toolchain, opencode, and any future tool - read the same file.
-
----
+The shared context file is a vendor-neutral markdown quick reference that every
+agent reads at session start. It summarizes the command structure, bench model,
+agent/persona roster, key paths, and environment without duplicating the full
+specification. The normative specification is `mddocs/AGENTICCORE_SPEC.md`
+(derived from the ADRs); `.core/agents/_context.md` is the populated quick
+reference and must be updated when the spec/ADRs change (ADR-0052).
 
 ## Files
 
 | Path | Purpose |
 |------|---------|
-| `.core/agents/_context.md` | AC framework's own populated shared context - the reference example |
-| `.agents/bootstrap/project-context.md.template` | Blank template - copy and fill in for a new project |
-
----
+| `.core/agents/_context.md` | Populated shared context / quick reference |
+| `.agents/bootstrap/project-context.md.template` | Blank template for a new project |
 
 ## What the Context File Contains
 
 | Section | Purpose |
 |---------|---------|
-| **Session-Open Checklist** | Steps every agent runs before taking action |
-| **Identity** | Collection name, purpose, git remote |
-| **Bench Model** | Worktree layout, roles, bench registry reference |
-| **Task Queue** | Location of `tasks.yaml`, task lifecycle states |
-| **Environment** | Hardware, OS, shell, toolchain, credential store |
-| **Agent Tool Directories** | `.agents/` canonical source, sync contract, tool-specific output dirs |
-| **Agent Roster** | All 10 AC agents - role, mode, invoked-by |
-| **Key Paths** | Canonical paths for all significant directories and files |
-| **Multi-Tool Note** | How AI toolchain and opencode share state; branch naming; commit discipline |
-
----
+| **Identity** | Project name, purpose, spec/ADR authority pointers |
+| **Command and Bench Model** | HIL ownership, `.01` top authority, `.00`/`.02+` benches, Git/worktree authority |
+| **Agent Roster** | Canonical lead-engineer agent, personae, specialist subagents |
+| **Delegation and Skill Protocol** | Mandatory delegation, skill-first, evaluator roles |
+| **Environment** | Supported runtimes, canonical/generated agent paths, MCP, credentials |
+| **Key Paths** | Spec, ADRs, invariants, context, task queue, bench registry |
 
 ## Setting Up the Shared Context for a New Project
 
-1. Copy the template to your project's context directory:
-
-   ```bash
-   cp .agents/bootstrap/project-context.md.template \
-      agents/<your-project-name>/_context.md
-   ```
-
-2. Fill in the `{{PLACEHOLDER}}` fields:
-   - `{{PROJECT_NAME}}` - collection name (e.g. `my-project.01`)
-   - `{{PROJECT_PURPOSE}}` - one sentence describing the project
-   - `{{GIT_REMOTE}}` - remote URL
-   - `{{HARDWARE}}` - developer workstation description
-   - `{{OS}}` - operating system
-   - `{{SHELL}}` - shell (zsh, bash, etc.)
-   - `{{TOOLCHAIN}}` - comma-separated list of confirmed tools
-   - `{{CREDENTIAL_STORE}}` - how credentials are managed
-
-3. Update the Key Paths section if your project layout differs from the AC defaults.
-
-4. Commit the populated file to `main` before the first agentic session.
-
-5. Agents configured to read the context file will load it automatically at session open.
-
-**The Agent Roster section requires no changes** - the 10 AC agents are pre-populated.
-Add project-specific specialist agents below the roster table if your project introduces new roles.
-
----
+1. Copy the template to `.core/agents/_context.md` in the target project.
+2. Fill in the `{{PLACEHOLDER}}` fields.
+3. Keep the roster/persona model aligned with the spec and ADRs.
+4. Commit the populated file before the first agentic session.
 
 ## How Agents Read the Context File
 
-Agents are wired to read the context file via their session-open steps in `.agents/`:
-
-| Agent | Session-open instruction |
-|-------|--------------------------|
-| `lead-engineer` | Step 0: Read `.core/agents/_context.md` |
-| `docs-engineer` | Context line at top of agent definition |
-| `ops-engineer` | Context line at top of agent definition |
-
-The `orchestrator` and `security-reviewer` agents do not have session-open steps - they
-are narrow-scope plan-only / verdict-only agents invoked mid-session.
-
----
+- OpenCode loads it through the instructions chain; Codex receives the full root
+  `AGENTS.md` (synchronized from `AGENT.md`) plus the shared context references.
+- Lead agents and specialists must read `.core/agents/_context.md` before taking
+  action; the file reinforces the ADR/spec model and is not an independent
+  governing authority.
+- Codex `AGENTS.md` is generated from `AGENT.md` by `sync-agents.sh` and
+  refreshed by adopter export; it is not a bare pointer.
 
 ## AC Framework Reference Context
 
-The populated context for the AC framework itself lives at:
-
-```
-.core/agents/_context.md
-```
-
-This file serves dual purpose:
-1. The AC framework's own populated shared context, used when agents work on the framework
-2. The reference example that adopters inspect when filling in their own context file
-
----
+`.core/agents/_context.md` serves as both the framework's populated quick
+reference and the example adopters inspect.
 
 ## Related
 
-- [Runbook: Configure Agent Namespace](../procedures/configure-agents.md) - full agent namespace setup including shared context
-- [Runbook: Agent Authoring Workflow](../../agentic/procedures/agent-authoring-workflow.md) - adding agents and keeping rosters in sync
+- [Runbook: Configure Agent Namespace](../procedures/configure-agents.md)
+- [Agent Authoring Workflow](../procedures/agent-authoring-workflow.md)
 - [ADR-0009: Agent Portability Model](../../../adr/adr-0009-agent-portability-model.md)
-- `.agents/bootstrap/project-context.md.template` - blank template
-- `.core/agents/_context.md` - populated AC framework context
+- [ADR-0052: Documentation Authority and Specification Synchronization](../../governance/decisions/adr-0052-documentation-authority-specification-sync.md)
+- `.core/agents/_context.md`

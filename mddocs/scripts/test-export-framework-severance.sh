@@ -825,6 +825,16 @@ assert_adopter_confidentiality() {
     fi
   done
 
+  # AC-0046 - machine-local session-state notes (ADR-0046 D1: gitignored, never
+  # committed) must never leak into an adopter tree. The exclusion is a glob, so
+  # the literal -e check above cannot catch it; check with find explicitly.
+  local leaked_state
+  leaked_state="$(find "$target/.core/work" -maxdepth 1 -type f \
+    -name 'session-state-*.md' -print -quit 2>/dev/null || true)"
+  if [ -n "$leaked_state" ]; then
+    offenders+=(".core/work/session-state-*.md leaked into adopter tree: $(basename "$leaked_state")")
+  fi
+
   if [ "${#offenders[@]}" -gt 0 ]; then
     echo "  CONFIDENTIALITY FAILURE ($label):"
     local o
@@ -848,6 +858,31 @@ if [ -d "$(eff "$CUST_DIR")" ] && assert_adopter_confidentiality "$(eff "$CUST_D
   pass_case "SF-125 (10b): Flow B export contains no framework-identity/ticket/finding markers in scoped files"
 else
   fail_case "SF-125 (10b): Flow B export contains no framework-identity/ticket/finding markers in scoped files"
+fi
+
+# (10d) AC-0046 - session-state notes are excluded but .core/work/README.md
+# still ships (over-exclusion guard).
+if [ -d "$(eff "$FLOWA_DIR")" ] \
+   && [ -f "$(eff "$FLOWA_DIR")/.core/work/README.md" ] \
+   && [ -z "$(find "$(eff "$FLOWA_DIR")/.core/work" -maxdepth 1 -type f -name 'session-state-*.md' -print -quit 2>/dev/null)" ]; then
+  pass_case "AC-0046 (10d): Flow A retains .core/work/README.md and excludes session-state-*.md"
+else
+  fail_case "AC-0046 (10d): Flow A retains .core/work/README.md and excludes session-state-*.md"
+fi
+
+# (10e) AC-0047 - seed bench-registry records .01 with a real export date and
+# does not pre-register .00 (export alone creates no .00; adopt.sh Step 9 adds
+# the .00 entry only after provisioning succeeds). No placeholder dates.
+G10E_REG="$(eff "$FLOWA_DIR")/bench-registry.yaml"
+if [ -f "$G10E_REG" ] \
+   && grep -q '^  - id: "\.01"' "$G10E_REG" \
+   && ! grep -v '^[[:space:]]*#' "$G10E_REG" | grep -q 'YYYY-MM-DD' \
+   && grep -Eq '^[[:space:]]+created: "[0-9]{4}-[0-9]{2}-[0-9]{2}"' "$G10E_REG" \
+   && ! grep -q '^  - id: "\.00"' "$G10E_REG"; then
+  pass_case "AC-0047 (10e): seeded bench-registry has real .01 created date and no pre-registered .00 placeholder"
+else
+  fail_case "AC-0047 (10e): seeded bench-registry has real .01 created date and no pre-registered .00 placeholder"
+  sed 's/^/  /' "$G10E_REG" 2>/dev/null | tail -40
 fi
 
 # (10c) Negative control - proves (10a)/(10b) are not vacuously passing

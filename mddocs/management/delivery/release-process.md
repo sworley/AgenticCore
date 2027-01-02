@@ -10,10 +10,10 @@ purpose: Release process and gating procedure
 
 # Runbook: Release Process
 
-**Owner / gate:** baseline-steward
+**Owner / gate:** `.01` Lead-Engineer in the `baseline-steward` persona
 **Tactical execution:** release-engineer
-**Triggered by:** Explicit task from lead-engineer; the framework release is owned and
-gated by baseline-steward and executed by release-engineer
+**Triggered by:** Explicit HIL task; the framework release is owned and gated by the
+`.01` Lead-Engineer (`baseline-steward` persona) and executed by release-engineer
 **Requires:** HIL approval at every numbered gate below
 
 ---
@@ -23,13 +23,13 @@ gated by baseline-steward and executed by release-engineer
 This runbook defines the **AgenticCore framework release** flow (the curated release
 baseline). Ownership is split:
 
-- **baseline-steward** owns and gates the release (versioning, scope curation, adopter
-  impact classification, propagation guidance, the security/docs gates, and the HIL
-  surface for every gate G-1..G-8).
+- **`.01` Lead-Engineer (`baseline-steward` persona)** owns and gates the release
+  (versioning, scope curation, adopter impact classification, propagation guidance, the
+  security/docs gates, and the HIL surface for every gate G-1..G-8).
 - **release-engineer** executes the tactical git mechanics (cut prep branch,
   cherry-pick/merge curated commits, create/push the tag, cut the release branch, update
-  README as-built) **under** baseline-steward's tasking - `HIL → baseline-steward →
-  release-engineer`.
+  README as-built) **under** `.01` Lead-Engineer tasking - `HIL -> .01 Lead-Engineer
+  (baseline-steward persona) -> release-engineer`.
 
 Adopter-project releases use the same mechanics but are owned by the `lead-engineer` and
 executed by `release-engineer`; they are out of scope for this runbook.
@@ -154,8 +154,10 @@ Sources to consolidate:
   (complete/closed) tickets are in scope for the release, consistent with the curation
   model; the mechanic used to land them on prep (merge vs. cherry-pick) is chosen per the
   Step 2 discriminator and does not change what is in scope here.
-- `mddocs/adr/` - all ADRs with `Status: accepted` since last release
-- `.core/work/session-state-*.md` - session notes for context
+- `mddocs/management/governance/decisions/` - active ADRs with `Status: accepted`
+  since last release (historical `mddocs/adr/` records are cross-checked as needed)
+- `.core/work/session-state-*.md` - local session notes for context (never commit)
+
 
 **Security gate before proceeding:**
 Request security-reviewer pass on all release artifacts:
@@ -234,12 +236,15 @@ This gate covers the notes only - not the merge.
 
 Confirm with HIL: *"Ready to merge release/vX.Y.Z-prep to main. Branch: release/vX.Y.Z-prep. Confirm?"*
 
-On explicit HIL confirmation:
+On explicit HIL confirmation, push the prep branch and use the HIL-owned PR flow
+(`main` is PR-only, ADR-0036 - never push directly to `main`):
+
 ```sh
+git push origin release/vX.Y.Z-prep
+# HIL opens and merges the PR release/vX.Y.Z-prep -> main.
+# If the HIL performs the merge locally, use `--no-ff`; do not push directly to main.
 git checkout main
-git merge --no-ff release/vX.Y.Z-prep \
-  -m "release: merge vX.Y.Z release notes to main [AC-NNNN]"
-git push origin main
+git pull --ff-only origin main    # if a remote is configured
 ```
 
 ### Step 7 - Create and push annotated tag (G-6)
@@ -267,34 +272,25 @@ git checkout main
 
 Update `README.md` as-built table - mark prior release `superseded`, add new entry.
 
-Commit:
+Commit on a branch and land through the HIL-owned PR flow (never push directly to
+`main`):
+
 ```sh
 git add README.md
 git commit -m "docs: update README as-built for vX.Y.Z [AC-NNNN]"
-git push origin main
+# push the branch and open a PR -> main; HIL merges
 ```
 
 Confirm with HIL before push.
 
-### Step 10 - Relay completion
+### Step 10 - Record completion
 
-Write relay note to `.core/work/relay-pending.md`:
-
-```markdown
-## Relay pending - YYYY-MM-DD
-
-**Destination:** .01 / baseline-steward
-**Request:** Mark release ticket AC-NNNN as released
-**Detail:** vX.Y.Z released. Tag pushed. Branch release/vX.Y.Z cut.
-            README as-built updated. All gates passed.
-```
-
-Commit relay note:
-```sh
-git add .core/work/relay-pending.md
-git commit -m "chore: relay release vX.Y.Z completion [AC-NNNN]"
-git push origin main
-```
+As `.01` Lead-Engineer (`baseline-steward` persona), record the terminal state in
+`tasks.yaml` in the ticket's final PR: mark the scoped tickets `released`
+(`released_in: vX.Y.Z`) and the release ticket itself as appropriate (ADR-0026/ADR-0046).
+Do not write a committed `relay-pending.md` note from `.01` (relay notes are
+bench-local/gitignored and for non-`.01` benches). Surface the completion summary to
+the HIL.
 
 ---
 
@@ -345,4 +341,4 @@ Practical hard-won rules for executing a release cleanly:
 - [ ] Tag `vX.Y.Z` visible: `git tag -l`
 - [ ] Branch `release/vX.Y.Z` visible: `git branch -r`
 - [ ] README as-built updated
-- [ ] Relay note committed and pushed
+- [ ] `tasks.yaml` scoped tickets marked `released` with `released_in: vX.Y.Z` in the final PR

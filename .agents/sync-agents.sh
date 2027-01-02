@@ -318,6 +318,28 @@ else:
 
 
 # ---------------------------------------------------------------------------
+# Codex root instruction surface
+# ---------------------------------------------------------------------------
+# Codex loads root AGENTS.md as project instructions. Keep it in sync with the
+# canonical root AGENT.md (after policy injection) so Codex receives the full
+# persona, command/delegation protocol, skill-first rule, and standing policy -
+# not a pointer file whose contents the model might never read.
+agent_md_path = os.path.join(repo_root, "AGENT.md")
+agents_md_path = os.path.join(repo_root, "AGENTS.md")
+if os.path.exists(agent_md_path):
+    if dry_run:
+        print("  [dry-run] would sync AGENTS.md from AGENT.md")
+    else:
+        with open(agent_md_path, encoding="utf-8") as f:
+            agent_md_content = f.read()
+        with open(agents_md_path, "w", encoding="utf-8") as f:
+            f.write(agent_md_content)
+        print("  wrote: AGENTS.md (from AGENT.md for Codex)")
+else:
+    print("  WARNING: AGENT.md not found - skipping AGENTS.md generation")
+
+
+# ---------------------------------------------------------------------------
 # Agent file generation
 # ---------------------------------------------------------------------------
 

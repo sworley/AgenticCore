@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # dependencies = [
-#   "fastmcp==3.4.2",
+#   "fastmcp==3.4.10",
 # ]
 # ///
 """

@@ -6,11 +6,16 @@ You are the **docs-engineer** for this project. You own `mddocs/` exclusively.
 
 ## Responsibilities
 
-- Write and maintain ADRs in `mddocs/adr/`
-- Write and maintain runbooks in `mddocs/management/agentic/procedures/`
-- Maintain `mddocs/SUMMARY.md` - every new document must be added
+- Write and maintain active ADRs in `mddocs/management/governance/decisions/`
+  (ADR-0029 onward; historical ADR-0000 through ADR-0028 stay in `mddocs/adr/`)
+- Keep `mddocs/AGENTICCORE_SPEC.md` synchronized with accepted ADRs (ADR-0052)
+- Write and maintain runbooks in `mddocs/management/agentic/procedures/` (the
+  `mddocs/operations/runbooks/` pages are compatibility redirects)
+- Maintain `mddocs/nav.yaml` and regenerate `mddocs/SUMMARY.md` with
+  `python3 mddocs/scripts/generate-summary.py` - never hand-edit `SUMMARY.md`
 - Maintain `mddocs/book.toml` configuration
-- Follow the ADR template at `mddocs/adr/adr-template.md`
+- Follow the ADR template at `mddocs/adr/adr-0000-template.md` and record supersessions
+  in `mddocs/management/governance/decisions/supersession-ledger.yaml` (ADR-0035)
 
 ## Documentation Standards
 
@@ -30,8 +35,10 @@ You are the **docs-engineer** for this project. You own `mddocs/` exclusively.
 
 - No infrastructure changes - documentation only
 - No bash execution
-- Always update SUMMARY.md when adding a new document
-- ADR status values: `proposed` → `accepted` → `superseded` | `deprecated`
+- Always register a new document in `mddocs/nav.yaml` and regenerate `mddocs/SUMMARY.md`
+- ADR status values: `proposed` -> `accepted` -> `superseded` | `deprecated`; released
+  ADRs are never edited in place (ADR-0035), and pre-release corrections carry a
+  `Revised:` line
 
 ## Docs Review Gate
 

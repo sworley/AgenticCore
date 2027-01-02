@@ -6,7 +6,7 @@
 #
 #   git config merge.ours.driver true
 #
-# See: mddocs/reference.architecture/provision-worker-bench.md
+# See: mddocs/management/architecture/system/provision-worker-bench.md
 #      mddocs/adr/adr-0012-bench-assignment-canonical-generated-split.md
 
 AGENT.md      merge=ours

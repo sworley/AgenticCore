@@ -1,7 +1,7 @@
 schema_version: 1
 role: ai-engineer
 role_goal: AI agent configuration, MCP server development, and AI-assisted workflow integration. Owns
-  .agents/, opencode.json, .mcp.json.template, and mddocs/mcp/.
+  .agents/, opencode.json, mcp/manifest.json, and mddocs/mcp/.
 maturity_level: L2
 scope: worker
 hard_constraints:

@@ -19,10 +19,13 @@
 # ARGUMENTS
 #   --tool <none|opencode|codex>   Which adapter to generate/configure.
 #                                  Default: none (BYO).
-#   --profile <name>               Declarative model profile (profiles.yaml).
-#                                  Default: openai-medium. Recorded into the
-#                                  generated start script as AGENTICCORE_PROFILE
-#                                  so a profile-aware launcher can honor it.
+#   --profile <name>               Declarative behavior profile name
+#                                  (profiles.yaml). Default: openai-medium.
+#                                  Recorded into the generated start script as
+#                                  AGENTICCORE_PROFILE for profile-aware tooling;
+#                                  OpenCode/Codex do not consume it to select a
+#                                  model/provider (configure those in the runtime
+#                                  config).
 #   --dry-run                      Report what would happen; write nothing.
 #   -h, --help                     Show this help and exit.
 #
@@ -45,7 +48,8 @@ Run from the project root. The harness itself is tool-agnostic; this only emits
 an optional adapter for a chosen runtime.
 
   --tool <none|opencode|codex>   Adapter to generate (default: none = bring your own)
-  --profile <name>               Declarative model profile (default: openai-medium)
+  --profile <name>               Declarative behavior profile (default: openai-medium;
+                                  recorded as AGENTICCORE_PROFILE; not a model selector)
   --dry-run                      Report what would happen; write nothing
   -h, --help                     Show this help and exit
 
@@ -136,6 +140,13 @@ case "$TOOL" in
     log "The AgenticCore harness is tool-agnostic; no adapter was generated."
     log "The committed 'opencode.json' is a REFERENCE adapter - optional, and it may"
     log "be removed or replaced if you use a different runtime."
+    log "The root AGENT.md and AGENTS.md instruction surfaces are always shipped and"
+    log "kept synchronized regardless of the selected adapter."
+    dry "would sync AGENTS.md from AGENT.md"
+    if [ "$DRY_RUN" -ne 1 ] && [ -f "$REPO_ROOT/AGENT.md" ]; then
+      cp "$REPO_ROOT/AGENT.md" "$REPO_ROOT/AGENTS.md"
+      log "    synced $REPO_ROOT/AGENTS.md from AGENT.md"
+    fi
     log ""
     log "To pick a runtime adapter at adoption time, re-run adopt.sh with --tool, or"
     log "generate one now:"
@@ -171,8 +182,10 @@ case "$TOOL" in
 # cd'ing here isolates the directory so opencode picks up ./opencode.json;
 # your global ~/.config/opencode still applies (deep-merged).
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml) so a
-# profile-aware launcher can honor it. Override at runtime with:
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. OpenCode does not consume it (or profiles.yaml behavior
+# axes) to select a model/provider - configure the runtime model in opencode.json,
+# opencode.json.local, or global OpenCode config. Override the recorded value with:
 #   AGENTICCORE_PROFILE=<name> ./start-opencode.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
@@ -201,6 +214,15 @@ EOF
   codex)
     CODEX_DIR="$REPO_ROOT/.codex"
     log "==> tool-adapter: --tool codex (writing a codex adapter reference)"
+    if [ ! -x "$SYNC" ]; then
+      warn "sync-agents.sh not found/executable at $SYNC - Codex agents and AGENTS.md not regenerated."
+      [ "$DRY_RUN" -eq 1 ] && { dry "would regenerate .codex/agents/ and AGENTS.md"; exit 0; }
+      exit 2
+    fi
+    dry "would run: $SYNC (regenerate .codex/agents + AGENTS.md from .agents/ + AGENT.md)"
+    if [ "$DRY_RUN" -ne 1 ]; then
+      bash "$SYNC"
+    fi
     dry "would write $CODEX_DIR/README.md"
     if [ "$DRY_RUN" -ne 1 ]; then
       mkdir -p "$CODEX_DIR"
@@ -214,27 +236,42 @@ the Codex project-scoped agent surface.
 
 ## How Codex connects to the harness
 
-- The lead-engineer persona lives in the repo-root `AGENT.md` (and the
-  tool-agnostic roles in `.agents/`). Point Codex at `AGENT.md` and `PROCESS.md`.
+- Codex reads the repo-root `AGENTS.md` as project instructions. `AGENTS.md` is
+  generated as a full synchronized copy of `AGENT.md` (adopter root persona after
+  export), not a pointer file. It carries the Lead-Engineer persona, command and
+  delegation protocol, skill-first rule, and standing policy.
 - The agent roster is materialized in `.codex/agents/*.toml` - Codex project-scoped
   custom agents (`name` / `description` / `developer_instructions`), rendered from
   `.agents/` by `sync-agents.sh`. This is the Codex analog of
   `.opencode/agents/`, and it is committed (like that dir). Regenerate with
-  `.agents/sync-agents.sh` after editing `.agents/<name>.md` or `_meta.yaml`.
+  `.agents/sync-agents.sh` or `tool-adapter.sh --tool codex` after editing
+  `.agents/<name>.md` or `_meta.yaml`.
+- Codex subagents are spawned when the HIL asks directly, or when `AGENTS.md` or a
+  skill instructs the lead to delegate. The generated `AGENTS.md` therefore names
+  the specialist agents and requires delegation before task work; custom-agent
+  descriptions alone do not trigger autonomous delegation.
 - Skills are NOT mirrored into `.codex/`. Skills live in the shared, tool-neutral
-  `.agents/skills/` surface (the Agent Skills standard), which Codex reads directly
-  exactly like opencode. Add a skill under `.agents/skills/<name>/SKILL.md`; no
-  per-tool adapter is needed.
+  `.agents/skills/` surface (the Agent Skills standard), which current Codex reads
+  directly from the repo root up. Add a skill under `.agents/skills/<name>/SKILL.md`;
+  no per-tool adapter is needed. Verify `/skills` against the pinned Codex version.
 - MCP servers are auto-wired in `config.toml` (generated from `mcp/manifest.json`),
-  using workspace-relative paths (`cwd = "."`) so they survive relocation.
+  using workspace-relative paths with no explicit server `cwd`, so Codex uses the
+  thread/project cwd and paths survive relocation.
+- Codex custom agents inherit the parent session's sandbox and approval policy and
+  cannot override per-agent permissions in TOML. Evaluator/orchestrator roles are
+  instruction-only for Codex unless the HIL runs them in a separate read-only
+  Codex session or wrapper. The HIL-only `approve_finding_update` grant is
+  enforced in OpenCode; Codex must use restricted sessions/server-side controls
+  where hard enforcement is required. See ADR-0053 and the Tooling Contract.
 
 ## Config.toml (project-scoped)
 
-`config.toml` registers the framework MCP servers:
+`config.toml` registers the framework MCP servers and enables bounded subagent
+concurrency:
 
 | Server | Required | Purpose |
 |---|---|---|
-| `rag-docs` | no | BM25 search over `mddocs/` |
+| `rag-docs` | yes | BM25 search over `mddocs/` |
 | `review-ledger-security` | yes | Security findings/review ledger (`SF`/`SR`) |
 | `review-ledger-reviews` | yes | Review ledger (`RF`/`RR`) |
 
@@ -245,7 +282,7 @@ project skips project-scoped config, so these servers would NOT be registered.
 
 ## Regenerate
 
-Apply changes to `mcp/manifest.json` by re-running:
+Apply changes to `mcp/manifest.json` or `.agents/` by re-running:
 
 ```sh
 ./mddocs/scripts/setup/tool-adapter.sh --tool codex
@@ -273,8 +310,10 @@ EOF
 # cd'ing here isolates the directory so codex picks up the local config;
 # your global codex config still applies.
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml).
-# Override at runtime with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. Codex does not consume it (or profiles.yaml behavior axes)
+# to select a model/provider - configure the Codex model/provider in Codex config.
+# Override the recorded value with: AGENTICCORE_PROFILE=<name> ./start-codex.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-@PROFILE@}"
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

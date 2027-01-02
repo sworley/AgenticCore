@@ -159,6 +159,98 @@ if [ "$SKIP_E2E" -eq 0 ]; then
     sed 's/^/  /' "$WORKDIR/g1_adopt.out"
   fi
 
+  # AC-0043: the adopt output must suppress the intermediate export-framework
+  # cold-start pointer and end with the actionable next-step lines.
+  if ! grep -q 'Created: an agentic management plane initialized from AgenticCore release' "$WORKDIR/g1_adopt.out" 2>/dev/null; then
+    pass_case "AC-0043 (Group1): adopt.sh suppresses export-framework intermediate cold-start block"
+  else
+    fail_case "AC-0043 (Group1): adopt.sh suppresses export-framework intermediate cold-start block"
+    sed 's/^/  /' "$WORKDIR/g1_adopt.out" | tail -60
+  fi
+  g1_last_line="$(awk 'NF{last=$0} END{print last}' "$WORKDIR/g1_adopt.out" 2>/dev/null | tr -d '\r')"
+  if [ "$g1_last_line" = '  Say: "Lead-engineer, session open"' ]; then
+    pass_case "AC-0043 (Group1): adopt.sh final line is the actionable next-step prompt"
+  else
+    fail_case "AC-0043 (Group1): adopt.sh final line is the actionable next-step prompt (got: $g1_last_line)"
+    tail -30 "$WORKDIR/g1_adopt.out" | sed 's/^/  /'
+  fi
+
+  # AC-0044: adopt.sh must surface the agent skill for carrying project contexts.
+  if grep -q 'ac-project-context-migration' "$WORKDIR/g1_adopt.out" 2>/dev/null; then
+    pass_case "AC-0044 (Group1): adopt.sh final output surfaces ac-project-context-migration"
+  else
+    fail_case "AC-0044 (Group1): adopt.sh final output surfaces ac-project-context-migration"
+    tail -40 "$WORKDIR/g1_adopt.out" | sed 's/^/  /'
+  fi
+
+  # AC-0047: fresh adoption provisions the sibling .00 HIL workspace (Step 9),
+  # records it in bench-registry.yaml with a real date, and writes the Pattern H
+  # overlay backup + SHA256 journal.
+  G1_HIL_TARGET="$G1_PARENT/my-project.00"
+  if [ -d "$G1_HIL_TARGET" ] \
+     && [ -f "$G1_HIL_TARGET/AGENT.md" ] \
+     && [ -f "$G1_HIL_TARGET/opencode.json" ] \
+     && grep -q 'hil-assistant' "$G1_HIL_TARGET/AGENT.md" 2>/dev/null \
+     && grep -q '"default_agent"[[:space:]]*:[[:space:]]*"hil-assistant"' "$G1_HIL_TARGET/opencode.json" 2>/dev/null \
+     && [ -f "$G1_HIL_TARGET/.bench/assignment.md" ]; then
+    pass_case "AC-0047 (Group1): adopt.sh provisions sibling .00 HIL workspace (Pattern H, hil-assistant, assignment)"
+  else
+    fail_case "AC-0047 (Group1): adopt.sh provisions sibling .00 HIL workspace (Pattern H, hil-assistant, assignment)"
+    grep -n -E 'Step 9|\.00|HIL|provision' "$WORKDIR/g1_adopt.out" | tail -30 | sed 's/^/  /'
+  fi
+
+  G1_REGISTRY="$G1_ABS_TARGET/bench-registry.yaml"
+  g1_00_created=""
+  if [ -f "$G1_REGISTRY" ]; then
+    g1_00_created="$(awk '/^  - id: "\.00"/{f=1; next} f && /^  - id:/{exit} f && /created:/{print $2; exit}' "$G1_REGISTRY" | tr -d '"' || true)"
+  fi
+  if [ -n "$g1_00_created" ] && printf '%s\n' "$g1_00_created" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' \
+     && grep -q '^  - id: "\.00"' "$G1_REGISTRY" \
+     && awk '/^  - id: "\.00"/{f=1; next} f && /^  - id:/{exit} f && /locked: true/{found=1} END{exit !found}' "$G1_REGISTRY" \
+     && ! grep -v '^[[:space:]]*#' "$G1_REGISTRY" | grep -q 'YYYY-MM-DD'; then
+    pass_case "AC-0047 (Group1): bench-registry.yaml records .00 locked:true with real created date (no placeholder)"
+  else
+    fail_case "AC-0047 (Group1): bench-registry.yaml records .00 locked:true with real created date (no placeholder)"
+    sed 's/^/  /' "$G1_REGISTRY" 2>/dev/null | tail -40
+  fi
+
+  if [ -f "$G1_HIL_TARGET/.bench/overlay-backup/AGENT.md.orig" ] \
+     && [ -f "$G1_HIL_TARGET/.bench/overlay-backup/opencode.json.orig" ] \
+     && [ -f "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS" ] \
+     && grep -q 'AGENT.md.orig' "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS" \
+     && grep -q 'opencode.json.orig' "$G1_HIL_TARGET/.bench/overlay-backup/SHA256SUMS"; then
+    pass_case "AC-0047 (Group1): Pattern H overlay backup + SHA256 journal present in .00/.bench/overlay-backup"
+  else
+    fail_case "AC-0047 (Group1): Pattern H overlay backup + SHA256 journal present in .00/.bench/overlay-backup"
+    ls -la "$G1_HIL_TARGET/.bench/overlay-backup" 2>&1 | sed 's/^/  /'
+  fi
+
+  # AC-0049: adoption preflights every manifest MCP server including rag-docs.
+  if grep -q '\[ok\] rag-docs ' "$WORKDIR/g1_adopt.out" 2>/dev/null \
+     && grep -q '\[ok\] review-ledger-security ' "$WORKDIR/g1_adopt.out" 2>/dev/null \
+     && grep -q '\[ok\] review-ledger-reviews ' "$WORKDIR/g1_adopt.out" 2>/dev/null; then
+    pass_case "AC-0049 (Group1): adopt.sh preflights all three MCP servers initialize (rag-docs + review-ledger)"
+  else
+    fail_case "AC-0049 (Group1): adopt.sh preflights all three MCP servers initialize (rag-docs + review-ledger)"
+    grep -n -E 'MCP|rag-docs|review-ledger|initialize' "$WORKDIR/g1_adopt.out" | tail -30 | sed 's/^/  /'
+  fi
+
+  # AC-0048: Step 9 working-tree cleanup commits adoption-generated tracked
+  # changes in .01 (registry + adapter outputs), leaving the tree clean.
+  g1_status="$(git -C "$G1_ABS_TARGET" status --porcelain 2>/dev/null || echo 'git-status-error')"
+  g1_head_subject="$(git -C "$G1_ABS_TARGET" log -1 --format=%s 2>/dev/null || true)"
+  g1_head_registry="$(git -C "$G1_ABS_TARGET" show HEAD:bench-registry.yaml 2>/dev/null || true)"
+  if [ -z "$g1_status" ] \
+     && printf '%s\n' "$g1_head_registry" | grep -q '^  - id: "\.00"' \
+     && printf '%s\n' "$g1_head_subject" | grep -q 'register \.00 HIL workspace'; then
+    pass_case "AC-0048 (Group1): Step 9 cleanup commits .00 registry entry and leaves .01 working tree clean"
+  else
+    fail_case "AC-0048 (Group1): Step 9 cleanup commits .00 registry entry and leaves .01 working tree clean"
+    echo "  status: $g1_status"
+    echo "  HEAD subject: $g1_head_subject"
+    echo "  HEAD registry has .00: $(printf '%s\n' "$g1_head_registry" | grep -c '^  - id: "\.00"' || true)"
+  fi
+
   echo ""
   echo "-- Group 2: TC-084 - adopt.sh with ABSOLUTE --target (no regression) --"
 
@@ -168,7 +260,8 @@ if [ "$SKIP_E2E" -eq 0 ]; then
   bash "$ADOPT_SCRIPT" \
     --target "$G2_BASE" \
     --slug TESTABS \
-    --tool none \
+    --tool opencode \
+    --profile openai-reasoning \
     --yes \
     > "$WORKDIR/g2_adopt.out" 2>&1 || true
 
@@ -184,6 +277,194 @@ if [ "$SKIP_E2E" -eq 0 ]; then
   else
     fail_case "TC-084 (Group2): ABSOLUTE --target: framework-version.txt present (export succeeded)"
     sed 's/^/  /' "$WORKDIR/g2_adopt.out"
+  fi
+
+  # AC-0048: --profile differing from the exported default causes adapter output
+  # (start-opencode.sh) to be modified; Step 9 cleanup must commit it (no dirty
+  # tracked files left), and .00 is still provisioned/recorded.
+  g2_status="$(git -C "$G2_ABS_TARGET" status --porcelain 2>/dev/null || echo 'git-status-error')"
+  g2_head_start="$(git -C "$G2_ABS_TARGET" show HEAD:start-opencode.sh 2>/dev/null || true)"
+  if [ -z "$g2_status" ] \
+     && [ -d "$G2_BASE.00" ] \
+     && printf '%s\n' "$g2_head_start" | grep -q 'openai-reasoning'; then
+    pass_case "AC-0048 (Group2): profile-changed adapter output committed by Step 9 cleanup (.01 clean)"
+  else
+    fail_case "AC-0048 (Group2): profile-changed adapter output committed by Step 9 cleanup (.01 clean)"
+    echo "  status: $g2_status"
+    echo "  .00 exists: $([ -d "$G2_BASE.00" ] && echo yes || echo no)"
+    printf '%s\n' "$g2_head_start" | grep 'AGENTICCORE_PROFILE' | sed 's/^/  /' || true
+  fi
+
+  echo ""
+  echo "-- Group 8: AC-0047 - existing sibling .00 is refused without overwrite --"
+  G8_PARENT="$WORKDIR/g8_existing_00"
+  mkdir -p "$G8_PARENT/my-project.00"
+  G8_SENTINEL="$G8_PARENT/my-project.00/preexisting-sentinel.txt"
+  printf 'keep-me\n' > "$G8_SENTINEL"
+  g8_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G8_PARENT/my-project" --slug TESTEXIST --tool none --yes \
+    > "$WORKDIR/g8_adopt.out" 2>&1 || g8_rc=$?
+  if [ "$g8_rc" -eq 8 ] \
+     && grep -q 'already exists' "$WORKDIR/g8_adopt.out" \
+     && [ -f "$G8_SENTINEL" ] \
+     && [ "$(cat "$G8_SENTINEL")" = "keep-me" ] \
+     && [ ! -f "$G8_PARENT/my-project.00/.bench/assignment.md" ]; then
+    pass_case "AC-0047 (Group8): existing sibling .00 refused (exit 8), untouched, not provisioned"
+  else
+    fail_case "AC-0047 (Group8): existing sibling .00 refused (exit 8), untouched, not provisioned (rc=$g8_rc)"
+    tail -40 "$WORKDIR/g8_adopt.out" | sed 's/^/  /'
+  fi
+  G8_REGISTRY="$G8_PARENT/my-project.01/bench-registry.yaml"
+  if [ -f "$G8_REGISTRY" ] && ! grep -q '^  - id: "\.00"' "$G8_REGISTRY"; then
+    pass_case "AC-0047 (Group8): refused .00 not recorded in bench-registry.yaml"
+  else
+    fail_case "AC-0047 (Group8): refused .00 not recorded in bench-registry.yaml"
+    sed 's/^/  /' "$G8_REGISTRY" 2>/dev/null | tail -30
+  fi
+
+  echo ""
+  echo "-- Group 9: AC-0048 - Step 9 cleanup leaves Flow B untracked customer files untouched --"
+  G9_BASE="$WORKDIR/g9_base"
+  G9_TARGET="$G9_BASE.01"
+  mkdir -p "$G9_TARGET"
+  (
+    cd "$G9_TARGET"
+    git init -q
+    printf 'app\n' > app.txt
+    git add app.txt
+    git -c user.name=Test -c user.email=test@example.invalid commit -q -m "init customer repo"
+    printf 'customer notes\n' > customer-notes.txt
+  )
+  g9_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G9_BASE" --slug TESTFLOWB --flow rehome \
+    --tool none --yes --force > "$WORKDIR/g9_adopt.out" 2>&1 || g9_rc=$?
+  g9_tracked_status="$(git -C "$G9_TARGET" status --porcelain --untracked-files=no 2>/dev/null || echo 'err')"
+  g9_customer_status="$(git -C "$G9_TARGET" status --porcelain -- customer-notes.txt 2>/dev/null || true)"
+  if [ "$g9_rc" -eq 0 ] \
+     && [ "$g9_tracked_status" = "" ] \
+     && [ "$g9_customer_status" = "?? customer-notes.txt" ] \
+     && [ -d "$G9_BASE.00" ] \
+     && git -C "$G9_TARGET" show HEAD:bench-registry.yaml 2>/dev/null | grep -q '^  - id: "\.00"'; then
+    pass_case "AC-0048 (Group9): Flow B cleanup commits managed tracked changes, leaves customer file untracked/untouched, .00 recorded"
+  else
+    fail_case "AC-0048 (Group9): Flow B cleanup commits managed tracked changes, leaves customer file untracked/untouched, .00 recorded (rc=$g9_rc)"
+    echo "  tracked status: $g9_tracked_status"
+    echo "  customer status: $g9_customer_status"
+    tail -40 "$WORKDIR/g9_adopt.out" | sed 's/^/  /'
+  fi
+
+  echo ""
+  echo "-- Group 10: AC-0050 - adopt.sh --migrate-projects validation/pass-through --"
+  G10_PRIOR="$WORKDIR/g10_prior"
+  mkdir -p "$G10_PRIOR/projects/acme"
+  cat > "$G10_PRIOR/projects/acme/index.md" <<'EOF'
+---
+schema_version: "1.0"
+id: CTX-acme
+kind: context
+title: Acme Project
+purpose: customer-engineering
+status: active
+---
+
+# Acme Project
+EOF
+  cat > "$G10_PRIOR/projects/acme/legacy.md" <<'EOF'
+---
+document_type: activity
+category: Reference
+---
+
+# Legacy Project Note
+
+[broken project link](missing.md)
+[customer code](../../../../customer/code.py)
+EOF
+  cat > "$G10_PRIOR/projects/acme/secret.md" <<'EOF'
+TOKEN ghp_ABCDEFGHIJKLMNOPQRSTUVWX
+EOF
+  G10_BASE="$WORKDIR/g10_migrate"
+  g10_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G10_BASE" --slug TESTMIG --tool none --yes \
+    --migrate-projects "$G10_PRIOR" --migrate-exclude 'acme/secret.md' \
+    > "$WORKDIR/g10_adopt.out" 2>&1 || g10_rc=$?
+  if [ "$g10_rc" -eq 0 ] \
+     && [ -f "$G10_BASE.01/mddocs/projects/acme/index.md" ] \
+     && cmp -s "$G10_PRIOR/projects/acme/legacy.md" "$G10_BASE.01/mddocs/projects/acme/legacy.md" \
+     && [ ! -e "$G10_BASE.01/mddocs/projects/acme/secret.md" ] \
+     && [ -f "$G10_BASE.01/mddocs/projects/migration-manifest.yaml" ] \
+     && [ -f "$G10_BASE.01/mddocs/projects/acme/migration.manifest.yaml" ] \
+     && grep -q 'Preparing target Python environment for project migration' "$WORKDIR/g10_adopt.out" 2>/dev/null \
+     && grep -q 'Acme Project' "$G10_BASE.01/mddocs/projects/index.md" 2>/dev/null \
+     && [ -d "$G10_BASE.00" ] \
+     && [ -z "$(git -C "$G10_BASE.01" status --porcelain 2>/dev/null)" ]; then
+    pass_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, excludes --migrate-exclude, writes provenance, provisions .00, leaves clean tree"
+  else
+    fail_case "AC-0051 (Group10): adopt.sh --migrate-projects preserve-copies raw project content, excludes --migrate-exclude, writes provenance, provisions .00, leaves clean tree (rc=$g10_rc)"
+    tail -60 "$WORKDIR/g10_adopt.out" | sed 's/^/  /'
+  fi
+
+  # Invalid source rejected before any mutation.
+  G10_BAD="$WORKDIR/g10_bad_target"
+  g10_bad_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G10_BAD" --slug BAD --tool none --yes \
+    --migrate-projects "$WORKDIR/does-not-exist" > "$WORKDIR/g10_bad.out" 2>&1 || g10_bad_rc=$?
+  if [ "$g10_bad_rc" -ne 0 ] \
+     && grep -qi 'source not found' "$WORKDIR/g10_bad.out" \
+     && [ ! -e "$G10_BAD.01" ] && [ ! -e "$G10_BAD.00" ]; then
+    pass_case "AC-0050 (Group10): invalid migration source rejected before mutation"
+  else
+    fail_case "AC-0050 (Group10): invalid migration source rejected before mutation (rc=$g10_bad_rc)"
+    tail -30 "$WORKDIR/g10_bad.out" | sed 's/^/  /'
+  fi
+
+  # Confirmation shows migration source for HIL acknowledgment ('n' aborts).
+  G10_CONFIRM="$WORKDIR/g10_confirm_target"
+  g10_confirm_rc=0
+  printf 'n\n' | bash "$ADOPT_SCRIPT" --target "$G10_CONFIRM" --slug CONFIRM \
+    --tool none --migrate-projects "$G10_PRIOR" > "$WORKDIR/g10_confirm.out" 2>&1 || g10_confirm_rc=$?
+  if [ "$g10_confirm_rc" -ne 0 ] \
+     && grep -q 'Migrate projects:' "$WORKDIR/g10_confirm.out" \
+     && grep -Fq "$G10_PRIOR" "$WORKDIR/g10_confirm.out" \
+     && [ ! -e "$G10_CONFIRM.01" ]; then
+    pass_case "AC-0050 (Group10): target confirmation displays migration source; 'n' aborts without creating target"
+  else
+    fail_case "AC-0050 (Group10): target confirmation displays migration source; 'n' aborts without creating target (rc=$g10_confirm_rc)"
+    sed 's/^/  /' "$WORKDIR/g10_confirm.out" | tail -30
+  fi
+
+  # Reject combination with --flow rehome, --regen, or existing git (Flow B) target.
+  G10_RH="$WORKDIR/g10_rehome_target"
+  g10_rh_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G10_RH" --slug RH --flow rehome --tool none --yes \
+    --migrate-projects "$G10_PRIOR" > "$WORKDIR/g10_rehome.out" 2>&1 || g10_rh_rc=$?
+  G10_RG="$WORKDIR/g10_regen_target"
+  g10_rg_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G10_RG" --slug RG --regen --tool none --yes \
+    --migrate-projects "$G10_PRIOR" > "$WORKDIR/g10_regen.out" 2>&1 || g10_rg_rc=$?
+  if [ "$g10_rh_rc" -ne 0 ] && grep -qi 'Flow A' "$WORKDIR/g10_rehome.out" \
+     && [ "$g10_rg_rc" -ne 0 ] && grep -qi 'cannot be combined with --regen' "$WORKDIR/g10_regen.out"; then
+    pass_case "AC-0050 (Group10): --migrate-projects rejected with --flow rehome and --regen"
+  else
+    fail_case "AC-0050 (Group10): --migrate-projects rejected with --flow rehome and --regen"
+    sed 's/^/  /' "$WORKDIR/g10_rehome.out" | tail -15
+    sed 's/^/  /' "$WORKDIR/g10_regen.out" | tail -15
+  fi
+
+  # Dry-run reports migration without creating target/.00 or writing source.
+  G10_DRY="$WORKDIR/g10_dry_target"
+  g10_dry_rc=0
+  bash "$ADOPT_SCRIPT" --target "$G10_DRY" --slug DRY --tool none --yes --dry-run \
+    --migrate-projects "$G10_PRIOR" --migrate-exclude 'acme/secret.md' \
+    > "$WORKDIR/g10_dry.out" 2>&1 || g10_dry_rc=$?
+  if [ "$g10_dry_rc" -eq 0 ] \
+     && grep -q 'would migrate project contexts' "$WORKDIR/g10_dry.out" \
+     && grep -q 'would exclude from migration: acme/secret.md' "$WORKDIR/g10_dry.out" \
+     && [ ! -e "$G10_DRY.01" ] && [ ! -e "$G10_DRY.00" ]; then
+    pass_case "AC-0050 (Group10): --dry-run reports --migrate-projects with zero side effects"
+  else
+    fail_case "AC-0050 (Group10): --dry-run reports --migrate-projects with zero side effects (rc=$g10_dry_rc)"
+    tail -40 "$WORKDIR/g10_dry.out" | sed 's/^/  /'
   fi
 else
   echo "-- Group 1-2: SKIPPED (--skip-e2e) --"
@@ -313,6 +594,78 @@ if [ "$g5_dryrun_only_rc" -eq 0 ]; then
 else
   fail_case "TC-085 adopt.sh: --dry-run alone (no --yes) exits 0 without confirmation (rc=$g5_dryrun_only_rc)"
   sed 's/^/  /' "$WORKDIR/g5_adopt_dryrun_nyes.out"
+fi
+
+# AC-0047: dry-run must not create the .00 sibling workspace (or .01 target).
+if [ ! -e "$WORKDIR/g5_dry_run_target.00" ] && [ ! -e "$WORKDIR/g5_dry_run_target.01" ]; then
+  pass_case "AC-0047 (Group5): adopt.sh --dry-run creates neither .01 target nor .00 HIL workspace"
+else
+  fail_case "AC-0047 (Group5): adopt.sh --dry-run creates neither .01 target nor .00 HIL workspace"
+  ls -ld "$WORKDIR"/g5_dry_run_target.* 2>&1 | sed 's/^/  /'
+fi
+
+# ---------------------------------------------------------------------------
+# Group 6 - interactive --target suggestion must not duplicate the cwd basename
+# (e.g. sandbox/sandbox). Suggestion is <workdir>/my-project, where workdir is
+# cwd (or the clone's parent when invoked from inside the framework clone).
+# ---------------------------------------------------------------------------
+echo ""
+echo "-- Group 6: --target prompt suggestion uses <workdir>/my-project --"
+
+if command -v script >/dev/null 2>&1; then
+  G6_DIR="$WORKDIR/g6_sandbox"
+  mkdir -p "$G6_DIR"
+  G6_EXPECTED="Suggested path:     $G6_DIR/my-project"
+
+  g6_adopt_rc=0
+  ( cd "$G6_DIR" && printf '\n' | timeout 20 script -qec \
+      "bash '$ADOPT_SCRIPT' --slug TEST --tool none --dry-run" /dev/null ) \
+      > "$WORKDIR/g6_adopt.out" 2>&1 || g6_adopt_rc=$?
+  if [ "$g6_adopt_rc" -eq 0 ] && grep -Fq "$G6_EXPECTED" "$WORKDIR/g6_adopt.out" \
+      && ! grep -Fq "Suggested path:     $G6_DIR/g6_sandbox" "$WORKDIR/g6_adopt.out"; then
+    pass_case "Group6 adopt.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+  else
+    fail_case "Group6 adopt.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+    sed 's/^/  /' "$WORKDIR/g6_adopt.out" | tail -40
+  fi
+
+  g6_export_rc=0
+  ( cd "$G6_DIR" && printf '\n' | timeout 20 script -qec \
+      "bash '$EXPORT_SCRIPT' --slug TEST --dry-run" /dev/null ) \
+      > "$WORKDIR/g6_export.out" 2>&1 || g6_export_rc=$?
+  if [ "$g6_export_rc" -eq 0 ] && grep -Fq "$G6_EXPECTED" "$WORKDIR/g6_export.out" \
+      && ! grep -Fq "Suggested path:     $G6_DIR/g6_sandbox" "$WORKDIR/g6_export.out"; then
+    pass_case "Group6 export-framework.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+  else
+    fail_case "Group6 export-framework.sh: interactive suggestion is <workdir>/my-project (not sandbox/sandbox)"
+    sed 's/^/  /' "$WORKDIR/g6_export.out" | tail -40
+  fi
+else
+  echo "SKIP: 'script' not available - cannot simulate a TTY for prompt suggestion test"
+fi
+
+# ---------------------------------------------------------------------------
+# Group 7 - AC-0044: adoption help surfaces the agent migration skill and the
+# implicit destination (no --destination flag).
+# ---------------------------------------------------------------------------
+echo ""
+echo "-- Group 7: AC-0044 - adoption help surfaces ac-project-context-migration --"
+
+g7_adopt_help="$(bash "$ADOPT_SCRIPT" --help 2>&1 || true)"
+if printf '%s\n' "$g7_adopt_help" | grep -q 'ac-project-context-migration'; then
+  pass_case "AC-0044 (Group7): adopt.sh --help surfaces ac-project-context-migration"
+else
+  fail_case "AC-0044 (Group7): adopt.sh --help surfaces ac-project-context-migration"
+  printf '%s\n' "$g7_adopt_help" | sed 's/^/  /'
+fi
+
+g7_export_help="$(bash "$EXPORT_SCRIPT" --help 2>&1 || true)"
+if printf '%s\n' "$g7_export_help" | grep -q 'ac-project-context-migration' \
+    && printf '%s\n' "$g7_export_help" | grep -q 'no --destination flag'; then
+  pass_case "AC-0044 (Group7): export-framework.sh --help surfaces the skill and implicit destination"
+else
+  fail_case "AC-0044 (Group7): export-framework.sh --help surfaces the skill and implicit destination"
+  printf '%s\n' "$g7_export_help" | sed 's/^/  /'
 fi
 
 # ---------------------------------------------------------------------------

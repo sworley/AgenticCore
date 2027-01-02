@@ -60,10 +60,10 @@ of the framework to *run* the export from, so obtain it first (below).
 | `mdbook` | Build documentation | 0.5.x |
 | `direnv` | Credential injection via `.envrc` | 2.x |
 | `pass` | Secrets store (GPG-backed) | 1.7+ |
-| OpenCode or compatible runtime | AI coding agent runtime | latest |
+| OpenCode or Codex (or compatible runtime) | AI coding agent runtime adapter | latest |
 
 > **Toolchain helper:** validate (or install) the docs/dev toolchain - `mdbook`,
-> `mdbook-mermaid`, `typos-cli`, `shellcheck`, `gh`, `jq` - with
+> `mdbook-mermaid`, `typos-cli`, `gh`, `jq` - with
 > `./mddocs/scripts/setup/toolchain.sh --check` (read-only) or `--install` (opt-in).
 > The Python deps (`mcp`, `pyyaml`, `fastmcp`) are provisioned into a project-local
 > `.venv` at adoption time.
@@ -105,7 +105,7 @@ See `CHANGELOG.md` for the current baseline version.
 ### 3-7. Onboard with one command (recommended)
 
 Still in your working directory, `adopt.sh` wraps steps 3-7 (create target, run
-export, validate, generate AI toolchain settings) into a single call:
+export, validate, generate runtime adapter settings) into a single call:
 
 ```sh
 bash ./AgenticCore/mddocs/scripts/setup/adopt.sh --target ./my-project --slug MYPROJECT
@@ -128,9 +128,10 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > project name; the harness appends `.01` to create the lead-engineer management layer.
 > So `--target ./my-project` becomes `./my-project.01`, and `--target ./myproject.v0.01`
 > becomes `./myproject.v0.01.01` (a base that already ends in `.01` still gets the
-> management-layer `.01` on top). `.00` (HIL) and `.02`+ (worker) benches are then
-> provisioned as siblings in the same parent: `./myproject.v0.01.00`, `./myproject.v0.01.02`,
-> ... The base name is your own choice; only the `.01` layer suffix is enforced at adoption.
+> management-layer `.01` on top). A fresh adoption also provisions the `.00` HIL
+> workspace as a sibling in the same parent (`./myproject.v0.01.00`); `.02`+ worker
+> benches are provisioned later as siblings (`./myproject.v0.01.02`, ...). The base
+> name is your own choice; only the `.01` layer suffix is enforced at adoption.
 
 > **A project-local Python environment is provisioned for you.** As part of
 > onboarding, `adopt.sh` creates `<project>/.venv` and installs the harness's
@@ -138,6 +139,26 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > rag-docs), then validates the modules import. It also builds `.envrc` from
 > `.envrc.template` so the venv is **sourced automatically when you `cd`** into
 > the project (run `direnv allow` once). To re-provision: `./mddocs/scripts/setup/python-env.sh`.
+>
+> **The `.00` HIL workspace is provisioned for you (Step 9).** After the `.01`
+> repository/initial commit exists, `adopt.sh` creates the sibling `.00` worktree
+> (`workspace/owner`, Pattern H, `hil-assistant`, `locked: true`), adds its
+> bench-registry entry with the real created date, and commits adoption-generated
+> tracked changes in `.01` (registry + adapter outputs) so the working tree is clean
+> after adoption (untracked/customer files are never staged). Agents never
+> auto-provision `.00`; HIL-directed provisioning uses the same
+> `provision-bench.sh --pattern h` command.
+
+> **Carrying existing project contexts?** Add `--migrate-projects <prior-harness>`
+> to `adopt.sh` during Flow A adoption (validated pass-through to
+> `export-framework.sh`; source is read-only and shown in the target confirmation).
+> It uses preserve/raw import (ADR-0049): project-context files and activity
+> artifacts copy byte-for-byte, framework-doc findings are advisory, only
+> secrets/credentials/CUI block, and migration provenance is recorded in
+> `mddocs/projects/migration-manifest.yaml`. Customer source repositories stay in
+> `.00`; references outside `mddocs/` are not verified or rewritten. Use the
+> `ac-project-context-migration` skill for an already-adopted harness. See
+> [migrate-projects.md](mddocs/scripts/migrate-projects.md).
 
 > **The harness doesn't prescribe an agent runtime.** The core is tool-agnostic
 > (roles, process, benches, MCP servers). `--tool` selects an optional adapter -
@@ -150,8 +171,10 @@ anything other than `y`/`yes`) to abort - then re-run with the correct `--target
 > `--tool opencode` generates local opencode config + a `start-opencode.sh`;
 > `--tool codex` writes a `.codex/` reference + a `start-codex.sh`. Each start
 > script `cd`s into the project root so opencode/codex uses the local config
-> (your global config still applies). See
-> [Tooling Contract](mddocs/management/tooling/tooling-contract.md).
+> (your global config still applies). Regardless of the selected tool (including
+> `--tool none`), the adopter root `AGENT.md` and Codex-loaded `AGENTS.md` are both
+> always shipped and kept synchronized; switching runtimes does not require
+> re-adoption. See [Tooling Contract](mddocs/management/tooling/tooling-contract.md).
 
 > **Scripted / non-interactive use:** pass `-y` / `--yes` to skip the confirmation
 > prompt. Use this in CI pipelines or wrapper scripts where the path is already
@@ -191,7 +214,7 @@ mkdir -p ./my-project
 
 > **Why `.01`?** The `.01` suffix marks this as your lead-engineer management plane -
 > the long-living workspace that owns your task queue and provisions other benches.
-> Your agent runtime (OpenCode/AI toolchain) recognizes the `.01` namespace and operates
+> Your agent runtime (OpenCode/Codex adapter) recognizes the `.01` namespace and operates
 > as `lead-engineer` within it (`.00` = HIL, `.02`+ = workers). Tooling such as
 > `git-sync.sh` also derives your project/group name by stripping this suffix. See the
 > [Bench Model](mddocs/management/architecture/bench/bench-model.md) for the full namespace hierarchy.
@@ -243,7 +266,8 @@ bash mddocs/scripts/setup/tool-adapter.sh --tool opencode
 ### 8. Open an agentic session
 
 ```sh
-opencode   # or: opencode
+./start-opencode.sh   # OpenCode
+./start-codex.sh      # Codex (if configured)
 ```
 
 Say: **"Lead-engineer, session open"** - as an adopter you operate as
@@ -272,19 +296,22 @@ workflow once your environment is set up.
 
 ```
 .agents/          Canonical agent definitions (source of truth)
-.agentic/          AI toolchain config - agents auto-synced from .agents/
 .opencode/        OpenCode config - agents auto-synced from .agents/
-.core/work/            Session state and relay notes
+.codex/           Codex project-scoped agents - auto-synced from .agents/
+.core/            Governance + enforcement layer (Core.md, invariants.md, hooks/, work/)
 mddocs/           mdBook source - all documentation lives here
-  adr/            Architecture Decision Records
-  management/reference/adoption/  Adoption & onboarding guides
-  management/  Primary taxonomy home
-  examples/       Worked examples
-  release-notes/  Per-release frozen release notes
+  adr/            Historical Architecture Decision Records (ADR-0000..ADR-0028)
+  management/     Primary taxonomy home
+    governance/decisions/  Active Architecture Decision Records (ADR-0029 onward)
+    reference/adoption/    Adoption & onboarding guides
+    reference/examples/    Worked examples
+    agentic/procedures/    Framework procedures and harness machinery
+    delivery/releases/     Per-release frozen release notes + running UNRELEASED draft
   scripts/        Operational scripts
 tasks.yaml        Task queue - .01 is sole writer
 PROCESS.md        Governance, roles, lifecycle, and hard rules
-AGENT.md         Lead-engineer persona and session procedures
+AGENT.md          Root operational instructions (baseline-steward persona in framework repo)
+AGENTS.md         Codex-loaded synchronized copy of AGENT.md
 bench-registry.yaml  Registered worktree benches
 ```
 
@@ -296,7 +323,7 @@ bench-registry.yaml  Registered worktree benches
 4. Work on the bench; commit artifacts to the feature branch
 5. Set status to `branch_ready`; request HIL review
 6. HIL LGTM → merge to `dev` (no-ff); task moves to `merged`
-7. Tear down bench (requires HIL authorization)
+7. Tear down bench (requires HIL authorization; branch remains durable per ADR-0051)
 
 Releases are curated separately from `dev` onto `main` - see
 `mddocs/management/delivery/release-process.md`.
@@ -313,14 +340,21 @@ bash .agents/sync-agents.sh
 
 ### Adding an ADR
 
-Copy `mddocs/adr/adr-template.md` → `mddocs/adr/adr-NNNN-title.md`.
-Update `mddocs/adr/index.md` and `mddocs/SUMMARY.md`.
+New ADRs are created under `mddocs/management/governance/decisions/` (ADR-0029
+D1/D2, ADR-0035 D5) using the flat global `ADR-NNNN` sequence; the template is
+`mddocs/adr/adr-0000-template.md`. Add the record to
+`mddocs/management/governance/decisions/index.md` and `mddocs/nav.yaml`, regenerate
+`SUMMARY.md` with `python3 mddocs/scripts/generate-summary.py` (never hand-edit
+`SUMMARY.md`), and regenerate `knowledge-map.md` with
+`python3 mddocs/scripts/generate-knowledge-map.py`. Released ADRs are never edited
+in place: a new superseding ADR carries the decision forward and is recorded in
+`mddocs/management/governance/decisions/supersession-ledger.yaml` (ADR-0035).
 
 ### Security-relevant changes
 
 Any change to agent definitions, hooks, plugins, CI pipeline, or credential plumbing
 requires a two-pass review (implementing agent self-review + adversarial security-reviewer pass)
-before HIL acceptance. See `PROCESS.md §6`.
+before HIL acceptance. See `PROCESS.md §8`.
 
 ---
 
@@ -335,10 +369,12 @@ mdbook serve mddocs/
 Key sections:
 
 - `mddocs/management/reference/adoption/` - getting started, repository structure, visual overview
-- `mddocs/management/agentic/procedures/` - framework procedures and runbooks
-- `mddocs/faq/` - distilled Q&A from working sessions, each linked to its canonical source
-- `mddocs/adr/` - architecture decisions (ADR-0001 through ADR-0027)
-- `mddocs/examples/` - worked examples: ticket lifecycle, bench session, ADR process, release
+- `mddocs/management/agentic/procedures/` - framework procedures and harness machinery
+- `mddocs/management/reference/q-and-a/` - distilled Q&A from working sessions, each linked to its canonical source
+- `mddocs/management/governance/decisions/` - active architecture decisions (ADR-0029 onward; decision index + knowledge map)
+- `mddocs/adr/` - historical architecture decisions (ADR-0000 through ADR-0028; superseded/coexistence record, ADR-0035)
+- `mddocs/management/reference/examples/` - worked examples: ticket lifecycle, bench session, ADR process, release
+- `mddocs/management/delivery/` - release process, release records, and the running `UNRELEASED` draft
 
 ---
 

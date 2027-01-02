@@ -3,8 +3,10 @@
 # cd'ing here isolates the directory so opencode picks up ./opencode.json;
 # your global ~/.config/opencode still applies (deep-merged).
 #
-# AGENTICCORE_PROFILE records the resolved model profile (profiles.yaml) so a
-# profile-aware launcher can honor it. Override at runtime with:
+# AGENTICCORE_PROFILE records the selected model-profile name (profiles.yaml) for
+# profile-aware tooling. OpenCode does not consume it (or profiles.yaml behavior
+# axes) to select a model/provider - configure the runtime model in opencode.json,
+# opencode.json.local, or global OpenCode config. Override the recorded value with:
 #   AGENTICCORE_PROFILE=<name> ./start-opencode.sh
 set -euo pipefail
 export AGENTICCORE_PROFILE="${AGENTICCORE_PROFILE:-openai-medium}"

@@ -43,7 +43,7 @@ run() {
 run "metadata registry + vocabulary reconcile" \
   python3 "${REPO_ROOT}/mddocs/scripts/reconcile-metadata-registry.py" --check
 run "link + em-dash check" \
-  "${REPO_ROOT}/mddocs/scripts/check-links.sh" --summary-only
+  "${REPO_ROOT}/mddocs/scripts/check-links.sh" --summary-only --exclude-project-contexts
 run "nav manifest -> SUMMARY sync" \
   python3 "${REPO_ROOT}/mddocs/scripts/generate-summary.py" --check
 run "mdbook build" \

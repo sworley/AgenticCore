@@ -15,7 +15,7 @@ decisions get a new ADR that references the one it replaces.
 
 | ID | Title | Status | Date |
 |---|---|---|---|
-| [ADR-0001](adr-0001-bootstrap-architecture.md) | Bootstrap Architecture | accepted | 2026-06-22 |
+| [ADR-0001](adr-0001-bootstrap-architecture.md) | Bootstrap Architecture | superseded (by ADR-0045) | 2026-06-22 |
 | [ADR-0002](adr-0002-mcp-rag-docs.md) | mcp-rag-docs - Local BM25 Search MCP Server | accepted | 2026-06-22 |
 | [ADR-0003](adr-0003-mcp-stdio-architecture.md) | Local stdio MCP Architecture | accepted | 2026-06-22 |
 | [ADR-0004](adr-0004-main-branch-protection.md) | `main` Branch Protection and Immutability | superseded | 2026-06-25 |
@@ -46,7 +46,7 @@ decisions get a new ADR that references the one it replaces.
 | [ADR-0016](adr-0016-agentic-toolchain-secret-management.md) | Agentic Toolchain Secret Management | accepted | 2026-07-02 |
 | [ADR-0017](adr-0017-outer-dependencies-and-portability.md) | Outer Dependencies and Portable Configuration | accepted | 2026-07-02 |
 | [ADR-0018](adr-0018-credential-injection-pattern.md) | Credential Injection Pattern | accepted | 2026-07-02 |
-| [ADR-0019](adr-0019-role-hierarchy-persona-convention-security-audit-contract.md) | Role Hierarchy, Persona Convention, Bounded-Context Worker Axiom, Reviewer Ledger as Framework Primitive, and Delegation Autonomy Boundary | accepted | 2026-07-10 |
+| [ADR-0019](adr-0019-role-hierarchy-persona-convention-security-audit-contract.md) | Role Hierarchy, Persona Convention, Bounded-Context Worker Axiom, Reviewer Ledger as Framework Primitive, and Delegation Autonomy Boundary | superseded (by ADR-0050) | 2026-07-10 |
 | [ADR-0020](adr-0020-default-model-selection.md) | Default Model Selection for opencode Sessions | accepted | 2026-07-21 |
 | [ADR-0021](adr-0021-per-agent-model-tiering.md) | Per-Agent Model Tiering (Opt-In Overrides on Top of the Default) | accepted | 2026-07-29 |
 | [ADR-0022](adr-0022-git-pre-commit-permission-order-check.md) | Git-Native Pre-Commit Permission-Order Check and Install-Only Hook Installer | proposed | 2026-07-30 |
@@ -57,11 +57,14 @@ decisions get a new ADR that references the one it replaces.
 | [ADR-0027](adr-0027-authoring-agent-execution-model.md) | Authoring-Agent Execution Model - Execution-Light Workers, Lead-Run Gates | accepted | 2026-08-21 |
 | [ADR-0028](adr-0028-customer-plane-provisioning.md) | Customer/Project Plane Provisioning - Clone into `.00`, Gitignore in `.01` | accepted | 2026-11-02 |
 
-**Adding a new ADR**
+**Adding a new ADR (historical index note)**
 
-Copy [ADR-0000 Template](adr-0000-template.md) to `adr-NNNN-short-title.md`,
-fill in the fields, and add a row to this index. Update `SUMMARY.md` to include
-the new file. Set status to `proposed` until accepted by HIL.
+This index is the historical ADR-0000 through ADR-0028 record (`lifecycle:
+superseded`, `primary: false`). Do **not** add new ADRs here. New ADRs are created in
+`mddocs/management/governance/decisions/` using [ADR-0000 Template](adr-0000-template.md),
+registered in the active [`decisions/index.md`](../management/governance/decisions/index.md),
+`mddocs/nav.yaml` (regenerate `SUMMARY.md`), and `knowledge-map.md`; see ADR-0029,
+ADR-0035, and the current ADR walkthrough.
 
 **Status values**
 

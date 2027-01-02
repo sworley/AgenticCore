@@ -18,7 +18,7 @@ log that survives context compaction and session boundaries.
 
 ## The Problem
 
-AI toolchain's auto-compact and context-window compression preserve *outcome* (what
+The runtime's auto-compact and context-window compression preserve *outcome* (what
 changed, captured in git commits and memory notes) but discard *reasoning* - the
 conversational NLU layer. That layer is what allows a follow-on session to understand
 rather than just re-execute. Without it, a new session must reconstruct intent from
@@ -32,7 +32,7 @@ artifacts alone, which leads to:
 
 ## Solution
 
-A single hook script (`session-logger.py`) wires into three AI toolchain hook events:
+A single hook script (`session-logger.py`) wires into three runtime hook events:
 
 | Event | What is captured |
 |-------|-----------------|
@@ -51,9 +51,9 @@ Output is a plain-text append-only log at `_scratch/sessions/YYYY-MM-DD_<session
 
 [14:00:01Z] USER: Can we build a session logging system...
 
-[14:00:05Z] BASH: ls AgenticCore.v1/.agentic/hooks/
+[14:00:05Z] BASH: ls .core/hooks/
 
-[14:00:12Z] WRITE: AgenticCore.v1/.agentic/hooks/session-logger.py
+[14:00:12Z] WRITE: .core/hooks/session-logger.py
 
 [14:00:14Z] AGENT(docs-engineer) [bg]: Write runbook for session-reasoning-log
   prompt: Write a runbook documenting...
@@ -87,7 +87,7 @@ one*, but not the internal agent calls.
 
 If the reasoning behind individual workflow subagent calls matters, either:
 1. Use top-level `Agent` tool calls for work that needs to be traced
-2. Read the workflow journal at `.agentic/sessions/<run-id>/journal.jsonl` (contains
+2. Read the workflow journal at `_scratch/sessions/<run-id>/journal.jsonl` (contains
    every subagent's return value but not their intermediate reasoning)
 
 ---
@@ -170,27 +170,28 @@ you to re-read the full conversation history. Use it to:
 
 ## Hook Registration
 
-The hook is registered in `.agentic/settings.local.json` (gitignored - machine-local).
-The template at `.agentic/settings.local.json.template` includes the blocks so they
-survive a settings rebuild:
+The hook is registered in the live machine-local hook settings file (gitignored -
+machine-local), derived from the committed template
+`.core/bootstrap/settings.local.json.template`. Wire `session-logger.py` for the
+runtime's user-prompt, post-tool-use, and stop events; the equivalent event blocks are:
 
 ```json
 "UserPromptSubmit": [
-  { "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.agentic/hooks/session-logger.py\"" }] }
+  { "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.core/hooks/session-logger.py\"" }] }
 ],
 "PostToolUse": [
   {
     "matcher": "Agent|Workflow|Bash|Edit|Write|NotebookEdit",
-    "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.agentic/hooks/session-logger.py\"" }]
+    "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.core/hooks/session-logger.py\"" }]
   }
 ],
 "Stop": [
-  { "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.agentic/hooks/session-logger.py\"" }] }
+  { "hooks": [{ "type": "command", "command": "python3 \"${REPO_ROOT}/.core/hooks/session-logger.py\"" }] }
 ]
 ```
 
 > **Note:** The hook takes effect after a session restart. The current session will not
-> log until you restart AI toolchain.
+> log until you restart the runtime.
 
 ---
 
@@ -198,20 +199,20 @@ survive a settings rebuild:
 
 | Tool | Captures | Survives compact? |
 |------|---------|-------------------|
-| Memory notes | Facts, decisions, current state | Yes (written explicitly) |
+| Session-state note | Facts, decisions, current state (ADR-0046) | Yes (written explicitly) |
 | Git commits | What changed, outcome | Yes |
 | `session-close-reminder.py` | Dirty worktree warning at Stop | Yes (fires next turn) |
 | **Session reasoning log** | Intent, reasoning, turn flow | **Yes (on disk, automatic)** |
 
-The session reasoning log complements but does not replace the end-of-focus memory write.
-Memory notes are written deliberately and cover what to do next; the log is automatic and
-covers how you got there.
+The session reasoning log complements but does not replace the session-state note.
+Session-state notes are written deliberately and cover what to do next; the log is
+automatic and covers how you got there.
 
 ---
 
 ## Source
 
-Hook script: `.agentic/hooks/session-logger.py`
+Hook script: `.core/hooks/session-logger.py`
 
 Related:
 - [Runbook: Session Continuity](session-continuity.md)

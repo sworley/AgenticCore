@@ -25,7 +25,7 @@ the gap during bootstrap review.
   title: "Git CI - mdBook Pages pipeline"
   description: "Configure .git-ci.yml to build mdBook and publish to Git Pages."
   acceptance_criteria:
-    - "Pipeline passes on push to main"
+    - "Pipeline passes on the pull request"
     - "Pages URL is accessible"
   priority: P2
   size: S
@@ -93,7 +93,7 @@ Commits on the bench branch:
 ```
 feat: add Git CI pipeline for mdBook Pages [TC-002]
 
-- build-docs job: cargo-cached mdbook build on push to main/release/*
+- build-docs job: mdbook build + link/metadata checks on pull requests and push to main
 - pages job: copies mddocs/book/ to public/ for Git Pages
 - rust cache keyed to mdbook version to avoid reinstall on every run
 ```
@@ -138,34 +138,41 @@ Branch: `feat/TC-002-add-ci-pipeline` at `a3f9c12`. Ready for your review."*
 
 HIL reviews the diff on the branch. Signals: *"lgtm"*
 
-Lead-engineer merges immediately on receipt:
+`.01` Lead-Engineer prepares the PR title/summary; the HIL creates and merges the
+pull request. In this framework `dev` is the integration branch and both `dev` and
+`main` are PR-only (ADR-0026/ADR-0036). In an adopter repository, use its chosen
+integration branch; if no remote is configured, `.01` performs the approved local
+integration under the repository's policy.
 
 ```sh
-git checkout main
+# Example local integration in a repository without a remote:
+git checkout dev
 git merge --no-ff feat/TC-002-add-ci-pipeline \
   -m "feat: add Git CI pipeline for mdBook Pages [TC-002]"
-git push origin main
+# Do NOT push directly to dev/main; the HIL merges the PR.
 ```
 
-Updates `tasks.yaml`:
+After the final PR lands, `.01` records the terminal state in `tasks.yaml` (single-PR
+finalization, ADR-0046):
 
 ```yaml
   status: merged
-  completed_at: 2026-06-23
-  updated: 2026-06-23
+  merged_to: dev
+  completed_at: "2026-06-23T00:00:00"
+  updated: "2026-06-23"
 ```
 
 ---
 
 ## 7. Bench Teardown
 
-Lead-engineer requests teardown authorization: *"Tearing down `.02` - TC-002 merged."*
+`.01` Lead-Engineer requests teardown authorization: *"Tearing down `.02` - TC-002 merged."*
 
 HIL: *"Go ahead."*
 
 ```sh
 git worktree remove ~/dev/my-project.02
-git branch -d feat/TC-002-add-ci-pipeline
+# Retain the bench branch (ADR-0051); retire it only on explicit HIL direction.
 ```
 
 Updates `bench-registry.yaml`:
@@ -173,12 +180,16 @@ Updates `bench-registry.yaml`:
   status: torn_down
 ```
 
+The branch stays durable after worktree removal. `.01` integrates it into the
+repository integration branch only if the HIL selects it for integration.
+
 ---
 
 ## Key Points
 
 - The lead-engineer never executes the task work - that happens on `.02`
 - Bench leads relay through `relay-pending.md`; they never write `tasks.yaml` directly
-- LGTM triggers an immediate merge - no additional confirmation step
-- Bench teardown is a separate HIL authorization, distinct from LGTM on the work
+- LGTM triggers the HIL-owned merge/PR flow - no additional confirmation step
+- Bench teardown is a separate HIL authorization, distinct from LGTM on the work;
+  teardown removes the worktree, not the durable branch
 - The commit message carries the ticket ID - searchable in `git log`

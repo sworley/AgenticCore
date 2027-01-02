@@ -10,18 +10,19 @@ purpose: Build and publish the mdBook documentation site
 
 # Procedure: Build and Publish mdBook
 
-**Purpose:** Build the mdBook documentation locally and/or trigger Git Pages publication.
+**Purpose:** Build the mdBook documentation locally and validate it through the
+repository CI workflow.
 
-**Script:** Manual (see CI for automated publish)
-**When to run:** Before any review session; CI runs automatically on push to main
+**Script:** Manual local build; CI workflow `.github/workflows/ci.yml`
+**When to run:** Before any review session; CI runs on pull requests and pushes to `main`
 
 ---
 
 ## Prerequisites
 
 - `mdbook` installed: `cargo install mdbook`
-- `mdbook-mermaid` installed: `cargo install mdbook-mermaid`
-- `mddocs/SUMMARY.md` is up to date
+- `mdbook-mermaid` installed (if diagrams are rendered)
+- `mddocs/SUMMARY.md` is up to date with `mddocs/nav.yaml`
 
 ---
 
@@ -33,7 +34,7 @@ purpose: Build and publish the mdBook documentation site
 mdbook build mddocs/
 ```
 
-Output is written to `mddocs/book/`. This directory is gitignored.
+Output is written to `mddocs/book/` (gitignored).
 
 ### Serve locally
 
@@ -46,36 +47,46 @@ Serves with live-reload on file changes.
 
 ### Clean build
 
+Use mdbook's own clean; do not delete managed files directly:
+
 ```sh
-rm -rf mddocs/book/
-mdbook build mddocs/
+cd mddocs && mdbook clean
+cd .. && mdbook build mddocs/
 ```
 
 ---
 
-## CI/CD Publish (Git Pages)
+## CI Validation (`.github/workflows/ci.yml`)
 
-The pipeline in `.git-ci.yml` (TC-002) builds and publishes on every push to `main`.
+The `verify` job runs on every pull request and on push to `main`. It runs `mdbook
+build`, the internal link check, metadata reconciliation, privacy/opencode checks, the
+harness CVE scan, bash syntax checks, Agent-Ops gate, the Python unit suite, and the
+adopt/provision/export harnesses.
 
-To trigger manually:
-```sh
-git push origin main
-```
+This procedure does not assume a separate Pages deployment workflow or a `.git-ci.yml`
+file; publishing (if configured by the adopting repository) is an external
+CI/CD/infrastructure concern outside the harness.
 
-Pages URL format: `https://<namespace>.git.example.com/<project>/`
+To trigger CI validation, branch/push per the repository PR flow - do not push directly
+to `main` (PR-only per ADR-0036).
 
 ---
 
 ## SUMMARY.md Maintenance
 
-Every new document must be added to `mddocs/SUMMARY.md` before build.
-Omitting a file from SUMMARY.md does not prevent building, but the file
-will not appear in the navigation.
+`mddocs/SUMMARY.md` is generated from `mddocs/nav.yaml`. Never hand-edit it. Register a
+new page in `mddocs/nav.yaml`, then regenerate and verify:
 
-Format:
-```markdown
-- [Page Title](path/to/file.md)
-  - [Nested Page](path/to/nested.md)
+```sh
+python3 mddocs/scripts/generate-summary.py
+python3 mddocs/scripts/generate-summary.py --check
+```
+
+Format of the nav entry:
+
+```yaml
+- path: path/to/file.md
+  title: Page Title
 ```
 
 ---
@@ -83,6 +94,8 @@ Format:
 ## Verification
 
 - [ ] `mdbook build mddocs/` exits 0
+- [ ] `python3 mddocs/scripts/generate-summary.py --check` passes
+- [ ] `./mddocs/scripts/check-links.sh` passes
 - [ ] `mddocs/book/index.html` exists
 - [ ] All expected pages present in `mddocs/book/`
 - [ ] Mermaid diagrams render correctly (check in browser)
@@ -91,5 +104,6 @@ Format:
 
 ## Rollback
 
-Local build: `rm -rf mddocs/book/`
-Published pages: Revert the commit that broke pages and push to main.
+Local build: `cd mddocs && mdbook clean`. For a published site or broken change, roll
+forward with a fix branch and a HIL-owned PR; never rewrite/force-push `main` or `dev`
+(ADR-0004/ADR-0036).

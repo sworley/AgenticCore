@@ -9,37 +9,70 @@ domain: Management
 # Backlog
 
 This page mirrors the current state of `tasks.yaml` for human-readable review.
-The authoritative source is always `tasks.yaml` - this page is updated by the baseline-steward
-at session close.
+The authoritative source is always `tasks.yaml`; this page is maintained by
+`.01` Lead-Engineer at session close.
 
 | ID | Title | Status | Priority | Agent | Updated |
 |---|---|---|---|---|---|
-| TC-001 | Bootstrap framework scaffold | merged | P1 | lead-engineer | 2026-06-22 |
-| TC-002 | Git CI - mdBook Pages pipeline | merged | P2 | release-engineer | 2026-06-26 |
-| TC-003 | Pattern A framework flavor - baseline-steward template + AGENT.md update | merged | P2 | baseline-steward | 2026-06-29 |
-| TC-004 | MCP documentation - low-priority gaps from v0.0.1 audit | backlog | P3 | docs-engineer | 2026-06-24 |
-| TC-005 | Guardrail gap analysis - close all gaps vs example-project.01 | merged | P2 | docs-engineer | 2026-06-26 |
-| TC-006 | Tool-support gap analysis - scripts, runbooks, ADRs vs example-project.01 | merged | P2 | docs-engineer | 2026-06-26 |
-| TC-007 | Tool-support adoption - Phase 1 (adopt-ready items) | merged | P2 | docs-engineer | 2026-06-29 |
-| TC-008 | Tool-support adoption - Phase 2 (adapt items) | backlog | P2 | docs-engineer | 2026-06-29 |
-| TC-009 | Onboarding gaps - fix first-user setup path | merged | P1 | ops-engineer | 2026-06-29 |
-| TC-010 | Fix AGENT.md bench merge clobber - Option C (tool-agnostic bench assignment) | merged | P1 | ops-engineer | 2026-06-29 |
-| TC-011 | Add check_dotfiles() to session-close-reminder.py | merged | P1 | ops-engineer | 2026-06-29 |
-| TC-012 | Add mdbook build validation rule to AGENT.md | merged | P1 | baseline-steward | 2026-06-29 |
-| TC-013 | Port dotfiles artifacts from example-project.01 (EXAMPLE-183) | backlog | P2 | docs-engineer | 2026-06-29 |
-| TC-014 | Add .bench/ and relay-pending.md to .gitignore | merged | P1 | lead-engineer | 2026-06-29 |
-| TC-015 | Script companion runbook gap - 4 missing runbooks + upstream location policy | backlog | P2 | docs-engineer | 2026-06-30 |
-| TC-016 | Onboarding - MCP server initialization and validation step | backlog | P2 | ops-engineer | 2026-06-30 |
-| TC-017 | Automate mdbook internal link validation - mdbook-linkcheck compatibility gap | merged | P2 | ops-engineer | 2026-06-30 |
+| AC-0001 | Initialize AgenticCore baseline | merged | P1 | lead-engineer | 2026-11-02 |
+| AC-0002 | Formalize framework release & baseline process (leads to v0.6.0) | released | P1 | baseline-steward | 2026-11-08 |
+| AC-0003 | Release v0.6.0 | released | P1 | baseline-steward | 2026-11-08 |
+| AC-0004 | Align bench tooling task slug to AC-NNNN | released | P2 | ops-engineer | 2026-11-09 |
+| AC-0005 | Migrate AP namespace to AC across ADRs and reference docs | released | P2 | baseline-steward | 2026-11-09 |
+| AC-0006 | Complete AP to AC namespace migration (bench-status, severance test, comments) | released | P2 | ops-engineer | 2026-11-09 |
+| AC-0007 | Dependency update: mcp 1.28.1 -> 1.30.0 | released | P2 | ops-engineer | 2026-11-09 |
+| AC-0008 | Dependency update: fastmcp 3.4.2 -> 3.4.10 | released | P2 | ops-engineer | 2026-11-09 |
+| AC-0009 | Dependency update: fastmcp-slim 3.4.2 -> 3.4.10 | released | P3 | ops-engineer | 2026-11-09 |
+| AC-0010 | Release v0.7.0 | released | P1 | baseline-steward | 2026-11-09 |
+| AC-0011 | Seed next release baseline (v0.8.0) | merged | P3 | baseline-steward | 2026-11-24 |
+| AC-0012 | HIL submission: adopt documentation and knowledge taxonomy (ADR-0029) | merged | P1 | baseline-steward | 2026-11-12 |
+| AC-0013 | Annotate script frontmatter contracts (ADR-0029 D4 implementation) | released | P1 | baseline-steward | 2026-11-18 |
+| AC-0014 | Wire allowed_in_adopter_repos to export-framework.sh shipping (bootstrap exclusion) | released | P2 | baseline-steward | 2026-11-18 |
+| AC-0015 | Adopt management tooling as canonical reusable tooling home | released | P2 | baseline-steward | 2026-11-24 |
+| AC-0016 | ADR evolution convention: forward-only supersede and supersession ledger | released | P2 | baseline-steward | 2026-11-24 |
+| AC-0017 | Adopt GitHub branch-protection rulesets for main and dev | released | P2 | baseline-steward | 2026-11-24 |
+| AC-0018 | Release v0.8.0 | released | P1 | baseline-steward | 2026-11-24 |
+| AC-0019 | Add aws-architect agent (AWS GovCloud SME) | released | P2 | ai-engineer | 2026-12-03 |
+| AC-0020 | Simplify adopter upgrade path (upgrade-check decision gate) | released | P2 | lead-engineer | 2026-12-03 |
+| AC-0021 | Plane-scoped content privacy (ADR-0042 supersedes ADR-0006) | released | P2 | lead-engineer | 2026-12-03 |
+| AC-0022 | Codex project-scoped agent surface (.codex/agents/) | released | P2 | lead-engineer | 2026-12-03 |
+| AC-0023 | Adoption-time project migration + clean mdBook navigation | released | P2 | lead-engineer | 2026-12-10 |
+| AC-0024 | mdBook nav generator (nav.yaml + generate-summary.py + ac-nav skill) | released | P2 | lead-engineer | 2026-12-10 |
+| AC-0025 | Taxonomy directory reorg (phase B) + legacy location consolidation | released | P3 | lead-engineer | 2026-12-10 |
+| AC-0026 | Re-adopt the adoption toolchain + runtime-context boundary control (supersede ADR-0032) | released | P2 | baseline-steward | 2026-12-09 |
+| AC-0027 | Release v1.1.0 | released | P1 | baseline-steward | 2026-12-12 |
+| AC-0028 | Add additive per-file project-context recovery + disposition contract (migrate-projects.py) | merged | P2 | lead-engineer | 2026-12-14 |
+| AC-0029 | Add project-context assurance/certification contract (verify-before-trust; ADR-0044) | merged | P2 | lead-engineer | 2026-12-14 |
+| AC-0030 | Harness scratch-space boundary + safe .tmp cleanup + worktree-teardown enforcement | merged | P1 | baseline-steward | 2026-12-24 |
+| AC-0031 | Reconcile .core session-state working-files contract: machine-local notes + ADR-0045 D10 clarification | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0032 | Drop phantom next-release-notes scratch; UNRELEASED.md is the single running release-notes draft | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0033 | Clean stale ADR/taxonomy references and README taxonomy guidance (Gap 3) | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0034 | Enforce and backfill session-state Decision Ledger blocks (Gap 4) | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0035 | Correct worktree location guidance in .core/work/README.md (peer benches; Gap 5) | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0036 | Anchor the session-state/working-files contract in ADR-0046 (Gap 6) | merged | P2 | baseline-steward | 2026-12-28 |
+| AC-0037 | Harden migrate-projects adopt flow: source discovery, coverage preflight, safe frontmatter, merge nav/SUMMARY, destination gates | merged | P1 | baseline-steward | 2026-12-29 |
+| AC-0038 | Clean up adopt.sh header/help notes and step labels | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0039 | Single-PR task finalization: record merged state in the ticket's final PR; remove verify CI row from PR template | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0040 | Align profile/model documentation with current behavior (contract tightening) | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0041 | Align MCP server dependency pins with mcp 1.30.0 / fastmcp 3.4.10 and confirm explicit stdio | merged | P1 | baseline-steward | 2026-12-29 |
+| AC-0042 | Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox) | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0043 | Improve adopt onboarding output UX: suppress intermediate export cold-start, quiet Python install, final next-step block at bottom | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0044 | Make ac-project-context-migration the primary post-adopt entry point | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0045 | Fix toolchain version comparison, platform-aware installers, and stop managing shellcheck | merged | P2 | baseline-steward | 2026-12-29 |
+| AC-0046 | Fix Codex MCP wiring (omit explicit server cwd) and exclude machine-local session-state notes from export | merged | P1 | baseline-steward | 2026-12-29 |
+| AC-0047 | Provision .00 as part of fresh adoption, remove agent auto-provisioning, harden overlays, and close the upgrade .00 gap | merged | P1 | baseline-steward | 2026-12-30 |
+| AC-0048 | Add Step 9 working-tree cleanup: commit adoption-generated tracked changes in .01 | merged | P2 | baseline-steward | 2026-12-30 |
+| AC-0049 | Ensure rag-docs MCP starts at adoption: require all manifest servers and preflight initialize handshake | merged | P1 | baseline-steward | 2026-12-30 |
+| AC-0050 | Add --migrate-projects pass-through to adopt.sh with source validation and confirmation | merged | P2 | baseline-steward | 2026-12-30 |
+| AC-0051 | Add project-plane preserve import, migration provenance, and scoped reference/gate policy | merged | P1 | baseline-steward | 2026-12-30 |
+| AC-0052 | Fix --migrate-projects PyYAML failure during adoption | merged | P1 | baseline-steward | 2026-12-30 |
+| AC-0053 | Expose --migrate-exclude pass-through during adoption and clarify failed-export retry state | merged | P1 | baseline-steward | 2026-12-30 |
+| AC-0054 | Simplify preserve migration provenance to compact snapshot digests; make per-file hashes opt-in | merged | P2 | baseline-steward | 2026-12-31 |
+| AC-0055 | Document authority hierarchy, synchronized specification, and command/workbench ADRs | merged | P1 | baseline-steward | 2026-12-31 |
+| AC-0056 | Align derived docs, quick reference, persona/roster model, and workbench workflows | merged | P1 | baseline-steward | 2026-12-31 |
+| AC-0057 | Fix Codex agent runtime wiring, delegation/skill protocol, and adapter drift | merged | P0 | baseline-steward | 2026-12-31 |
+| AC-0058 | Align documentation with current ADRs and durable-item references | merged | P1 | baseline-steward | 2026-12-31 |
 
----
+**Open items:** (none)
 
-| TC-018 | Framework/adopter reconciliation model - change propagation policy and ADR namespace strategy | backlog | P2 | docs-engineer | 2026-06-30 |
-| TC-019 | EXAMPLE reconciliation audit - adopter decisions that belong in framework ADR record | merged | P2 | docs-engineer | 2026-07-02 |
-| TC-020 | EXAMPLE ADR provenance audit - git history and ticket traceability research | merged | P2 | docs-engineer | 2026-07-02 |
-| TC-021 | ADR-0015 D-6 addendum + gitignore fix (`.bench/` exclusion removed) | merged | P2 | docs-engineer | 2026-07-07 |
-| TC-022 | attendant agent and Pattern W provisioning | merged | P2 | ai-engineer | 2026-07-07 |
-
-**Open (backlog):** TC-004, TC-008, TC-013, TC-015, TC-016, TC-018
-
-*Last updated: 2026-07-07 by docs-engineer (TC-019, TC-020, TC-021, TC-022 closed)*
+*Last updated: 2026-12-31 (mirrored from tasks.yaml; AC-0058)*

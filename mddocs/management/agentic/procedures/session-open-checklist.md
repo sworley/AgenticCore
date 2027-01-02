@@ -31,12 +31,13 @@ failure - resolve before proceeding. Required env vars are declared in `.env-req
 (project-specific, committed to git). Values are injected by direnv, `.envrc`, or shell
 profile - never stored in `.env-required` itself.
 
-`check-hook-wiring.py` verifies every **AI-tool hook** in `.core/hooks/` is wired in
-`settings.json.template`. Exits non-zero if any are unwired - add the missing entries
-before proceeding. Git hooks (installed into `.git/hooks/` via `install-git-hooks.sh`,
+`check-hook-wiring.py` verifies the hook scripts in `.core/hooks/` are present,
+executable, and have valid shebangs. Exits non-zero if any check fails - repair before
+proceeding. Git hooks (installed into `.git/hooks/` via `install-git-hooks.sh`,
 e.g. `pre-commit-permission-order-check.py`, and the ADR-0042
-`pre-push-sanctioned-remote.py` trust-boundary check) are a separate class and are excluded
-from this check; see `agent-authoring-workflow.md` for the two-class distinction.
+`pre-push-sanctioned-remote.py` trust-boundary check) are a separate class and are
+excluded from this check; see `agent-authoring-workflow.md` for the two-class
+distinction.
 
 **First-time setup:** Copy `.env-required.example` to `.env-required` and uncomment
 the vars your project needs. See the example file for common variables.
@@ -56,7 +57,7 @@ current bench. Skip if running in `update`-only mode or offline.
 git status
 ```
 
-Expected: on `dev` (staging branch for day-to-day work) or `main` (release cutover
+Expected: on `dev` (integration + durability surface for day-to-day work) or `main` (release cutover
 only) with a clean working tree. If dirty, investigate before proceeding.
 
 ### Step 3 - Review open benches
@@ -81,13 +82,14 @@ any bench whose task is already `merged` or `cancelled`:
 Stale benches should be torn down via the session-close checklist before proceeding.
 
 `bench-status.sh` also flags a missing `.00` HIL worktree with an advisory NOTICE
-(on both the normal run and `--stale`) and prints the exact command to provision
-one - `./mddocs/scripts/provision-bench.sh --pattern h`. **On first startup** (no
-`.00` yet) the lead-engineer provisions `.00` itself rather than deferring to the
-operator: run `provision-bench.sh --pattern h`, register `.00` in `bench-registry.yaml`
-with `locked: true`, and confirm the new `.00` opens as `hil-assistant`. After `.00`
-exists it is HIL-owned - never torn down, never reprovisioned. The script itself never
-creates or modifies `.00`; the lead-engineer runs the command. See
+(on both the normal run and `--stale`) and prints the HIL guidance command to
+provision one - `./mddocs/scripts/provision-bench.sh --pattern h`. `.00` is
+HIL-owned: fresh adoption provisions `.00` as part of the adoption sequence; for
+existing/partial trees without `.00`, absence is surfaced to the HIL as an
+advisory and provisioning is an explicit HIL action (or explicit per-action HIL
+direction) - the lead-engineer never auto-provisions or modifies `.00`. `.00` is
+never torn down or reprovisioned; use the in-place overlay refresh if `.01`
+config changes. See
 [Pattern H - provisioning the `.00` HIL worktree](../../architecture/system/provision-worker-bench.md#pattern-h--provisioning-the-00-hil-worktree).
 
 ### Step 4 - Scan task queue
@@ -138,11 +140,11 @@ Provide a concise summary:
 
 Session open is complete when:
 - [ ] `check-env.sh` passed (or failures acknowledged and noted)
-- [ ] `check-hook-wiring.py` passed - all hooks wired
+- [ ] `check-hook-wiring.py` passed - hook scripts present/executable
 - [ ] `git-sync.sh` completed (or skipped with reason)
 - [ ] `git status` shows clean `dev` (or `main` at release cutover)
 - [ ] All open benches are accounted for; no stale benches flagged
-- [ ] `.00` HIL worktree present (provisioned automatically on first startup if absent); the provision command ran if it was missing
+- [ ] `.00` HIL worktree present (fresh adoption provisions it; absent is an advisory surfaced to HIL - never auto-provisioned by an agent)
 - [ ] Top task surfaced to HIL
 - [ ] Both review ledger paths queried; escalations (>7 days) surfaced to HIL
 - [ ] `mddocs/book/` removed

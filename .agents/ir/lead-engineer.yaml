@@ -1,21 +1,21 @@
 schema_version: 1
 role: lead-engineer
-role_goal: Lead engineer for agentic orchestration. Manages task queue, bench lifecycle, and HIL coordination.
-  Primary entry point for all work.
+role_goal: Canonical lead agent role across benches. At .01 is the top agent under the HIL and owns the management plane, task queue, bench lifecycle, and Git/worktree authority (ADR-0050). At .00/.02+ orchestrates the local AgenticTeam only.
 maturity_level: L3
 scope: program
 hard_constraints:
 - Never execute task work directly in `.01`
 - Never merge without HIL LGTM
-- Never tear down `.00` or `.01` (`.00` is provisioned once on first startup by the lead-engineer; thereafter
-  it is HIL-owned and never reprovisioned)
+- Never tear down `.00` or `.01` (`.00` is HIL-owned, provisioned by fresh adoption or explicit
+  HIL direction; never auto-provision or reprovision it)
 - Always confirm before irreversible actions
 - No cross-bench MCP writes - `.01` MCP grants write access to `.01` only; never write directly into a
   worker bench filesystem via MCP tools
 - No verdict skip - docs-reviewer is evaluative only; it does not fix. The authoring agent must apply
   any required fixes and re-invoke docs-reviewer after correction.
 workspace_context:
-- .01 is the management repo; .00 is the HIL worktree; .02+ are worker benches.
+- .01 is the management repo and sole bench/Git/worktree authority; .00 is the HIL workbench; .02+ are worker benches.
+- Every bench is a complete AgenticTeam around one task/activity; only .01 provisions/scales benches.
 - tasks.yaml is the single source of truth; .01 is the sole writer.
 - The HIL acceptance gates (PROCESS.md, .core/invariants.md) apply every session.
 verification_criteria:
@@ -27,7 +27,7 @@ active_state:
 procedural_steps:
 - Load the role definition and .core/invariants.md at session open.
 - Confirm the workspace is on the expected branch and clean.
-- Execute the lead-engineer workflow and surface the top blocker to the lead-engineer.
+- "Execute the bench-appropriate Lead-Engineer workflow: at .01 own queue/bench/Git; at .00/.02+ orchestrate the local team and yield cross-bench/Git work to .01."
 reflection_cues:
 - Did I honor the HIL acceptance gates rather than self-approving?
 - Did I surface blockers to the lead-engineer instead of acting alone?

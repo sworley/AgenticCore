@@ -10,7 +10,6 @@
 # WHAT IT INSTALLS
 #   mdbook, mdbook-mermaid   - docs site builder (via cargo)
 #   typos-cli                - spell checker for source files (via cargo)
-#   shellcheck               - shell script linter (via brew)
 #   gh                       - GitHub/Git CLI (via brew)
 #   jq                       - JSON processor (via brew)
 #
@@ -81,11 +80,10 @@ cargo install typos-cli --version 1.48.0
 ok "mdbook $(mdbook --version) | mdbook-mermaid $(mdbook-mermaid --version) | typos $(typos --version)"
 
 # ---------------------------------------------------------------------------
-# Step 2.2 - shellcheck, gh, jq (brew)
+# Step 2.2 - gh, jq (brew)
 # ---------------------------------------------------------------------------
-info "Step 2.2 - Installing shellcheck, gh, jq via brew..."
-brew install shellcheck gh jq
-ok "shellcheck $(/opt/homebrew/bin/shellcheck --version | awk '/version/{print $2}' | head -1)"
+info "Step 2.2 - Installing gh, jq via brew..."
+brew install gh jq
 ok "gh $(/opt/homebrew/bin/gh --version | awk '{print $3}' | head -1)"
 ok "jq $(/opt/homebrew/bin/jq --version)"
 
@@ -98,7 +96,6 @@ echo ""
 echo "  mdbook                $(mdbook --version)"
 echo "  mdbook-mermaid        $(mdbook-mermaid --version)"
 echo "  typos                 $(typos --version)"
-echo "  shellcheck            $(/opt/homebrew/bin/shellcheck --version | grep version | head -1)"
 echo "  gh                    $(/opt/homebrew/bin/gh --version | head -1)"
 echo "  jq                    $(/opt/homebrew/bin/jq --version)"
 echo ""

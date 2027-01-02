@@ -11,32 +11,34 @@ purpose: Maintain session continuity and end-of-focus memory writes
 # Procedure: Session Continuity - Commit Discipline and End-of-Focus Memory Write
 
 **Category:** Platform & Developer Tooling
-**Last Updated:** 2026-05-13
-**Owner:** Platform Engineering
+**Last Updated:** 2026-12-31
+**Owner:** baseline-steward (`.01`)
 
-**Companion Script:** `.agentic/scripts/check-worktree-hygiene.sh` (check-mode only - audits worktree state, no changes)
+**Companion script:** `mddocs/scripts/check-worktree-hygiene.sh` (check-mode only -
+audits worktree state, no changes)
 
 ## Overview
 
-This runbook documents two session continuity practices adopted after an OS patch
-reboot interrupted active agentic sessions. Git and file state survived the reboot
-cleanly; the loss was in-flight conversation context - what was being worked on at
-the moment of interruption.
-
-Two mitigations are in place:
+This runbook documents two session continuity practices:
 
 | Practice | Mechanism | What it preserves |
 |----------|-----------|-------------------|
-| Commit Early, Commit Often | Stop hook + behavioral rule | File state across any interruption |
-| End-of-Focus Memory Write | Behavioral rule + memory template | Task context across session boundaries |
+| Commit early, commit often | Stop hook + behavioral rule | File state across any interruption |
+| End-of-focus memory write | `.core/work/session-state-<date>.md` (ADR-0046) | Task context across session boundaries |
+
+Session-state notes are **machine-local resume aids** - gitignored and never
+committed. The durable decision record is the ADRs, tickets, and git history
+(ADR-0045/ADR-0046).
 
 ---
 
 ## Prerequisites
 
-- Access to the collection root
-- `.agentic/settings.local.json` deployed from template (Stop hook must be present)
-- Python 3 in PATH (required by the Stop hook)
+- Access to the `.01` repository/worktree (benches are peer worktrees)
+- Hook scripts present under `.core/hooks/`
+- Python 3 in `PATH` (required by the hook scripts)
+- The committed hook settings template is `.core/bootstrap/settings.local.json.template`;
+  the live machine-local settings file is a copy in the runtime's settings location
 
 ---
 
@@ -48,45 +50,26 @@ Agents commit after each **discrete unit of work** - a completed subtask, a gene
 artifact that is ready, a decision that landed in a file. Changes are not accumulated
 across multiple subtasks before committing.
 
-A "unit of work" is anything describable in a one-line commit subject.
+A "unit of work" is anything describable in a one-line commit subject. Every commit
+and push remains subject to the HIL acceptance gate.
 
 ### Automated enforcement - Stop hook
 
-`.agentic/hooks/session-close-reminder.py` fires as a `Stop` hook at the end of every
-agent turn. It:
+`.core/hooks/session-close-reminder.py` fires at the end of every agent turn. It:
 
-1. Runs `git worktree list --porcelain` to enumerate all worktrees
-2. Checks `git status --short` in each
-3. Emits a warning to stderr if any worktree has uncommitted changes
-4. Is silent when all worktrees are clean
+1. Runs `git worktree list --porcelain` to enumerate all worktrees.
+2. Checks `git status --short` in each worktree.
+3. Warns on stderr if any worktree has uncommitted changes (or a non-empty scratch area).
+4. Is silent when all worktrees are clean; it is informational and exits `0`.
 
-The hook is informational - it never blocks the agent. Exit code is always `0`.
-
-### Hook location
-
-```
-.agentic/hooks/session-close-reminder.py
-```
-
-Registered in `settings.local.json.template` under the `Stop` event:
-
-```json
-"Stop": [
-  {
-    "hooks": [
-      {
-        "type": "command",
-        "command": "python3 \"/path/to/.agentic/hooks/session-close-reminder.py\""
-      }
-    ]
-  }
-]
-```
+The hook is registered through the hook settings template
+`.core/bootstrap/settings.local.json.template` (event key `session-close`). The
+committed template is the source of truth for hook wiring.
 
 ### Companion script - manual check
 
 ```bash
-.agentic/scripts/check-worktree-hygiene.sh
+mddocs/scripts/check-worktree-hygiene.sh
 ```
 
 Exits `0` if all worktrees are clean. Exits `1` if any have uncommitted changes and
@@ -94,15 +77,14 @@ prints a list of dirty worktrees with their `git status --short` output.
 
 ```bash
 # Run audit
-.agentic/scripts/check-worktree-hygiene.sh
+mddocs/scripts/check-worktree-hygiene.sh
 
 # Expected output when clean:
-All worktrees clean.
+# (no output, exit 0)
 
 # Expected output when dirty:
-DIRTY: /path/to/<program>.02
-  M  .agentic/work/tasks.yaml
-  ?? mddocs/management/agentic/procedures/new-procedure.md
+# DIRTY: /path/to/<program>.02
+#   M  mddocs/management/agentic/procedures/new-procedure.md
 ```
 
 ---
@@ -111,131 +93,99 @@ DIRTY: /path/to/<program>.02
 
 ### What it means
 
-Before switching tasks or ending a session, write a brief `project` type memory note
-capturing the current state. This ensures the next session (or a session after an
-interruption) can reconstruct what was in progress without re-reading the full
-conversation history.
+Before switching tasks or ending a session, write a brief session-state note capturing
+the current state. This ensures the next session (or a session after an interruption)
+can reconstruct what was in progress without replaying the full conversation history.
 
 ### When to write
 
 - Before switching from one ticket to another
-- Before ending a session (session-close checklist item)
+- At session close (session-close checklist Step 6)
 - After a decision lands that affects the next work item
 
-### Memory note template
+### File location
 
-Write or update a `project_queue_state_<date>.md` file in
-`~/.agentic/projects/.../memory/` using this format:
+```
+.core/work/session-state-<YYYY-MM-DD>.md
+```
+
+`.core/work/session-state-*.md` is machine-local and gitignored - **never commit it**
+(may contain local absolute paths). See `.core/work/README.md` for the full Session
+State Schema and ADR-0046 for the contract.
+
+### Minimum content
 
 ```markdown
----
-name: queue-state-<YYYY-MM-DD>
-description: Session state snapshot - active task, status, next step
-metadata:
-  type: project
----
+# Session State - YYYY-MM-DD
 
-Current focus: <AC-NNNN> - <ticket title>
-Status: <where I stopped - e.g., "hook implemented, runbook in progress">
-Next: <immediate next step>
-Open: <any blocking question or pending decision, or "none">
+**Branch:** <integration-branch>
+**Active tasks:** AC-NNNN (status)
+**Work done this session:** ...
+**Blockers:** ...
+**Next step:** ...
 
-**Why:** Session continuity - preserves in-flight context across interruptions.
-**How to apply:** Read at session open to restore focus before checking tasks.yaml.
+## Decision Ledger
+
+1. **Governing ADRs & release state:** for each governing ADR, record pre-release
+   (not on `main`; correctable in place per ADR-0035 D1) or released (on `main`;
+   supersede only per ADR-0035 D3).
+2. **Authority order:** ADR > ticket (AC-*) > ad-hoc plan; ADRs > synchronized
+   `mddocs/AGENTICCORE_SPEC.md` > derived docs (ADR-0052).
+3. **Decisions + anchors:** each decision-bearing change with the ADR(s) that
+   authorize it; `UNANCHORED` decisions require a new/corrected ADR or must not
+   persist.
 ```
 
-Add a pointer to `MEMORY.md`:
-
-```markdown
-- [Task queue state - session end YYYY-MM-DD](project_queue_state_YYYY-MM-DD.md) - ...
-```
-
-### Manual procedure (no AI toolchain available)
-
-```bash
-# Get timestamp
-date -u +%Y-%m-%dT%H:%M:%SZ
-
-# Write memory file (substitute actual path hash)
-MEMORY_DIR="$HOME/.agentic/projects/<hashed-project-path>/memory"
-cat > "$MEMORY_DIR/project_queue_state_$(date +%Y-%m-%d).md" << 'EOF'
----
-name: queue-state-YYYY-MM-DD
-description: Session state snapshot - active task, status, next step
-metadata:
-  type: project
----
-
-Current focus: AC-NNNN - <title>
-Status: <where stopped>
-Next: <next step>
-Open: <open questions or "none">
-
-**Why:** Session continuity.
-**How to apply:** Read at session open to restore focus.
-EOF
-
-# Add pointer to index
-echo "- [Task queue state - session end YYYY-MM-DD](project_queue_state_YYYY-MM-DD.md) - <one-line hook>" \
-  >> "$MEMORY_DIR/MEMORY.md"
-```
+The note may also reference `tasks.yaml`, branch state, and relay notes. It must close
+with the `## Decision Ledger` block (grep check in the session-close checklist).
 
 ---
 
 ## Validation
 
 ```bash
-# Confirm hook exists and is executable
-ls -la .agentic/hooks/session-close-reminder.py
+# Confirm the Stop hook exists in the tracked hook source
+ls -la .core/hooks/session-close-reminder.py
 
-# Confirm companion script exists and is executable
-ls -la .agentic/scripts/check-worktree-hygiene.sh
+# Confirm the hook wiring template is present
+ls -la .core/bootstrap/settings.local.json.template
+
+# Confirm the companion script exists and is executable
+ls -la mddocs/scripts/check-worktree-hygiene.sh
 
 # Run companion script
-.agentic/scripts/check-worktree-hygiene.sh
+mddocs/scripts/check-worktree-hygiene.sh
 
-# Confirm Stop hook is in the live settings
-python3 -c "import json; d=json.load(open('.agentic/settings.local.json')); print('Stop' in d['hooks'])"
+# Confirm the hook-wiring check passes
+python3 .core/scripts/check-hook-wiring.py
 
-# Confirm Stop hook is in the template
-python3 -c "import json; d=json.load(open('.agentic/settings.local.json.template')); print('Stop' in d['hooks'])"
+# Confirm the session-state note is machine-local/gitignored
+git check-ignore -v .core/work/session-state-$(date +%Y-%m-%d).md
 ```
 
-Expected: all files present and executable; companion script exits 0 (clean); both
-settings checks print `True`.
+Expected: hook source/template/script exist; companion script exits 0 when clean; hook
+wiring check passes; the session-state path is ignored by git.
 
 ---
 
 ## Rollback
 
-To disable the Stop hook without removing it:
+To disable the Stop hook without removing it from the tracked source, edit the
+machine-local settings copy (derived from `.core/bootstrap/settings.local.json.template`)
+and remove the `session-close` hook entry, then restart the runtime session. Do not
+modify the committed template during rollback.
 
-```bash
-# Comment out the Stop section in settings.local.json by removing the "Stop" key
-python3 -c "
-import json
-path = '.agentic/settings.local.json'
-with open(path) as f: d = json.load(f)
-d['hooks'].pop('Stop', None)
-with open(path, 'w') as f: json.dump(d, f, indent=2); f.write('\n')
-print('Stop hook removed from live settings')
-"
-```
-
-The template (`settings.local.json.template`) is the committed source of truth - do
-not modify it during a rollback. Restore the live settings from the template when ready
-to re-enable:
-
-```bash
-cp .agentic/settings.local.json.template .agentic/settings.local.json
-```
+To restore, copy the committed template to the machine-local settings location again.
+If a git hook or runtime hook misbehaves, follow
+[Hook Rollback](hook-rollback.md) and [ADR-0010](../../../adr/adr-0010-hook-rollback-strategy.md).
 
 ---
 
 ## Related
 
-- [Agent Session Tracking](agent-session-tracking.md) - full session persistence model (memory, session-state.md, audit log)
-- `.agentic/hooks/session-close-reminder.py` - Stop hook implementation
-- `.agentic/scripts/check-worktree-hygiene.sh` - companion audit script
-- `.agentic/settings.local.json.template` - hook registration source of truth
-- `~/.agentic/projects/<hashed-project-path>/memory/MEMORY.md` - long-term memory index
+- [Agent Session Tracking](agent-session-tracking.md) - session state and review ledgers
+- `.core/hooks/session-close-reminder.py` - Stop hook implementation
+- `mddocs/scripts/check-worktree-hygiene.sh` - companion audit script
+- `.core/bootstrap/settings.local.json.template` - hook registration template
+- `.core/work/README.md` - Session State Schema and Decision Ledger
+- [ADR-0046: Session State and Working-Files Contract](../../governance/decisions/adr-0046-session-state-working-files-contract.md)

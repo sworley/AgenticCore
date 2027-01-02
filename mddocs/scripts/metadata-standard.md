@@ -379,14 +379,14 @@ relationship deliberately.
 | Plane | Governs | Subject | Enforced by |
 |---|---|---|---|
 | **Metadata / frontmatter** (this standard) | *Static artifacts* - scripts, docs, runbooks, references, standards: what an artifact **is** (`document_type`, `domain`, `category`, `process`, `owner`, `allowed_in_adopter_repos`, `enforces`, `related.paths`) | The artifact contract | `reconcile-metadata-registry.py` (SH-0028) + §8 / §8.1 registry |
-| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
+| **Review ledger** | *Dynamic process records* - reviewer runs and findings (security `SF`/`SR`, reviews `RF`/`RR`): what **happened** at a commit | Review evidence / audit trail | `mcp/review-ledger/server.py` (ADR-0050 D6, carrying forward ADR-0019 D-1..D-3), `fcntl` advisory locking, HIL-only finding status changes |
 
 ### How they touch today
 
 - The ledger's **documentation and implementation are metadata-governed artifacts**:
   - `mddocs/management/assurance/reviews/ledger-runbook/review-ledger-runbook.md` -
     `document_type: runbook`, `category: Assurance`, `assurance_category: review-governance`,
-    `governance_context: ADR-0019-D7`.
+    `governance_context: ADR-0050-D6` (carries forward ADR-0019-D7).
   - `mddocs/management/audits/*` - `category: Audits`, the home for gate-output evidence
     bundles (`audits/evidence/`).
 - An artifact's `related.paths` may reference a ledger or audit doc, tying a governed artifact
@@ -430,3 +430,79 @@ framework remote, history, or shared objects. Commit-keyed ledger records theref
 > populate it with their own commits. The framework's own provenance data (and its evidence
 > bundles) remain framework-side. The **contract** for that populated evidence is defined in
 > **STD-0002**, validated by `validate-evidence-bundle.py` (SH-0048).
+
+---
+
+## 11. `assurance` (certification) contract for project-context content
+
+The project-context plane (`projects/<context>/`, ADR-0031) may carry an
+`assurance` block in the context `index.md` frontmatter, recording that the
+content was reviewed / verified / security-scanned and is provenance-tracked, so
+it can be migrated or re-adopted as a **trusted bundle** (ADR-0044 D1-D3).
+
+```yaml
+assurance:
+  verification: verified | reviewed | not-verified
+  reviewed_by: docs-reviewer | security-reviewer | HIL
+  review_ref: review-ledger/<id>       # the evidence backing the verdict
+  security_scan: clean | scoped | not-scanned
+  provenance_ticket: AC-XXXX           # the ticket that admitted the content
+```
+
+Field contract:
+
+| Field | Required | Controlled vocabulary / notes |
+|---|---|---|
+| `verification` | yes | `verified` \| `reviewed` \| `not-verified`. `verified`/`reviewed` are trusted. |
+| `reviewed_by` | yes (if trusted) | `docs-reviewer` \| `security-reviewer` \| `HIL`. Verdicts from these are a framework trust anchor (ADR-0044 D5); adopter self-certification is not. |
+| `review_ref` | yes (if trusted) | The evidence record (a review-ledger id / audit ref) backing the verdict. Must point at an audit-able record. |
+| `security_scan` | yes | `clean` \| `scoped` \| `not-scanned`. |
+| `provenance_ticket` | optional | The `AC-XXXX` ticket that admitted the content. |
+
+### 11.1 Content-integrity anchor
+
+Content integrity is anchored by a context-level **per-path manifest** (e.g.
+`assurance.manifest.yaml`) mapping each path to its sha256 (ADR-0044 D2). A
+certification is only inheritable while the source content matches the manifest.
+`migrate-projects.py` (SH-0055) hash-compares before trusting a certified
+bundle; a mismatch forces re-verification (control inheritance does not carry
+over a change).
+
+### 11.2 Relationship
+
+- `assurance` is a **field addition** to the project-context contract; it is not
+  a new classification ID class (ADR-0043 D1).
+- The assurance record never relaxes the absolute prohibited-content rule
+  (ADR-0042 D6 / ADR-0016).
+- The customer's canonical source repo stays out of scope (ADR-0042 D1); this
+  contract governs the curated reference / artifact content about a context.
+
+---
+
+## 12. Project-plane migration provenance (ADR-0049)
+
+Bulk project-plane imports in preserve/raw mode do not require per-document
+framework metadata or ADR-0044 assurance. Instead, migration provenance lives
+at the projects-plane top level:
+
+- `mddocs/projects/migration-manifest.yaml` is the tracked, append-only ledger.
+  It records migration id, mode, timestamp, source root/revision, source
+  snapshot SHA-256, target revision, compact context records (id/name/status/
+  file count/snapshot SHA-256/index repair/manifest path), unscoped/excluded
+  paths, advisory counts, and blocking results. It is the durable "previously
+  migrated" marker.
+- `mddocs/projects/<context>/migration.manifest.yaml` is the compact per-context
+  sidecar with `file_count`, `source_snapshot_sha256`, and `index_repair`; it
+  does not persist a per-file hash map by default. Per-file
+  `source_sha256`/`destination_sha256` entries are opt-in via
+  `migrate-projects.py --record-file-hashes`. Copy-time SHA-256 verification is
+  always performed transiently for every copied file.
+
+Provenance records are not certification and do not replace ADR-0044 assurance.
+Project-plane content (`mddocs/projects/**` except framework-owned
+`projects/index.md`) is excluded from management-plane
+metadata/category/redirect reconciliation, link/em-dash, and privacy gates;
+`projects/index.md` and management docs remain gated. Only secrets/credentials/CUI
+block a preserve import (ADR-0042 D6 / ADR-0016). See ADR-0049 for the reference
+policy: only links resolving under `mddocs/` are inspected, and references
+outside `mddocs/` are opaque.

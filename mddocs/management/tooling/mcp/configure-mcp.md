@@ -31,6 +31,12 @@ OpenCode; no `.mcp.json` generation step is needed):
 The `review-ledger` server is launched as two instances, each bound to a dedicated
 backing path and ID/run prefix.
 
+**Adoption preflight:** `adopt.sh` Step 7 runs `python3 mcp/mcp-config.py
+--check-servers` in the new `.01` harness, starting every manifest server (including
+`rag-docs`) and verifying the MCP initialize handshake before the first session.
+For a standalone clone, run the same command from the repo root to verify all
+manifest servers initialize.
+
 See [ADR-0002](../../../adr/adr-0002-mcp-rag-docs.md), the
 [review-ledger runbook](../../../operations/runbooks/review-ledger-runbook.md), and
 [ADR-0003](../../../adr/adr-0003-mcp-stdio-architecture.md) for the stdio architecture rationale.
@@ -100,8 +106,12 @@ If you use Codex, generate the project-scoped MCP wiring from
 ```
 
 The generated `.codex/config.toml` registers the same three servers with
-workspace-relative `command`/`args` and `cwd = "."`, so they survive workspace
-relocation and do not reference a former absolute path.
+workspace-relative `command`/`args` and **no explicit server `cwd`**, so Codex
+uses the project thread cwd. (Do not set `cwd = "."`: Codex resolves an explicit
+server cwd against the app-server process cwd, so a daemon whose process cwd is
+elsewhere breaks the relative paths and required MCP startup fails with
+`connection closed: initialize response`.) Paths survive workspace relocation
+and never reference an absolute path.
 
 Codex loads project-scoped `.codex/config.toml` **only when the project is
 trusted**. Run `codex` in this repo and trust the project when prompted (or set

@@ -5,174 +5,128 @@ lifecycle: active
 primary: true
 domain: Management
 category: Reference
-purpose: Single-page visual map of bench hierarchy, personas, workflows, agent roster
+purpose: Single-page visual map of bench hierarchy, command structure, and AgenticTeams
 ---
 
 # Visual Overview
 
-A single-page map of how AgenticCore works: the bench hierarchy, how personas map
-to workbenches, the workflow lifecycle, and the agent roster. Use this as your
-orientation before diving into [Getting Started](getting-started.md) or the
-[Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md).
+A single-page map of how AgenticCore works: the HIL command structure, bench
+hierarchy, workbench teams, task/branch workflow, and personae. The normative
+contract is `mddocs/AGENTICCORE_SPEC.md`; ADRs are the decision authority.
 
 ---
 
-## 1. The Bench Hierarchy & Namespace
+## 1. Command Structure and Bench Hierarchy
 
-A **project-space** is identified and staged first. It is **not** a git repository -
-it is the start of a structure. When it adopts the AgenticCore harness it becomes
-`<project-space>.01`, which is **git-initialized** and becomes the **management repo**
-for the project. The lead-engineer owns this space and is accountable for upholding the
-governance of the entire space.
-
-**Customer/project work happens in the long-standing `.00` worktree** (the HIL/client
-plane): customer repos are cloned into `.00` and **gitignored by `.01`** (ADR-0006 hard
-boundary), so customer code never enters management history. Because a git worktree only
-materializes **tracked** files, `.02+` worktrees carry only management/framework content
-(Pattern A) - they scale well and never see customer code.
-
-### 1a. Hierarchy & Ownership
+A **project-space** is staged first and is not a repository. When it adopts the
+AgenticCore harness it becomes `<project-space>.01`, the git-initialized
+management repo and top agent bench. The HIL owns the harness; the `.01`
+Lead-Engineer is the top agent under the HIL, responsible for the entire
+management level and project coordination for `<project>.01`, and coordinates
+`.00` and `.02+` bench orchestration and bench management.
 
 ```mermaid
 flowchart TD
-    P["project-space<br/>(staged - not a git repo)"] -->|"adopts harness → git init"| ONE
+    HIL["AgenticCore.HIL - owner"] --> L01["<project>.01 - Lead-Engineer<br/>management level, task queue, Git/worktree authority"]
 
-    HIL["HIL - project owner"] --> ONE
-    HIL -->|"customer work in .00"| ZERO
+    L01 --> B00["<project>.00 - long-lived HIL workbench<br/>Lead-Engineer · hil-assistant persona<br/>AgenticTeam"]
+    L01 --> B02["<project>.02+ - worker workbenches<br/>Lead-Engineer + AgenticTeam<br/>one task/branch per bench"]
 
-    ONE["project-space.01 - management repo<br/>lead-engineer - whole-space owner"]
-
-    ZERO["project-space.00 - customer / HIL plane<br/>customer repos cloned + gitignored by .01<br/>attendant · hil-assistant"]
-
-    ONE -->|"provisions (HIL request)"| A2["workbench .02+ - Pattern A<br/>management / framework<br/>led by lead-engineer"]
-    A2 --> SA[its subagents]
-
-    ONE --> BS[baseline-steward - framework baseline · bundle · build]
-```
-
-### 1b. Authority & Communication
-
-```mermaid
-flowchart LR
-    HIL[HIL] <-->|"approvals · relay"| L01[lead-engineer .01]
-    L01 <-->|"task · status"| L02[lead-engineer - Pattern A .02+]
-    L02 <--> SUB[subagents .02+]
-    L01 <--> S01[subagents .01]
-    L01 <-->|"task · status (HIL request)"| ATT[attendant - customer plane .00]
-    ATT <--> ASUB[agents in the .00 customer plane]
-    HIL <-->|"Pattern W - open · relaxed"| ATT
+    HIL <-->|"direct local .00 workbench"| B00
+    L01 <-->|"bench requests · branch reconciliation · .00 refresh"| B00
+    L01 <-->|"task · relay · integration"| B02
 ```
 
 ### Namespace Summary
 
-| Namespace | Role | Persona | Git state | Lifecycle |
+| Namespace | Role | Persona / lead | Git state | Lifecycle |
 |---|---|---|---|---|
-| `.00` | Customer / HIL plane | `attendant` (Pattern W) · `hil-assistant` (Pattern H) | Worktree of `.01`; customer repos cloned here, gitignored | Long-living, never torn down |
-| `.01` | Management repo | `lead-engineer` (whole-space owner) | Git-initialized; owns task queue, remote, bench lifecycle | Long-living, never torn down |
-| `.02`+ | Management/framework workbenches (Pattern A) | `lead-engineer` (agentic team lead) | Git worktrees provisioned by `.01` | Ephemeral; torn down after HIL auth |
+| `.00` | Long-lived HIL workbench and project-activity plane | `lead-engineer` with `hil-assistant` persona; full AgenticTeam | Linked worktree of `.01` on `workspace/owner`; customer repos cloned inside and gitignored by `.01` | Long-lived, locked, never torn down |
+| `.01` | Management repo / top agent bench | `lead-engineer` (adopter) or `baseline-steward` persona (framework); full AgenticTeam | Git root; owns task queue, branches, worktrees, remotes, push | Long-lived, locked, never torn down |
+| `.02+` | Ticket/branch-scoped workbenches | `lead-engineer` bench lead with full AgenticTeam | Linked worktrees of `.01` on per-ticket branches | Ephemeral until task complete; branch remains durable |
 
-See [Bench Model](../../../management/architecture/bench/bench-model.md) for the canonical detail.
+**Key rule:** only `.01` provisions/scales benches and administers Git. A bench
+lead orchestrates its own AgenticTeam inside its bench but does not create
+benches or manage worktrees/branches/remotes/merges/pushes. `.00` requests for
+additional HIL-assisted workbenches go through `.01` Lead-Engineer.
 
 ---
 
-## 2. Persona ↔ Workbench (Patterns)
+## 2. Workbench Teams and Scaling
 
-```mermaid
-flowchart LR
-    subgraph A[Pattern A - management layer]
-        LA[lead-engineer] --> TA[.01 + .02+ agentic team]
-    end
+Every bench is provisioned as a complete team around one task/activity:
+bench lead + AgenticTeam (specialists from `.agents/` and generated adapters).
 
-    subgraph W[Pattern W - customer / project, in .00]
-        AW[attendant] --> TW[customer repos cloned in .00 · relaxed]
-    end
-
-    subgraph H[Pattern H - client / HIL plane, in .00]
-        AH[attendant · hil-assistant] --> TH[.00 workspace]
-    end
-```
-
-| Pattern | Focus | Namespace | Led / Facilitating | Notes |
-|---|---|---|---|---|
-| Pattern A | Management layer | `.01` + `.02+` | `lead-engineer` | Framework, harness, guardrails - the core of AgenticCore |
-| Pattern W | Customer / project | `.00` | `attendant` | Customer repos cloned into `.00`, gitignored by `.01`; relaxed model |
-| Pattern H | Client / HIL plane | `.00` | `attendant` / `hil-assistant` | HIL plane - oversight, coordination |
-
-Customer/project work (Pattern W) happens in the long-standing `.00` worktree: customer
-repos are cloned there and gitignored by `.01`, so fresh `.02+` worktrees (Pattern A)
-carry only management/framework content. Work intentionally left out of the customer
-repo is captured on `.01` management branches for review/test/merge. Everything is
-managed officially via `.01` (HIL request & approval). See
-[ADR-0028](../../../adr/adr-0028-customer-plane-provisioning.md).
+- **`.01` scale-out:** `.01` may provision parallel `.02+` workbenches on
+  separate ticket branches; each has its own lead and AgenticTeam.
+- **`.00` HIL-assisted scale-out:** the `.00` Lead-Engineer asks `.01` for
+  another workbench to support a concurrent HIL activity. `.01` records the
+  request in the ticket/branch flow and provisions the next free bench.
+- **Inside a bench:** bench leads may orchestrate additional agents/skills in
+  their active bench; no bench scales out more benches or manages Git.
+- POC, COA, R&D, operational, and delivery work are ordinary task types under
+  the workbench model. There is no separate `_poc/` lifecycle.
 
 ---
 
-## 3. Workflow Lifecycle
-
-Every piece of work moves through the task-queue lifecycle, gated by the HIL at the
-two decision points that matter: **review** and **teardown**.
+## 3. Task and Branch Lifecycle
 
 ```mermaid
 flowchart TD
     A[backlog] --> B[ready]
-    B -->|user| C[claimed]
-    C --> D[provision bench .02+]
-    D --> E[in_progress]
-    E --> F[branch_ready]
-    F --> G[awaiting_user_review]
-    G -->|HIL LGTM| H[accepted]
-    H --> I[merged to dev]
-    I --> J[teardown bench]
-    J -->|HIL auth| K[done]
-    G -->|changes requested| E
+    B --> C[claimed / bench provisioned by .01]
+    C --> D[in_progress on bench branch]
+    D --> E[branch_ready - relayed to .01]
+    E --> F[HIL review]
+    F -->|LGTM| G[accepted]
+    G --> H[.01 reconciles/integrates into the repository integration branch]
+    H --> I[decommission workbench with HIL auth]
+    I --> J[branch remains durable]
 ```
 
-Key HIL gates:
-
-- **Review** - nothing merges to `dev` or `main` or pushes to remote without an
-  explicit `lgtm`.
-- **Teardown** - a worker bench is removed only with HIL authorization.
-- Any stage can be `cancelled`; `ready` and `accepted` are user-only transitions.
-
-See [Task Queue Operations](../../agentic/procedures/task-queue-operations.md) and
-[Session Open Checklist](../../agentic/procedures/session-open-checklist.md).
+- HIL gates: merge to the integration/release branch through the HIL-owned PR flow,
+  push when a remote exists, worktree teardown, external-facing actions, and `.00`
+  modification.
+- Local Git is initialized at adoption; remote is optional and HIL-decided. In this
+  framework `dev` is the integration branch and `main` is the curated release baseline
+  (ADR-0026); adopter projects use their chosen integration branch.
+- `.01` updates worktrees needing the latest commit (including `.00`) when
+  directed, preserving untracked customer repos and overlays.
 
 ---
 
-## 4. Agent Roster (by Layer)
+## 4. Agent Roster and Personae
 
-The `lead-engineer` and `attendant` roles each appear at **two scopes**: the `.01`
-management repo / `.02+` management-layer workbenches (Pattern A, `lead-engineer`), and
-the `.00` customer/HIL plane (Pattern W `attendant` + Pattern H `hil-assistant`).
+`lead-engineer` is the canonical lead agent role across benches. Personae are
+context overlays, not separate command authorities:
 
-| Agent | Layer | Mode | Invoked By | Scope |
-|---|---|---|---|---|
-| `lead-engineer` | `.01` | primary | HIL (session open) | Whole-space owner & facilitator - governance, task queue, bench lifecycle |
-| `lead-engineer` | `.02`+ (Pattern A) | primary | `.01` lead-engineer | Agentic team lead for a management-layer workbench/worktree; completes the assigned task |
-| `attendant` | `.00` (Pattern W) | primary | HIL | Facilitates customer/project work in the `.00` plane - relaxed, open to HIL; customer repos cloned here & gitignored by `.01` |
-| `hil-assistant` | `.00` (Pattern H) | primary | HIL | HIL's personal collaborator in the `.00` workspace |
-| `baseline-steward` | framework | subagent | `.01` lead-engineer | Bundles, builds, and baselines the core framework/harness |
-| `orchestrator` | subagent | subagent | lead-engineer (`.01`) | Routing / subagent dispatch |
-| `docs-engineer` | subagent | subagent | lead-engineer | Documentation, ADRs, runbooks |
-| `docs-reviewer` | subagent | subagent | lead-engineer | Documentation quality gate (verdict only) |
-| `code-reviewer` | subagent | subagent | lead-engineer | Code quality gate (verdict only) |
-| `ops-engineer` | subagent | subagent | lead-engineer | Scripts, automation, developer tooling |
-| `ai-engineer` | subagent | subagent | lead-engineer | Agent config, MCP servers, workflow integration |
-| `release-engineer` | subagent | subagent | baseline-steward (framework) / lead-engineer (adopter) | CI/CD and tactical release execution |
-| `security-engineer` | subagent | subagent | lead-engineer | Security controls, hooks, content inspection |
-| `security-reviewer` | subagent | subagent | lead-engineer | Adversarial security review (verdict only) |
-| `infra-engineer` | subagent | subagent | lead-engineer | Infrastructure, IaC, networking |
-| `ux-engineer` | subagent | subagent | lead-engineer | UI/UX, information architecture, DX |
+| Role | Kind | Scope |
+|---|---|---|
+| `lead-engineer` | canonical lead agent | Bench coordination, task queue, local team orchestration |
+| `baseline-steward` | framework `.01` persona | Framework governance, versioning, release gate |
+| `hil-assistant` | `.00` persona | HIL-proximate `.00` workbench collaborator |
+| `attendant` | retired legacy alias | Compatibility only; use `.00` Lead-Engineer |
+| `orchestrator` | subagent | Routing plans only |
+| `docs-engineer` / `docs-reviewer` | subagent pair | Authoring / evaluator gate |
+| `code-reviewer` | subagent | Code review gate |
+| `security-engineer` / `security-reviewer` | subagent pair | Security controls / evaluator gate |
+| `ops-engineer` | subagent | Scripts and automation |
+| `ai-engineer` | subagent | Agent configuration and MCP |
+| `release-engineer` | subagent | Tactical release execution |
+| `ux-engineer`, `azure-cloud-engineer`, `aws-architect`, `infra-engineer` | subagent | Domain specialists |
 
-Full roster with model tiers and permission posture:
-[Agent Roster](../../../management/agentic/roster/agent-roster.md).
+**Delegation and skill protocol:** leads delegate before task work using the
+runtime subagent mechanism and load matching skills before starting a task. If
+the runtime cannot spawn the required agent, the lead surfaces the capability
+gap rather than silently self-executing.
 
 ---
 
 ## Related
 
-- [Agent Roster](../../../management/agentic/roster/agent-roster.md)
-- [Getting Started](getting-started.md)
-- [Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md)
+- [AgenticCore Specification](../../../AGENTICCORE_SPEC.md)
 - [Bench Model](../../../management/architecture/bench/bench-model.md)
-- [Repository Structure](repository-structure.md)
+- [Agentic Workflow Overview](../../../management/architecture/workflow/agentic-workflow-overview.md)
+- [Agent Roster](../../../management/agentic/roster/agent-roster.md)
+- [ADR-0050: Harness Command Structure, Workbench Authority, and Agent Persona Model](../../governance/decisions/adr-0050-harness-command-structure-workbench-authority.md)
+- [ADR-0051: Workbench Provisioning, Branch Retention, and Git Reconciliation](../../governance/decisions/adr-0051-workbench-provisioning-branch-retention-git-reconciliation.md)

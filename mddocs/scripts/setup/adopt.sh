@@ -1,110 +1,35 @@
 #!/usr/bin/env bash
-# adopt.sh - Single-command adopter onboarding wrapper (README Quick Start
-# (Adopter) steps 3-7).
+# adopt.sh - Single-command adopter onboarding wrapper.
 #
-# PURPOSE
-#   Wraps the POST-CLONE steps of the README Quick Start (Adopter) into one
-#   command:
-#     Step 3  - confirm the target path, create the target project directory,
-#               and canonicalize to an absolute path (AP-084, AP-085)
-#     Step 4  - run export-framework.sh into that target
-#     Step 5  - provision the project-local Python virtualenv (python-env.sh:
-#               create .venv, install requirements.txt, validate deps) and build
-#               .envrc from .envrc.template so the venv sources on cd
-#     Step 6  - toolchain dependency check (toolchain.sh --check; optional
-#               --install, or skip with an impact note)
-#     Step 7  - validate the exported target (check-env.sh + mdbook build)
-#     Step 8  - agent runtime configuration (OpenCode uses committed opencode.json directly)
+# Orchestrates existing tooling only: export-framework.sh does the
+# export/adoption logic (ADR-0015 D-1, D-5, D-7); this script reimplements none
+# of the D-7 confidentiality controls (dirty-tree guard, remote severance,
+# history scrub, target-identity guard). Every non-zero export-framework.sh
+# exit aborts immediately with no further steps run.
 #
-#   Step 2 (clone the framework) and Step 8 (open an agentic session) remain
-#   manual - see the printed instruction at the end of this script for Step 8.
+# Stages (matching the script's log output):
+#   Step 3  create the target directory (base name + .01 management-layer suffix)
+#   Step 4  run export-framework.sh into the target
+#   Step 5  provision the project-local Python env and build .envrc (python-env.sh)
+#   Step 6  toolchain dependency check (toolchain.sh --check; optional install/skip)
+#   Step 7  validate the exported target (check-env.sh + mdbook build)
+#   Step 8  configure the tool adapter (tool-adapter.sh --tool/--profile)
+#           (--regen also re-applies agents/models in place)
+#   Step 9  provision the .00 HIL workspace (provision-bench.sh --pattern h)
+#           after the repo/initial commit exists; add its bench-registry entry
+# Steps 1-2 (clone/setup) and opening an agentic session remain manual.
 #
-#   This script ORCHESTRATES existing tooling only. It calls
-#   export-framework.sh for the export/adoption logic (ADR-0015 D-1, D-5,
-#   D-7) and does not reimplement any part of it - in particular, no D-7
-#   confidentiality control (dirty-tree guard, remote severance, history
-#   scrub, target-identity guard) is duplicated or altered here. Every
-#   export-framework.sh exit code is surfaced faithfully; a non-zero export
-#   exit aborts this script immediately with no further steps run.
+# Run `adopt.sh --help` for the authoritative argument reference, defaults,
+# and examples. usage() below is the single source of truth; do not duplicate
+# the parameter list in this header.
 #
-# USAGE
-#   adopt.sh --target <dir> --slug <SLUG> [--flow empty|rehome] [--tool none|opencode|codex]
-#            [--profile openai-fast|openai-medium|openai-reasoning|bedrock-claude]
-#            [--regen] [--dry-run] [--force]  [-y|--yes]
-#
-# ARGUMENTS
-#   --target <dir>          Target directory for the adopter repo.
-#                            If omitted and stdin is a TTY, prompted
-#                            interactively with a suggested path derived from
-#                            the AP-074 convention. Required in non-interactive
-#                            mode (exit 1 if absent and stdin is not a TTY).
-#                            ALWAYS echoed back and confirmed (y/N) before
-#                            mkdir -p, unless -y/--yes is passed.
-#   --slug <SLUG>            Adopter project slug - non-empty uppercase ASCII
-#                            (required in non-interactive mode; prompted if
-#                            omitted and stdin is a TTY, same behavior as
-#                            export-framework.sh - this script does not
-#                            re-validate or re-prompt, it delegates entirely).
-#   --flow empty|rehome     Pass-through to export-framework.sh (explicit
-#                            flow selection; usually left to auto-detect).
-#   --tool none|opencode|codex
-#                            Agent-runtime adapter to generate (default: none).
-#                            The harness core is tool-agnostic; adapters are
-#                            produced on demand by tool-adapter.sh. none = bring
-#                            your own tool (no prescription).
-#   --dry-run                Pass-through to export-framework.sh AND skips
-#                            every mutating step in this script (mkdir,
-#                            validation, agent configuration gen). Zero side
-#                            effects end to end. Reports what would happen.
-#   --force                  Pass-through to export-framework.sh. Scoped by
-#                            export-framework.sh itself to the Flow B
-#                            dirty-tree guard ONLY - this script adds no
-#                            force of its own to anything.
-#      Skip Step 7 (agent settings generation).
-#                            Use this if you plan to use OpenCode only -
-#                            OpenCode needs no generation step.
-#   -y, --yes                Skip the explicit confirmation prompt before
-#                            mkdir -p (non-interactive / scripted adoption).
-#                            Does NOT skip the slug prompt - export-framework.sh
-#                            is the authority on that.
-#   -h, --help               Show this help and exit.
-#
-# EXIT CODES
-#   0  Success
-#   1  Argument/usage error (this script's own arg parsing)
-#   Any export-framework.sh exit code (2-7) - surfaced verbatim when the
-#     export step fails; see export-framework.sh's own header for the
-#     meaning of each. This script adds no exit codes of its own beyond 0/1.
-#   8  Post-export validation failed (check-env.sh and/or mdbook build) -
-#      the target was already created by a successful export; this code
-#      reports a validation failure, it does not mean the export failed.
-#   9  agent settings generation failed (Step 7)
-#
-# EXAMPLES
-#   # Preview only - zero side effects
-#   adopt.sh --target ~/dev/my-project --slug ACME --dry-run
-#
-#   # Real run, greenfield target
-#   adopt.sh --target ~/dev/my-project --slug ACME
-#
-#   # Real run with a RELATIVE path (AP-084: canonicalized to absolute before use)
-#   adopt.sh --target ./my-project --slug ACME
-#
-#   # Non-interactive adoption (skip confirmation prompt)
-#   adopt.sh --target ~/dev/my-project --slug ACME --yes
-#
-#   # Re-home into an existing repository, skip agent configuration (OpenCode only)
-#   adopt.sh --target ~/dev/existing-repo --slug ACME --flow rehome \
-#     
-#
-#   # The .01 management-layer suffix is always appended (base -> <base>.01):
-#   #   --target ~/dev/my-project        -> ~/dev/my-project.01
-#   #   --target ~/dev/myproject.v0.01   -> ~/dev/myproject.v0.01.01
+# Exit codes: 0 success; 1 usage/argument or local precondition error; 2-7
+# export-framework.sh exit codes surfaced verbatim; 8 post-export validation
+# failed (the target was already created); tool-adapter/model-distribution
+# failures after export are warnings (no dedicated exit code).
 #
 # See also:
-#   mddocs/scripts/export-framework.sh                       (does the export)
-#   mddocs/scripts/check-env.sh                               (Step 6)
-# #   mddocs/management/reference/adoption/bootstrap-new-project.md     (full procedure)
+#   mddocs/management/reference/adoption/bootstrap-new-project.md (full procedure)
 #   mddocs/adr/adr-0015-framework-distribution-adoption-model.md (D-7)
 
 set -euo pipefail
@@ -147,15 +72,23 @@ TOOL_SET=0    # 1 when --tool was supplied explicitly (vs. prompt-default)
 PROFILE="openai-medium"   # declarative model profile (profiles.yaml); see ADR for the 4-layer split
 PROFILE_SET=0            # 1 when --profile was supplied explicitly
 REGEN=0       # 1 when --regen: regenerate agents/models (skip export on existing tree)
+MIGRATE_PROJECTS=""       # optional: prior harness root / projects dir to migrate (Flow A)
+MIGRATE_SOURCE_DESC=""    # validated source shape, for confirmation display
+MIGRATE_EXCLUDES=()       # optional repeatable source-relative globs to exclude from migration
 
 usage() {
   cat >&2 << 'EOF'
-Usage: adopt.sh [--target <dir>] --slug <SLUG> [--flow empty|rehome] [--tool none|opencode|codex]
-                [--regen] [--dry-run] [--force]  [-y|--yes]
+Usage: adopt.sh [--target <dir>] [--slug <SLUG>] [--flow empty|rehome]
+                [--tool none|opencode|codex] [--profile <name>]
+                [--migrate-projects <dir>] [--migrate-exclude <glob>]...
+                [--regen] [--dry-run] [--force] [-y|--yes]
 
-Single-command adopter onboarding - wraps README Quick Start (Adopter)
-steps 3-7 (create target, run export, validate, generate agent configuration).
-Step 2 (clone) and Step 8 (open an agentic session) remain manual.
+Single-command adopter onboarding wrapper. Runs the post-clone stages:
+create target, export-framework.sh, Python env + .envrc, toolchain check,
+validation (check-env.sh + mdbook build), tool adapter configuration
+(--tool/--profile), and .00 HIL workspace provisioning (Pattern H, locked);
+--regen refreshes agents/models in place on an existing export. Cloning the
+framework and opening an agentic session remain manual.
 
   --target <dir>          Target directory (the adopter's BASE project name).
                           Prompted interactively if omitted and stdin is a
@@ -172,13 +105,39 @@ Step 2 (clone) and Step 8 (open an agentic session) remain manual.
                           Agent-runtime adapter to generate (default: none).
                           The harness core is tool-agnostic; adapters are
                           generated on demand. none = bring your own tool.
-  --profile <name>        Declarative model profile (default: openai-medium).
-                          One of openai-fast | openai-medium | openai-reasoning |
-                          bedrock-claude (see profiles.yaml). Controls wire
-                          protocol, markup, scaffolding, schema strictness,
-                          reasoning control, and history policy. Overridable
-                          later via profiles.yaml `default_profile` or a
-                          per-agent `profile:` in .agents/_meta.yaml.
+  --profile <name>        Declarative model profile name (default: openai-medium).
+                          Built-in names: openai-fast | openai-medium |
+                          openai-reasoning | bedrock-claude (see profiles.yaml).
+                          Recorded as AGENTICCORE_PROFILE in the generated start
+                          script and passed to tool-adapter.sh /
+                          model-distribution.sh. This does not select the
+                          OpenCode/Codex model or provider; configure the runtime
+                          model separately (opencode.json, opencode.json.local,
+                          global opencode config, or opencode run -m).
+  --migrate-projects <dir>
+                          Carry project contexts from a prior harness root
+                          (mddocs/projects/ or projects/) or a projects/
+                          directory into the new .01 target's mddocs/projects/
+                          plane using preserve/raw import mode (ADR-0049):
+                          byte-for-byte copy, advisory framework-doc findings,
+                          secrets/credentials/CUI block, and migration
+                          provenance recorded in mddocs/projects/
+                          migration-manifest.yaml. Migration bootstraps the
+                          target .venv via python-env.sh so PyYAML is
+                          available; Step 5 reuses it. Flow A only; passed to
+                          export-framework.sh. The source is validated before
+                          any mutation and shown in the target confirmation for
+                          acknowledgment; it is read-only. Cannot be combined
+                          with --flow rehome or --regen (use the
+                          ac-project-context-migration skill for existing
+                          harnesses). Destination is implicit.
+  --migrate-exclude <glob>
+                          Repeatable. Exclude a source-relative path/glob from
+                          the project migration (passed to migrate-projects.py
+                          --exclude; e.g. 'acme/evidence/foo.yaml'). Paths are
+                          relative to the source projects/ plane. Requires
+                          --migrate-projects. This drops the path from the
+                          import; it is not a false-positive waiver.
   --regen                 Force-regenerate the agent adapter and re-apply the
                           model distribution, refreshing the framework's
                           canonical agent source + setup scripts into the
@@ -204,16 +163,24 @@ Examples:
   adopt.sh --target ~/dev/existing-repo --slug ACME --flow rehome
   adopt.sh --target ~/dev/my-project --slug ACME --tool opencode   # generate opencode adapter
   adopt.sh --target ~/dev/my-project --slug ACME --tool codex      # generate codex adapter
+  adopt.sh --target ~/dev/my-project --slug ACME --tool opencode --profile openai-reasoning
+  adopt.sh --target ~/dev/my-project --slug ACME --migrate-projects ../prior-harness
   adopt.sh --target ~/dev/my-project --tool opencode --regen       # refresh agents/models in place
   # --target is the base name; .01 is appended -> <name>.01
+  # Carrying existing project contexts from a prior harness? Add
+  # --migrate-projects <prior-harness> during fresh adoption, or after adoption
+  # ask your agent to run the ac-project-context-migration skill in the new
+  # harness (see mddocs/scripts/migrate-projects.md).
 
 This script orchestrates existing tooling only:
   export-framework.sh    - the export/adoption logic (ADR-0015 D-7)
   check-env.sh            - environment validation
 
-Every export-framework.sh exit code is surfaced verbatim; a non-zero export
-exit aborts immediately with no further steps run. See
-mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
+Exit codes: 0 success; 1 usage/argument or local precondition error; 2-7
+export-framework.sh exit codes surfaced verbatim; 8 post-export validation
+failed; tool-adapter/model-distribution failures after export are warnings.
+Every non-zero export-framework.sh exit aborts immediately with no further
+steps run. See mddocs/adr/adr-0015-framework-distribution-adoption-model.md D-7.
 EOF
 }
 
@@ -224,14 +191,56 @@ while [ $# -gt 0 ]; do
     --flow)                 FLOW="$2"; shift 2 ;;
     --tool)                 TOOL="$2"; TOOL_SET=1; shift 2 ;;
     --profile)              PROFILE="$2"; PROFILE_SET=1; shift 2 ;;
+    --migrate-projects)     MIGRATE_PROJECTS="$2"; shift 2 ;;
+    --migrate-exclude)      MIGRATE_EXCLUDES+=("$2"); shift 2 ;;
     --regen)                 REGEN=1; shift ;;
     --dry-run)               DRY_RUN=1; shift ;;
     --force)                 FORCE=1; shift ;;
-      -y|--yes)                YES=1; shift ;;
+    -y|--yes)                YES=1; shift ;;
     -h|--help)               usage; exit 0 ;;
     *) err "unknown argument: $1"; usage; exit 1 ;;
   esac
 done
+
+# ---------------------------------------------------------------------------
+# --migrate-projects validation (before any mutation).
+#
+# Source must exist and match a shape migrate-projects.py accepts: a prior
+# harness root with mddocs/projects/, a legacy root with projects/, or a direct
+# projects/ directory. Migration is Flow A only (source overlaps / Flow B have
+# no migration target); reject --regen and --flow rehome combinations rather
+# than silently ignoring the flag. Resolve to an absolute path for pass-through.
+# ---------------------------------------------------------------------------
+if [ -n "$MIGRATE_PROJECTS" ]; then
+  if [ "$REGEN" -eq 1 ]; then
+    err "--migrate-projects cannot be combined with --regen (use the ac-project-context-migration skill in the existing harness)"
+    exit 1
+  fi
+  if [ "$FLOW" = "rehome" ]; then
+    err "--migrate-projects is supported only for Flow A (empty-dir adoption); cannot combine with --flow rehome"
+    exit 1
+  fi
+  if [ ! -d "$MIGRATE_PROJECTS" ]; then
+    err "--migrate-projects source not found or not a directory: $MIGRATE_PROJECTS"
+    exit 1
+  fi
+  MIGRATE_PROJECTS="$(cd "$MIGRATE_PROJECTS" && pwd -P)"
+  if [ -d "$MIGRATE_PROJECTS/mddocs/projects" ]; then
+    MIGRATE_SOURCE_DESC="harness root (mddocs/projects/)"
+  elif [ -d "$MIGRATE_PROJECTS/projects" ]; then
+    MIGRATE_SOURCE_DESC="harness root (projects/)"
+  elif [ "$(basename "$MIGRATE_PROJECTS")" = "projects" ]; then
+    MIGRATE_SOURCE_DESC="projects/ directory"
+  else
+    err "--migrate-projects source is not a valid prior harness: $MIGRATE_PROJECTS"
+    err "expected a harness root with mddocs/projects/ or projects/, or a projects/ directory"
+    exit 1
+  fi
+fi
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ] && [ -z "$MIGRATE_PROJECTS" ]; then
+  err "--migrate-exclude requires --migrate-projects (it is a source-relative migration exclude glob)"
+  exit 1
+fi
 
 # ---------------------------------------------------------------------------
 # AP-085: --target prompt / confirm decision point
@@ -251,13 +260,20 @@ done
 # adopter sees a concrete, contextual example rather than an abstract template.
 # ---------------------------------------------------------------------------
 prompt_for_target() {
-  # Derive a suggested path: <cwd>/<basename-of-cwd> as a minimal anchor (the
-  # .01 management-layer suffix is appended later by normalize_target_plane).
-  # In the common "I cloned into ./AgenticCore" pattern, the cwd is the
-  # parent of the clone - this gives "~/dev/my-project" as a suggestion.
-  # Adopters running from inside the clone will see the clone dir's parent.
+  # Suggest a concrete child path under the adopter's working directory:
+  #   <workdir>/my-project
+  # where <workdir> is the current directory, or the clone's parent when run
+  # from inside the framework clone (so the project is never created inside
+  # the framework tree). The .01 management-layer suffix is appended later by
+  # normalize_target_plane.
+  local _workdir _cwd
+  _cwd="$(pwd -P)"
+  case "$_cwd" in
+    "$FRAMEWORK_ROOT"|"$FRAMEWORK_ROOT"/*) _workdir="$(dirname "$FRAMEWORK_ROOT")" ;;
+    *) _workdir="$_cwd" ;;
+  esac
   local _suggested
-  _suggested="$(pwd)/$(basename "$(pwd)")"
+  _suggested="$_workdir/my-project"
 
   printf '\n' >&2
   printf 'No --target supplied. Where should the adopter project directory be created?\n' >&2
@@ -282,6 +298,14 @@ confirm_target() {
   # Called whether --target came from a flag or a prompt.
   printf '\n' >&2
   printf 'Target directory:   %s\n' "$TARGET" >&2
+  if [ -n "$MIGRATE_PROJECTS" ]; then
+    printf 'Migrate projects:   %s\n' "$MIGRATE_PROJECTS" >&2
+    printf '                    (%s -> %s/mddocs/projects/; preserve mode; source is read-only)\n' \
+      "$MIGRATE_SOURCE_DESC" "$TARGET" >&2
+    if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+      printf 'Migrate excludes:   %s\n' "${MIGRATE_EXCLUDES[*]}" >&2
+    fi
+  fi
   printf '\n' >&2
   printf 'This directory will be created (mkdir -p) and populated with the\n' >&2
   printf 'framework export. Confirm? [y/N] ' >&2
@@ -302,11 +326,12 @@ confirm_target() {
 # ALWAYS this base + `.01` (e.g. `myproject.v0.01` -> `myproject.v0.01.01`),
 # enforced onto the `.01` namespace that the agent runtime, bench provisioning,
 # and personae all key off. Benches are provisioned as siblings of that layer in
-# the SAME parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...), matching how
-# `.00` is auto-materialized as a sibling worktree. Always appended - even when
-# the base already ends in `.01`, so a base `myproject.v0.01` becomes the
-# management layer `myproject.v0.01.01`. Apply this BEFORE the confirmation
-# prompt so the adopter sees (and confirms) the real `.01` path.
+# the SAME parent (`myproject.v0.01.00`, `myproject.v0.01.02`, ...); Step 9 of
+# this script provisions `.00` as a sibling worktree after the repo exists.
+# Always appended - even when the base already ends in `.01`, so a base
+# `myproject.v0.01` becomes the management layer `myproject.v0.01.01`. Apply
+# this BEFORE the confirmation prompt so the adopter sees (and confirms) the
+# real `.01` path.
 # ---------------------------------------------------------------------------
 normalize_target_plane() {
   TARGET="${TARGET%/}"
@@ -410,6 +435,14 @@ fi
 BASE_TARGET="$TARGET"
 normalize_target_plane
 
+# --migrate-projects is Flow A only. An existing git repo at the normalized
+# target is a Flow B (rehome) target; reject rather than letting
+# export-framework ignore the migration flag in Flow B.
+if [ -n "$MIGRATE_PROJECTS" ] && [ -e "$TARGET/.git" ]; then
+  err "--migrate-projects is supported only for Flow A (empty-dir adoption); target is an existing git repo: $TARGET"
+  exit 1
+fi
+
 # --regen against an existing framework export: refresh agent source + setup
 # scripts and regenerate the adapter/models in place. Skip the full re-export,
 # the mkdir confirmation, and validation - this is an in-place update, not a
@@ -460,12 +493,13 @@ case "$TOOL" in
   *) err "--tool must be one of: none opencode codex"; exit 1 ;;
 esac
 
-# --profile selects the declarative model profile (profiles.yaml). The value is
-# passed through to tool-adapter.sh / model-distribution.sh, so it must be a safe
-# token: reject anything that could inject into or break a generated script.
-# An unknown-but-safe name is still tolerated (resolvers fall back to
-# profiles.yaml default_profile / openai-medium) so a newer profile name never
-# hard-fails an older harness.
+# --profile selects the declarative model behavior profile name (profiles.yaml).
+# The value is passed through to tool-adapter.sh / model-distribution.sh and
+# recorded as AGENTICCORE_PROFILE; it does not select the OpenCode/Codex model or
+# provider (configure those in the runtime's own config). It must be a safe token
+# because it is interpolated into a generated script. An unknown-but-safe name is
+# still tolerated (resolvers fall back to profiles.yaml default_profile /
+# openai-medium) so a newer profile name never hard-fails an older harness.
 case "$PROFILE" in
   ''|*[!A-Za-z0-9_-]*)
     err "--profile '$PROFILE' is invalid - allowed characters: A-Z a-z 0-9 _ -"
@@ -547,6 +581,12 @@ EXPORT_ARGS=(--target "$BASE_TARGET" --slug "$SLUG")
 [ -n "$FLOW" ] && EXPORT_ARGS+=(--flow "$FLOW")
 [ "$DRY_RUN" -eq 1 ] && EXPORT_ARGS+=(--dry-run)
 [ "$FORCE" -eq 1 ] && EXPORT_ARGS+=(--force)
+[ -n "$MIGRATE_PROJECTS" ] && EXPORT_ARGS+=(--migrate-projects "$MIGRATE_PROJECTS")
+if [ "${#MIGRATE_EXCLUDES[@]}" -gt 0 ]; then
+  for _mig_exclude in "${MIGRATE_EXCLUDES[@]}"; do
+    EXPORT_ARGS+=(--migrate-exclude "$_mig_exclude")
+  done
+fi
 # AP-085: adopt.sh already confirmed --target above (or was given --yes).
 # Always pass --yes to export-framework.sh so it does not prompt a second
 # time for the same path that was already confirmed at this level.
@@ -555,12 +595,17 @@ EXPORT_ARGS+=(--yes)
 log "==> Step 4: running export-framework.sh"
 log "    ${EXPORT_SCRIPT} ${EXPORT_ARGS[*]}"
 
+# export-framework.sh prints a cold-start "You are here" next-step block at
+# the end of its own run. adopt.sh continues with Steps 5-8 (potentially
+# several pages of Python install output) and prints its own final next-step
+# block, so suppress the intermediate copy to keep the actionable output at
+# the bottom of the screen.
 export_exit=0
-"$EXPORT_SCRIPT" "${EXPORT_ARGS[@]}" || export_exit=$?
+EXPORT_FRAMEWORK_SKIP_COLD_START=1 "$EXPORT_SCRIPT" "${EXPORT_ARGS[@]}" || export_exit=$?
 
 if [ "$export_exit" -ne 0 ]; then
   err "export-framework.sh exited with code $export_exit - aborting adopt.sh."
-  err "No further steps (validation, agent settings generation) will run."
+  err "No further steps (Python env, toolchain check, validation, tool adapter) will run."
   err "See export-framework.sh's own output above for the specific failure."
   exit "$export_exit"
 fi
@@ -570,8 +615,9 @@ log "==> Step 4 complete: export-framework.sh exited 0"
 if [ "$DRY_RUN" -eq 1 ]; then
   dry_note "would run Step 5 python env (python-env.sh + build .envrc) in $TARGET"
   dry_note "would run Step 6 toolchain check (toolchain.sh --check) in $TARGET"
-  dry_note "would run Step 7 validation (check-env.sh + mdbook build) in $TARGET"
+  dry_note "would run Step 7 validation (check-env.sh + mdbook build + MCP server initialize check) in $TARGET"
   dry_note "would run Step 8 (tool adapter) in $TARGET for --tool $TOOL (profile $PROFILE)"
+  dry_note "would run Step 9 (.00 HIL workspace provisioning: provision-bench.sh --pattern h in $TARGET)"
   log ""
   log "[dry-run] zero side effects - report only. Nothing was created or written."
   exit 0
@@ -586,7 +632,9 @@ fi
 # idempotent. It also builds .envrc from .envrc.template (if absent) so the
 # venv is sourced on cd via direnv's `layout python`. Set up here (post-export)
 # because the target tree - including requirements.txt and python-env.sh - must
-# exist first.
+# exist first. If --migrate-projects was used, Step 4 already bootstrapped
+# .venv with python-env.sh so migration could import PyYAML; this step reuses
+# it (idempotent) and builds/validates .envrc.
 # ---------------------------------------------------------------------------
 log "==> Step 5: provisioning Python environment"
 
@@ -594,10 +642,16 @@ validation_failed=0
 
 target_python_env="$TARGET/mddocs/scripts/setup/python-env.sh"
 if [ -x "$target_python_env" ]; then
-  log "    running: $target_python_env (create + install + validate)"
-  if ! ( cd "$TARGET" && "$target_python_env" ); then
-    warn "python-env.sh reported failures in $TARGET (venv/deps)"
+  log "    creating .venv, installing pinned requirements, validating imports (output captured; this may take a minute)"
+  python_env_log="$TARGET/.tmp/adopt-python-env.log"
+  mkdir -p "$TARGET/.tmp"
+  if ! ( cd "$TARGET" && "$target_python_env" ) >"$python_env_log" 2>&1; then
+    warn "python-env.sh reported failures in $TARGET (venv/deps); full log: $python_env_log"
+    tail -n 20 "$python_env_log" >&2 || true
     validation_failed=1
+  else
+    rm -f "$python_env_log"
+    log "    Python environment ready (.venv + requirements validated)"
   fi
 else
   warn "python-env.sh not found or not executable at: $target_python_env - skipping"
@@ -605,10 +659,10 @@ else
 fi
 
 # Build .envrc from the template so the venv is sourced on cd. Always rebuild
-# at adoption: the export can carry the framework's own gitignored placeholder
-# .envrc (which predates `layout python`), so refreshing from the canonical
-# .envrc.template guarantees both the venv source and the adopter credential
-# scaffold are present. The adopter fills in their real values afterward.
+# at adoption from the canonical .envrc.template (the export excludes .envrc,
+# which is gitignored/never committed) so both the venv source and the adopter
+# credential scaffold are present. The adopter fills in their real values
+# afterward.
 if [ -f "$TARGET/.envrc.template" ]; then
   log "    building .envrc from .envrc.template"
   cp "$TARGET/.envrc.template" "$TARGET/.envrc"
@@ -621,12 +675,13 @@ fi
 # ---------------------------------------------------------------------------
 # Step 6 - toolchain dependency check (validate / install / skip).
 #
-# Checks the harness's non-Python dev/docs toolchain (mdbook, typos, shellcheck,
-# gh, jq). If a required or optional tool is missing or out of date, offers to
-# install/update or skip. Skipping does not fail the adoption - it prints a
-# note about what is skipped and the impact, then continues. The toolchain is
-# validated in the target but uses the adopter's installed tools; nothing is
-# force-installed unless the adopter chooses to.
+# Checks the harness's non-Python dev/docs toolchain (mdbook, typos, gh, jq).
+# If a required or optional tool is missing or below its pinned version,
+# offers to install/update or skip (newer-than-pinned tools are accepted as OK).
+# Skipping does not fail the adoption - it prints a note about what is skipped
+# and the impact, then continues. The toolchain is validated in the target but
+# uses the adopter's installed tools; nothing is force-installed unless the
+# adopter chooses to.
 # ---------------------------------------------------------------------------
 log "==> Step 6: checking toolchain dependencies"
 
@@ -638,14 +693,23 @@ elif [ ! -x "$tc_script" ]; then
   validation_failed=1
 else
   log "    running: $tc_script --check"
-  tc_output="$(cd "$TARGET" && "$tc_script" --check 2>&1)"; tc_exit=$?
+  # Capture the check output without letting `set -e` abort on a non-zero
+  # toolchain check: the script must continue to the install/skip decision and
+  # downstream steps/final next-step block.
+  tc_exit=0
+  tc_output="$(cd "$TARGET" && "$tc_script" --check 2>&1)" || tc_exit=$?
   printf '%s\n' "$tc_output"
   if [ "$tc_exit" -eq 0 ]; then
     log "    toolchain OK"
   else
+    if [ "$tc_exit" -eq 2 ]; then
+      tc_kind="optional toolchain advisories"
+    else
+      tc_kind="required toolchain items need install/update"
+    fi
     tc_action="skip"
     if [ "$YES" -eq 0 ] && [ -t 0 ]; then
-      printf 'Toolchain needs install/update. Install/update now, or skip? (i=install, s=skip): ' >&2
+      printf 'Toolchain: %s. Install/update now, or skip? (i=install, s=skip): ' "$tc_kind" >&2
       read -r _tc
       case "$_tc" in
         i|I|install|Install|y|Y|yes|YES) tc_action="install" ;;
@@ -660,7 +724,11 @@ else
         warn "toolchain --install reported a failure - continuing with the findings above"
       fi
     else
-      warn "Skipping toolchain install/update (exit $tc_exit). Impact: docs build / docs-reviewer (typos) and quality gates may need tools that are missing or out of date. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      if [ "$tc_exit" -eq 2 ]; then
+        warn "Skipping optional toolchain install/update (exit 2) - optional docs/quality tools may be absent or older. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      else
+        warn "Skipping toolchain install/update (exit $tc_exit). Impact: docs build / docs-reviewer (typos) and quality gates may need tools that are missing or below pinned. Resolve later with: ./mddocs/scripts/setup/toolchain.sh --install"
+      fi
     fi
   fi
 fi
@@ -699,23 +767,37 @@ else
   validation_failed=1
 fi
 
+# AC-0049: verify every manifest MCP server actually starts and completes the
+# initialize handshake at adoption (including rag-docs). This warms each
+# server's dependency environment/cache and catches a non-starting server
+# before the first agent session.
+mcp_check="$TARGET/mcp/mcp-config.py"
+if [ -f "$mcp_check" ] && command -v python3 >/dev/null 2>&1; then
+  log "    checking MCP servers initialize (mcp-config.py --check-servers)"
+  if ! ( cd "$TARGET" && python3 mcp/mcp-config.py --check-servers ); then
+    warn "one or more manifest MCP servers failed the initialize handshake in $TARGET"
+    validation_failed=1
+  fi
+else
+  warn "mcp/mcp-config.py not found at $mcp_check - skipping MCP server startup check"
+  validation_failed=1
+fi
+
 if [ "$validation_failed" -eq 1 ]; then
-  err "Step 6 validation reported failure(s) - see warnings above."
+  err "Step 7 validation reported failure(s) - see warnings above."
   err "The target has already been created by export-framework.sh; this failure is"
   err "post-export and does not undo it. Resolve the reported issue(s), then re-run"
   err "check-env.sh / mdbook build directly in $TARGET."
 else
-  log "==> Step 6 complete: validation passed"
+  log "==> Step 7 complete: validation passed"
 fi
 
 # ---------------------------------------------------------------------------
-# Step 7 - generate/configure the agent-runtime adapter (tool-adapter.sh).
+# Step 8 - generate/configure the agent-runtime adapter (tool-adapter.sh).
 #
 # The harness core is TOOL-AGNOSTIC (roles, process, benches, MCP servers).
 # tool-adapter.sh emits an OPTIONAL adapter for a chosen runtime, driven by
 # --tool (default: none = bring your own). It does not prescribe a tool.
-# Step 8 - NOT executed here. Print the exact copy-pasteable instruction,
-# matching export-framework.sh's own cold-start pointer tone.
 # ---------------------------------------------------------------------------
 TOOL_ADAPTER="$TARGET/mddocs/scripts/setup/tool-adapter.sh"
 if [ -x "$TOOL_ADAPTER" ]; then
@@ -734,53 +816,147 @@ if [ "$REGEN" -eq 1 ]; then
   regen_adapter
 fi
 
+# ---------------------------------------------------------------------------
+# Step 9 - provision the .00 HIL workspace (Pattern H).
+#
+# .00 is a git worktree of the .01 repo on branch workspace/owner, so it can
+# only be created after export-framework.sh has initialized the repo and made
+# the initial commit (and after the adapter is settled). HIL-run adopt.sh is
+# the explicit HIL action that creates it; agents never auto-provision .00.
+# Refuse to overwrite an existing sibling .00. Only record .00 in
+# bench-registry.yaml after provisioning succeeds; failure is post-export
+# validation failure (exit 8), leaving .00 absent and unrecorded.
+# Finally, commit adoption-managed tracked changes in .01 (registry append +
+# adapter outputs) with git add -u on managed paths only, leaving untracked
+# customer files untouched and the .01 working tree clean after adoption.
+# ---------------------------------------------------------------------------
+hil_bench_dir=""
+log "==> Step 9: provisioning .00 HIL workspace"
+hil_provision="$TARGET/mddocs/scripts/provision-bench.sh"
+_tmp_target="${TARGET%/}"
+_target_base="$(basename "$_tmp_target")"
+_project_base="$(printf '%s' "$_target_base" | sed 's/\.[0-9]*$//')"
+hil_bench_dir="$(dirname "$_tmp_target")/${_project_base}.00"
+if [ -e "$hil_bench_dir" ]; then
+  warn ".00 HIL workspace already exists at: $hil_bench_dir - refusing to overwrite; leaving it untouched"
+  validation_failed=1
+elif [ ! -x "$hil_provision" ]; then
+  warn "provision-bench.sh not found or not executable at: $hil_provision - skipping .00 provisioning"
+  validation_failed=1
+else
+  log "    provisioning: $hil_provision --pattern h (from $TARGET)"
+  if ! ( cd "$TARGET" && "$hil_provision" --pattern h ); then
+    warn "provision-bench.sh --pattern h reported a failure in $TARGET - .00 not recorded in bench-registry.yaml"
+    hil_bench_dir=""
+    validation_failed=1
+  elif [ ! -d "$hil_bench_dir" ]; then
+    warn ".00 HIL workspace directory not found after provisioning: $hil_bench_dir"
+    hil_bench_dir=""
+    validation_failed=1
+  else
+    log "    .00 HIL workspace ready: $hil_bench_dir"
+    adopt_date="$(date -u +%Y-%m-%d)"
+    # Seed carries .01 only. Add .00 only after successful provisioning; keep
+    # comments intact by appending the entry rather than rewriting the file.
+    hil_registry="$TARGET/bench-registry.yaml"
+    if [ -f "$hil_registry" ] && ! grep -q '^  - id: "\.00"' "$hil_registry"; then
+      {
+        printf '\n  - id: ".00"\n'
+        printf '    pattern: H\n'
+        printf '    branch: workspace/owner\n'
+        printf '    ticket: ""\n'
+        printf '    status: active\n'
+        printf '    locked: true\n'
+        printf '    created: "%s"\n' "$adopt_date"
+        printf '    notes: "HIL workspace - never tear down"\n'
+      } >> "$hil_registry"
+    fi
+
+    # Working-tree cleanup: commit adoption-generated tracked changes in .01
+    # (registry .00 append + adapter outputs) so fresh adoption ends clean.
+    # Stage ONLY adoption-managed tracked paths (git add -u); never stage
+    # untracked/customer files (Flow B customer files stay untouched).
+    cleanup_paths=()
+    for _cp in bench-registry.yaml start-opencode.sh start-codex.sh .opencode/agents .codex/agents AGENT.md AGENTS.md; do
+      [ -e "$TARGET/$_cp" ] && cleanup_paths+=("$_cp")
+    done
+    if [ "${#cleanup_paths[@]}" -gt 0 ] \
+       && [ -n "$(git -C "$TARGET" status --porcelain -- "${cleanup_paths[@]}" 2>/dev/null)" ]; then
+      if git -C "$TARGET" add -u -- "${cleanup_paths[@]}"; then
+        if git -C "$TARGET" diff --cached --quiet; then
+          log "    no adoption-generated tracked changes to commit"
+        else
+          adopt_commit_msg="chore: register .00 HIL workspace and finalize adopter setup"
+          [ -n "${SLUG:-}" ] && adopt_commit_msg="$adopt_commit_msg [$SLUG]"
+          log "    committing adoption-generated .01 changes: $adopt_commit_msg"
+          if git -C "$TARGET" commit -q -m "$adopt_commit_msg"; then
+            log "    .01 working tree cleaned (adoption changes committed)"
+          else
+            warn "could not commit adoption-generated .01 changes; commit them manually in $TARGET"
+            validation_failed=1
+          fi
+        fi
+      else
+        warn "could not stage adoption-generated .01 changes; commit them manually in $TARGET"
+        validation_failed=1
+      fi
+    fi
+  fi
+fi
+
 log ""
-log "You are here - adopter management plane ready"
-log ""
-log "adopt.sh finished Steps 3-8 (create, export, python env, toolchain, validate, tool adapter)."
-log "Target: $TARGET"
-if [ "$validation_failed" -eq 1 ]; then
-  log ""
-  warn "One or more post-export steps above reported a failure - review before proceeding."
+log "Adoption complete - adopter management plane ready"
+log "  Target:  $TARGET  (.01 management plane)"
+if [ -n "$hil_bench_dir" ] && [ -d "$hil_bench_dir" ]; then
+  log "  HIL:     $hil_bench_dir  (.00 HIL workspace, Pattern H, locked)"
+fi
+adopt_release="$(grep '^release:' "$TARGET/framework-version.txt" 2>/dev/null | cut -d' ' -f2- || true)"
+if [ -n "${adopt_release:-}" ]; then
+  log "  Release: $adopt_release"
 fi
 log ""
-if [ "$TOOL" = "none" ]; then
-  log "Next step (manual):"
-  log "  cd $TARGET"
-  log "  [open your agent runtime of choice]"
-  log "  Say: \"Lead-engineer, session open\""
+if [ "$validation_failed" -eq 1 ]; then
+  warn "One or more post-export steps above reported a failure - review before proceeding."
   log ""
-  log "The harness is tool-agnostic. To generate a runtime adapter:"
+fi
+log "Model profile (--profile $PROFILE): recorded as AGENTICCORE_PROFILE in the generated"
+log "start script and passed to tool-adapter/model-distribution. The declarative profile"
+log "axes live in profiles.yaml; this does not select the OpenCode/Codex model or"
+log "provider - configure the runtime model separately (opencode.json,"
+log "opencode.json.local, global opencode config, or opencode run -m)."
+log ""
+log "Benches: .00 (HIL) / .01 (lead-engineer) / .02+ (worker). Read more:"
+log "  mddocs/management/reference/adoption/bootstrap-new-project.md"
+log ""
+log "Later, to refresh agents/models without a full re-adopt:"
+log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --profile $PROFILE --regen"
+log ""
+if [ "$TOOL" = "none" ]; then
+  log "No runtime adapter was generated. To generate one:"
   log "  ./mddocs/scripts/setup/tool-adapter.sh --tool <opencode|codex>"
   log "See mddocs/management/tooling/tooling-contract.md."
 elif [ "$TOOL" = "opencode" ]; then
-  log "Next step:"
-  log "  cd $TARGET"
-  log "  ./start-opencode.sh     # (or: opencode)"
-  log "  Say: \"Lead-engineer, session open\""
-  log ""
   log "The opencode adapter was generated: local opencode.json + start script."
 else
-  log "Next step:"
-  log "  cd $TARGET"
-  log "  ./start-codex.sh        # (or: codex)"
-  log "  Say: \"Lead-engineer, session open\""
-  log ""
   log "The codex adapter was generated (.codex/ reference + start script)."
 fi
 log ""
-log "Model profile (--profile $PROFILE). Wire protocol, markup, scaffolding, schema"
-log "strictness, reasoning control, and history policy derive from the resolved profile"
-log "in profiles.yaml. Switch it later in one of three ways:"
-log "  - project default:  edit profiles.yaml -> default_profile: <name>"
-log "  - one agent:        add `profile:` under its opencode block in .agents/_meta.yaml"
-log "  - this session:     ./start-opencode.sh --profile <name>"
-log ""
-log "Later, to refresh agents/models without a full re-adopt (e.g. newer models):"
-log "  ./mddocs/scripts/setup/adopt.sh --target <base> --tool $TOOL --profile $PROFILE --regen"
-log ""
 log "Persona: as an adopter you operate as lead-engineer for your own project -"
 log "distinct from framework development (baseline-steward)."
+log ""
+log "Carrying existing project contexts from a prior harness?"
+log "  Ask your agent to run the ac-project-context-migration skill (see mddocs/scripts/migrate-projects.md)."
+log ""
+log "Next step:"
+log "  cd $TARGET"
+if [ "$TOOL" = "none" ]; then
+  log "  [open your agent runtime of choice]"
+elif [ "$TOOL" = "opencode" ]; then
+  log "  ./start-opencode.sh     # (or: opencode)"
+else
+  log "  ./start-codex.sh        # (or: codex)"
+fi
+log "  Say: \"Lead-engineer, session open\""
 
 if [ "$validation_failed" -eq 1 ]; then
   exit 8

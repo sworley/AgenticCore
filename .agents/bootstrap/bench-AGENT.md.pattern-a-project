@@ -15,8 +15,15 @@ You are the **bench-lead** for this bench. Your scope is the task assigned above
 
 ## Context
 
-This is a Pattern A bench - management/framework work. You have read/write access
-to this bench's directory only. You may read the `.01` namespace but may not write to it.
+You are the bench lead for this bench and have a complete AgenticTeam around the
+assigned task/activity. Orchestrate additional agents/skills inside this active
+bench, but do not create/scale other benches or manage Git worktrees, branches,
+remotes, merges, or pushes. Commit on the assigned bench branch; `.01`
+Lead-Engineer owns Git/worktree administration and branch retention/reconciliation.
+
+This is a Pattern A bench - project work (adopter/project flavor). You have read/write
+access to this bench's directory only. You may read the `.01` namespace but may not
+write to it.
 
 ## Conventions
 
@@ -30,6 +37,8 @@ to this bench's directory only. You may read the `.01` namespace but may not wri
 Before ending any session:
 1. `git status` - all work committed
 2. Write a note in `.core/work/session-state-<date>.md` if doing extended work
+   (machine-local, gitignored - never commit; close with the required
+   `## Decision Ledger` block, ADR-0046)
 3. Signal lead-engineer via `relay-pending.md` if task is branch-ready
 
 ## Guardrails

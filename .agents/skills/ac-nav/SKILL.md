@@ -10,9 +10,9 @@ process: docs-navigation
 
 # Navigation / Taxonomy Maintenance
 
-The mdBook sidebar is generated **entirely** from `mddocs/SUMMARY.md` — there is
-no separate "navigation TOML"; `book.toml` is config only. This repo makes
-`SUMMARY.md` a **rendered artifact** of `mddocs/nav.yaml` via
+The mdBook sidebar (`mddocs/SUMMARY.md`) is generated **entirely** from
+`mddocs/nav.yaml` — there is no separate "navigation TOML"; `book.toml` is config
+only. This repo makes `SUMMARY.md` a **rendered artifact** of `mddocs/nav.yaml` via
 [`mddocs/scripts/generate-summary.py`](../../../mddocs/scripts/generate-summary.py)
 (SH-0054). So:
 

@@ -26,7 +26,7 @@ the allowlist is updated with a justified entry.
 |---|-------|---------------|
 | DQ-1 | **No broken internal links** | All `[text](path.md)` links resolve to existing files; relative `.md` paths only |
 | DQ-2 | **SUMMARY.md coverage** | Any new `.md` page is listed in `mddocs/SUMMARY.md` |
-| DQ-3 | **ADR status progression** | ADR status follows Proposed → Accepted → Deprecated; no backwards transitions |
+| DQ-3 | **ADR status progression** | ADR status follows `proposed` -> `accepted` -> `superseded` / `deprecated`; released ADRs are never edited in place, pre-release corrections carry `Revised:` (ADR-0035), and supersessions are recorded in the ledger |
 | DQ-4 | **No identifiers on the distribution surface** | UPNs, subscription names, tenant IDs, and object GUIDs are subject to the plane/boundary rules below, not a blanket prohibition. They are permitted in the adopter-internal plane when they serve provenance/attribution; they must be stripped from any content that crosses a trust boundary. Secrets, credentials, CUI, and classified data are prohibited everywhere, in every plane. |
 | DQ-5 | **Code blocks fenced** | All commands, file paths, and inline code use backtick fencing |
 | DQ-6 | **Mermaid syntax** | Mermaid diagrams use v10 syntax; no deprecated constructs |

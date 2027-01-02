@@ -159,7 +159,7 @@ if [ -f ".codex/config.toml" ]; then
     if python3 mcp/mcp-config.py --check-codex .codex/config.toml >/dev/null 2>&1; then
       check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "ok"
     else
-      check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "drift/absolute-path - regenerate with tool-adapter.sh --tool codex (workspace-relative)"
+      check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "drift/absolute-path/explicit-cwd - regenerate with tool-adapter.sh --tool codex (workspace-relative, no explicit cwd)"
     fi
   else
     check ".codex/config.toml mcp wiring (matches mcp/manifest.json)" "skipped - python3 or mcp/mcp-config.py missing"

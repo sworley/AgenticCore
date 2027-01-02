@@ -13,18 +13,18 @@
 #
 # Adopters manage their OWN project-specific ignores on top of this file;
 # export-framework.sh never writes an adopter's .gitignore for customer paths.
-# See mddocs/reference.architecture/bootstrap-new-project.md for the adoption
+# See mddocs/management/reference/adoption/bootstrap-new-project.md for the adoption
 # inheritance note.
 # ---------------------------------------------------------------------------
 
 # --- UNIVERSAL -----------------------------------------------------------
 
 # Ephemeral / scratch working directory (project-local). Durable rule: do
-# throwaway work in ./.tmp at the project root, not /tmp. All scratch content
+# throwaway work in ./.tmp at the workspace root, not /tmp. All scratch content
 # is ignored; the ONE durable reference (`README.md`, which documents how .tmp
-# is used and scrubbed) IS committed. (A workspace-root .tmp outside this repo
-# is the shared scratch area for all workbenches; this rule also guards any
-# .tmp created in-repo. Only .tmp/README.md is ever tracked or shipped.)
+# is used and scrubbed) IS committed. There is no .tmp outside the workspace
+# root (ADR-0045); this rule guards the in-repo .tmp. Only .tmp/README.md is
+# ever tracked or shipped.
 .tmp/*
 !.tmp/README.md
 
@@ -44,7 +44,7 @@ __pycache__/
 *.pyc
 
 # Environment / credential injection - see .envrc.template
-# .envrc is never committed (ADR-0001 D-2, ADR-0021 D-4) - .envrc.template is the reference
+# .envrc is never committed (ADR-0045 D2, ADR-0021 D-4) - .envrc.template is the reference
 .envrc
 .envrc.local
 
@@ -72,7 +72,8 @@ __pycache__/
 
 # --- FRAMEWORK-BENCH -------------------------------------------------------
 
-# Git worktree directories (ephemeral benches)
+# Defensive ignores only - benches are peer `<project>.<NN>` worktrees outside
+# the repo (ADR-0045 D4/D12); never place a worktree inside the repo.
 .worktrees/
 worktrees/
 

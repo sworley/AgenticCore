@@ -20,9 +20,9 @@ It is managed at three layers:
 
 1. **Physical layout** - the repo is split into long-living namespaces and ephemeral
    worker benches, each a checked-out worktree on its own branch.
-   - `.00` - HIL management plane (long-living, never torn down)
-   - `.01` - lead-engineer management plane (long-living, never torn down)
-   - `.02`+ - worker benches (ephemeral, per-ticket)
+   - `.00` - long-lived HIL workbench / project-activity plane, led by `lead-engineer` under the `hil-assistant` persona (never torn down)
+   - `.01` - lead-engineer management plane, top agent under the HIL (long-lived, never torn down)
+   - `.02`+ - worker workbenches (ephemeral, per-ticket; complete AgenticTeam per bench)
 
 2. **Provenance** - durable, queryable per-bench state lives in
    [`bench-registry.yaml`](../../architecture/system/bench-registry.md) (branch, task, pattern, `locked`
@@ -40,17 +40,23 @@ It is managed at three layers:
      bench status, task-queue scan).
 
 Because the model is documentation-first and HIL-gated, every structural change -
-provisioning a bench, merging to `dev`, or tearing one down - is preceded by a
+provisioning a bench, integrating a branch, or tearing one down - is preceded by a
 runbook step and requires explicit human authorization.
 
 ## Key Rules
 
 - `.00` and `.01` are never torn down.
-- `.02`+ benches are provisioned by the lead-engineer per ticket.
+- Only `.01` Lead-Engineer provisions/scales benches and owns Git/worktrees/branches/
+  remotes/merges/pushes. Every `.02+` bench is ticket/branch-scoped with a complete
+  AgenticTeam around one task/activity (ADR-0050/ADR-0051).
+- `.00` Lead-Engineer requests additional HIL-assisted workbenches through `.01`
+  (standard ticket/branch workflow); POC/COA/R&D are ordinary task types.
 - Teardown requires **HIL authorization**; check the `locked` field before
-  `git worktree remove`.
+  `git worktree remove`. Worktree removal does not delete the branch - branches remain
+  durable unless the HIL explicitly retires them.
 - The lead-engineer (`.01`) is the sole writer of `tasks.yaml`; bench leads cannot
   write to `.01` or `tasks.yaml`.
+- Local Git is initialized at adoption; a remote is optional and HIL-decided.
 - Synced top-level directories must be in `.gitignore` (see
   [`git-sync-runbook.md`](../../agentic/procedures/git-sync-runbook.md#gitignore-requirement)).
 
@@ -69,5 +75,9 @@ runbook step and requires explicit human authorization.
 ## Provenance
 
 - **Session:** 2026-11-02 - "project workspace management" Q&A (AgenticCore v0.5.0).
-- **Related ADRs:** ADR-0001 (bootstrap architecture), ADR-0007 (bench scope
-  isolation), ADR-0015 (distribution & adoption), ADR-0026 (release-branch curation).
+- **Related ADRs:** ADR-0045 (bootstrap architecture / workspace boundary; supersedes
+  ADR-0001), ADR-0046 (session-state/working-files contract), ADR-0050 (command
+  structure/workbench authority/persona model), ADR-0051 (workbench provisioning,
+  branch retention, Git reconciliation), ADR-0052 (documentation authority/spec sync),
+  ADR-0007 (bench scope isolation), ADR-0015 (distribution & adoption), ADR-0026
+  (release-branch curation).

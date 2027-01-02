@@ -6,6 +6,16 @@ Versioning follows semantic versioning: `MAJOR.MINOR.PATCH` (see
 Release history starts with the open-source baseline; see `mddocs/management/delivery/releases/` for
 published notes.
 
+## [v2.0.0] - 2027-01-02
+
+Command/workbench/persona authority, documentation authority, and Codex/MCP runtime parity (MAJOR per ADR-0039; full-reconciliation boundary).
+
+- Command/workbench/persona model (ADR-0050 supersedes ADR-0019; ADR-0051): `lead-engineer` canonical, `baseline-steward`/`hil-assistant` personae, `attendant`/Pattern W/POC lifecycle retired; `.01` sole Git/worktree authority; durable bench-branch retention; optional remote.
+- Documentation authority order ADRs > synchronized `AGENTICCORE_SPEC.md` > derived docs with same-PR spec-sync gate (ADR-0052); Codex `AGENTS.md`/delegation/skill/adapter parity (ADR-0053).
+- Workspace scratch boundary and locked-worktree teardown guard (ADR-0045 supersedes ADR-0001); session-state/working-files contract (ADR-0046); project-context assurance/certification (ADR-0044); portable MCP/Codex manifest wiring (ADR-0047 supersedes ADR-0040); `.00` adoption provisioning and upgrade preservation (ADR-0048); project-plane preserve-import policy (ADR-0049).
+- Adoption/migration tooling hardening (AC-0028/AC-0029/AC-0037/AC-0042-AC-0054); MCP dependency pins `mcp 1.30.0` / `fastmcp 3.4.10`; hooks, tests, and spec-sync checks updated.
+- See `mddocs/management/delivery/releases/v2.0.0.md` for the full release notes, adopter impact, and migration notes.
+
 ## [v1.1.0] - 2026-12-12
 
 Adoption-surface and governance hardening (MINOR per ADR-0039); v1.0.0 architecture untouched.

@@ -41,38 +41,39 @@ The authoritative source is always `tasks.yaml`; this page is maintained by
 | AC-0025 | Taxonomy directory reorg (phase B) + legacy location consolidation | released | P3 | lead-engineer | 2026-12-10 |
 | AC-0026 | Re-adopt the adoption toolchain + runtime-context boundary control (supersede ADR-0032) | released | P2 | baseline-steward | 2026-12-09 |
 | AC-0027 | Release v1.1.0 | released | P1 | baseline-steward | 2026-12-12 |
-| AC-0028 | Add additive per-file project-context recovery + disposition contract (migrate-projects.py) | merged | P2 | lead-engineer | 2026-12-14 |
-| AC-0029 | Add project-context assurance/certification contract (verify-before-trust; ADR-0044) | merged | P2 | lead-engineer | 2026-12-14 |
-| AC-0030 | Harness scratch-space boundary + safe .tmp cleanup + worktree-teardown enforcement | merged | P1 | baseline-steward | 2026-12-24 |
-| AC-0031 | Reconcile .core session-state working-files contract: machine-local notes + ADR-0045 D10 clarification | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0032 | Drop phantom next-release-notes scratch; UNRELEASED.md is the single running release-notes draft | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0033 | Clean stale ADR/taxonomy references and README taxonomy guidance (Gap 3) | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0034 | Enforce and backfill session-state Decision Ledger blocks (Gap 4) | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0035 | Correct worktree location guidance in .core/work/README.md (peer benches; Gap 5) | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0036 | Anchor the session-state/working-files contract in ADR-0046 (Gap 6) | merged | P2 | baseline-steward | 2026-12-28 |
-| AC-0037 | Harden migrate-projects adopt flow: source discovery, coverage preflight, safe frontmatter, merge nav/SUMMARY, destination gates | merged | P1 | baseline-steward | 2026-12-29 |
-| AC-0038 | Clean up adopt.sh header/help notes and step labels | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0039 | Single-PR task finalization: record merged state in the ticket's final PR; remove verify CI row from PR template | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0040 | Align profile/model documentation with current behavior (contract tightening) | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0041 | Align MCP server dependency pins with mcp 1.30.0 / fastmcp 3.4.10 and confirm explicit stdio | merged | P1 | baseline-steward | 2026-12-29 |
-| AC-0042 | Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox) | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0043 | Improve adopt onboarding output UX: suppress intermediate export cold-start, quiet Python install, final next-step block at bottom | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0044 | Make ac-project-context-migration the primary post-adopt entry point | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0045 | Fix toolchain version comparison, platform-aware installers, and stop managing shellcheck | merged | P2 | baseline-steward | 2026-12-29 |
-| AC-0046 | Fix Codex MCP wiring (omit explicit server cwd) and exclude machine-local session-state notes from export | merged | P1 | baseline-steward | 2026-12-29 |
-| AC-0047 | Provision .00 as part of fresh adoption, remove agent auto-provisioning, harden overlays, and close the upgrade .00 gap | merged | P1 | baseline-steward | 2026-12-30 |
-| AC-0048 | Add Step 9 working-tree cleanup: commit adoption-generated tracked changes in .01 | merged | P2 | baseline-steward | 2026-12-30 |
-| AC-0049 | Ensure rag-docs MCP starts at adoption: require all manifest servers and preflight initialize handshake | merged | P1 | baseline-steward | 2026-12-30 |
-| AC-0050 | Add --migrate-projects pass-through to adopt.sh with source validation and confirmation | merged | P2 | baseline-steward | 2026-12-30 |
-| AC-0051 | Add project-plane preserve import, migration provenance, and scoped reference/gate policy | merged | P1 | baseline-steward | 2026-12-30 |
-| AC-0052 | Fix --migrate-projects PyYAML failure during adoption | merged | P1 | baseline-steward | 2026-12-30 |
-| AC-0053 | Expose --migrate-exclude pass-through during adoption and clarify failed-export retry state | merged | P1 | baseline-steward | 2026-12-30 |
-| AC-0054 | Simplify preserve migration provenance to compact snapshot digests; make per-file hashes opt-in | merged | P2 | baseline-steward | 2026-12-31 |
-| AC-0055 | Document authority hierarchy, synchronized specification, and command/workbench ADRs | merged | P1 | baseline-steward | 2026-12-31 |
-| AC-0056 | Align derived docs, quick reference, persona/roster model, and workbench workflows | merged | P1 | baseline-steward | 2026-12-31 |
-| AC-0057 | Fix Codex agent runtime wiring, delegation/skill protocol, and adapter drift | merged | P0 | baseline-steward | 2026-12-31 |
-| AC-0058 | Align documentation with current ADRs and durable-item references | merged | P1 | baseline-steward | 2026-12-31 |
+| AC-0028 | Add additive per-file project-context recovery + disposition contract (migrate-projects.py) | released | P2 | lead-engineer | 2026-12-14 |
+| AC-0029 | Add project-context assurance/certification contract (verify-before-trust; ADR-0044) | released | P2 | lead-engineer | 2026-12-14 |
+| AC-0030 | Harness scratch-space boundary + safe .tmp cleanup + worktree-teardown enforcement | released | P1 | baseline-steward | 2026-12-24 |
+| AC-0031 | Reconcile .core session-state working-files contract: machine-local notes + ADR-0045 D10 clarification | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0032 | Drop phantom next-release-notes scratch; UNRELEASED.md is the single running release-notes draft | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0033 | Clean stale ADR/taxonomy references and README taxonomy guidance (Gap 3) | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0034 | Enforce and backfill session-state Decision Ledger blocks (Gap 4) | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0035 | Correct worktree location guidance in .core/work/README.md (peer benches; Gap 5) | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0036 | Anchor the session-state/working-files contract in ADR-0046 (Gap 6) | released | P2 | baseline-steward | 2026-12-28 |
+| AC-0037 | Harden migrate-projects adopt flow: source discovery, coverage preflight, safe frontmatter, merge nav/SUMMARY, destination gates | released | P1 | baseline-steward | 2026-12-29 |
+| AC-0038 | Clean up adopt.sh header/help notes and step labels | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0039 | Single-PR task finalization: record merged state in the ticket's final PR; remove verify CI row from PR template | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0040 | Align profile/model documentation with current behavior (contract tightening) | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0041 | Align MCP server dependency pins with mcp 1.30.0 / fastmcp 3.4.10 and confirm explicit stdio | released | P1 | baseline-steward | 2026-12-29 |
+| AC-0042 | Fix interactive --target suggestion duplicating the current directory basename (sandbox/sandbox) | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0043 | Improve adopt onboarding output UX: suppress intermediate export cold-start, quiet Python install, final next-step block at bottom | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0044 | Make ac-project-context-migration the primary post-adopt entry point | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0045 | Fix toolchain version comparison, platform-aware installers, and stop managing shellcheck | released | P2 | baseline-steward | 2026-12-29 |
+| AC-0046 | Fix Codex MCP wiring (omit explicit server cwd) and exclude machine-local session-state notes from export | released | P1 | baseline-steward | 2026-12-29 |
+| AC-0047 | Provision .00 as part of fresh adoption, remove agent auto-provisioning, harden overlays, and close the upgrade .00 gap | released | P1 | baseline-steward | 2026-12-30 |
+| AC-0048 | Add Step 9 working-tree cleanup: commit adoption-generated tracked changes in .01 | released | P2 | baseline-steward | 2026-12-30 |
+| AC-0049 | Ensure rag-docs MCP starts at adoption: require all manifest servers and preflight initialize handshake | released | P1 | baseline-steward | 2026-12-30 |
+| AC-0050 | Add --migrate-projects pass-through to adopt.sh with source validation and confirmation | released | P2 | baseline-steward | 2026-12-30 |
+| AC-0051 | Add project-plane preserve import, migration provenance, and scoped reference/gate policy | released | P1 | baseline-steward | 2026-12-30 |
+| AC-0052 | Fix --migrate-projects PyYAML failure during adoption | released | P1 | baseline-steward | 2026-12-30 |
+| AC-0053 | Expose --migrate-exclude pass-through during adoption and clarify failed-export retry state | released | P1 | baseline-steward | 2026-12-30 |
+| AC-0054 | Simplify preserve migration provenance to compact snapshot digests; make per-file hashes opt-in | released | P2 | baseline-steward | 2026-12-31 |
+| AC-0055 | Document authority hierarchy, synchronized specification, and command/workbench ADRs | released | P1 | baseline-steward | 2026-12-31 |
+| AC-0056 | Align derived docs, quick reference, persona/roster model, and workbench workflows | released | P1 | baseline-steward | 2026-12-31 |
+| AC-0057 | Fix Codex agent runtime wiring, delegation/skill protocol, and adapter drift | released | P0 | baseline-steward | 2026-12-31 |
+| AC-0058 | Align documentation with current ADRs and durable-item references | released | P1 | baseline-steward | 2026-12-31 |
+| AC-0059 | Release v2.0.0 | released | P1 | baseline-steward | 2027-01-02 |
 
 **Open items:** (none)
 
-*Last updated: 2026-12-31 (mirrored from tasks.yaml; AC-0058)*
+*Last updated: 2027-01-02 (mirrored from tasks.yaml; AC-0059)*

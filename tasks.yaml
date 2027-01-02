@@ -1069,7 +1069,8 @@ tasks:
     size: L
     labels: [feature, adopter, migration, tooling, governance]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0028-additive-recovery"
     merged_to: dev
     bench: .01
@@ -1102,7 +1103,8 @@ tasks:
     size: M
     labels: [feature, governance, migration, metadata, security]
     agent: lead-engineer
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0028-additive-recovery"
     merged_to: dev
     bench: .01
@@ -1159,7 +1161,8 @@ tasks:
     size: L
     labels: [harness, scratch, guardrail, governance, process]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0030-workspace-scratch-boundary"
     merged_to: dev
     bench: .01
@@ -1197,7 +1200,8 @@ tasks:
     size: S
     labels: [docs, governance, process, metadata]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/session-state-local-only"
     merged_to: dev
     bench: .01
@@ -1246,7 +1250,8 @@ tasks:
     size: XS
     labels: [docs, governance, process, release]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/unreleased-single-running-draft"
     merged_to: dev
     bench: .01
@@ -1293,7 +1298,8 @@ tasks:
     size: S
     labels: [docs, governance, taxonomy, process]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/gap3-stale-refs-taxonomy-cleanup"
     merged_to: dev
     bench: .01
@@ -1334,7 +1340,8 @@ tasks:
     size: S
     labels: [docs, governance, process, agents]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/decision-ledger-enforcement"
     merged_to: dev
     bench: .01
@@ -1373,7 +1380,8 @@ tasks:
     size: XS
     labels: [docs, governance, process, harness]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/gap5-worktree-guidance"
     merged_to: dev
     bench: .01
@@ -1413,7 +1421,8 @@ tasks:
     size: S
     labels: [docs, governance, process, taxonomy]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/adr-0046-working-files-contract"
     merged_to: dev
     bench: .01
@@ -1476,7 +1485,8 @@ tasks:
     size: L
     labels: [fix, adopter, migration, tooling, docs, tests]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0037-migrate-projects-adopt-hardening"
     merged_to: dev
     bench: .01
@@ -1513,7 +1523,8 @@ tasks:
     size: XS
     labels: [docs, tooling, cleanup]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/AC-0038-adopt-sh-notes-cleanup"
     merged_to: dev
     bench: .01
@@ -1555,7 +1566,8 @@ tasks:
     size: S
     labels: [docs, governance, process, workflow]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/AC-0039-single-pr-task-finalization"
     merged_to: dev
     bench: .01
@@ -1590,7 +1602,8 @@ tasks:
     size: XS
     labels: [docs, alignment, governance, profiles]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/AC-0040-profile-contract-tightening"
     merged_to: dev
     bench: .01
@@ -1628,7 +1641,8 @@ tasks:
     size: XS
     labels: [deps, security, fix]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0041-mcp-server-dependency-pins"
     merged_to: dev
     bench: .01
@@ -1659,7 +1673,8 @@ tasks:
     size: XS
     labels: [fix, adopter, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-onboarding-ux"
     merged_to: dev
     bench: .01
@@ -1701,7 +1716,8 @@ tasks:
     size: S
     labels: [fix, adopter, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-onboarding-ux"
     merged_to: dev
     bench: .01
@@ -1752,7 +1768,8 @@ tasks:
     size: S
     labels: [docs, adopter, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-onboarding-ux"
     merged_to: dev
     bench: .01
@@ -1807,7 +1824,8 @@ tasks:
     size: S
     labels: [fix, adopter, toolchain]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0045-toolchain-versions-platform"
     merged_to: dev
     bench: .01
@@ -1859,7 +1877,8 @@ tasks:
     size: S
     labels: [fix, adopter, codex, mcp]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0046-codex-mcp-cwd"
     merged_to: dev
     bench: .01
@@ -1919,7 +1938,8 @@ tasks:
     size: M
     labels: [fix, adopter, bench, upgrade, governance]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0047-adopt-00-provisioning"
     merged_to: dev
     bench: .01
@@ -1962,7 +1982,8 @@ tasks:
     size: S
     labels: [fix, adopter, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-step9-cleanup-mcp-startup"
     merged_to: dev
     bench: .01
@@ -2007,7 +2028,8 @@ tasks:
     size: S
     labels: [fix, adopter, mcp, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-step9-cleanup-mcp-startup"
     merged_to: dev
     bench: .01
@@ -2046,7 +2068,8 @@ tasks:
     size: S
     labels: [feat, adopter, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-step9-cleanup-mcp-startup"
     merged_to: dev
     bench: .01
@@ -2092,7 +2115,8 @@ tasks:
     size: L
     labels: [fix, adopter, migration, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-step9-cleanup-mcp-startup"
     merged_to: dev
     bench: .01
@@ -2129,7 +2153,8 @@ tasks:
     size: S
     labels: [fix, adopter, migration, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/AC-0052-adopt-migrate-pyyaml"
     merged_to: dev
     bench: .01
@@ -2166,7 +2191,8 @@ tasks:
     size: S
     labels: [fix, adopter, migration, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-migrate-exclude-provenance"
     merged_to: dev
     bench: .01
@@ -2203,7 +2229,8 @@ tasks:
     size: S
     labels: [fix, adopter, migration, ux]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "fix/adopt-migrate-exclude-provenance"
     merged_to: dev
     bench: .01
@@ -2237,7 +2264,8 @@ tasks:
     size: L
     labels: [docs, governance, adopter, architecture]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0055-harness-spec-codex-integration"
     merged_to: dev
     bench: .01
@@ -2273,7 +2301,8 @@ tasks:
     size: M
     labels: [docs, agentic, benchmark, adopter]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0055-harness-spec-codex-integration"
     merged_to: dev
     bench: .01
@@ -2306,7 +2335,8 @@ tasks:
     size: M
     labels: [fix, codex, agentic, adopter]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "feat/AC-0055-harness-spec-codex-integration"
     merged_to: dev
     bench: .01
@@ -2339,7 +2369,8 @@ tasks:
     size: M
     labels: [docs, governance, agentic, adopter]
     agent: baseline-steward
-    status: merged
+    status: released
+    released_in: "v2.0.0"
     branch: "docs/AC-0058-doc-governance-alignment"
     merged_to: dev
     bench: .01
@@ -2348,3 +2379,35 @@ tasks:
     updated: "2026-12-31"
     started_at: "2026-12-31T21:57:07"
     completed_at: "2026-12-31T21:57:07"
+
+  - id: AC-0059
+    title: "Release v2.0.0"
+    description: |
+      Cut the v2.0.0 release from dev to main under the formalized release process:
+      curate release/v2.0.0-prep (all-selected from dev), gate via security/docs
+      review + HIL, tag v2.0.0, cut release/v2.0.0, update README as-built, and
+      merge main back to dev. Scope: AC-0028..AC-0058 (project-context recovery +
+      assurance, workspace/session-state contracts, command/workbench/persona
+      authority, documentation authority, Codex/MCP wiring parity, adoption .00
+      provisioning/upgrade preservation, preserve import, adoption/migration
+      tooling hardening). MAJOR per ADR-0039 (removed/restructured roles and
+      adoption paths + deliberate authority boundary; full-reconciliation).
+    acceptance_criteria:
+      - "mddocs/management/delivery/releases/v2.0.0.md published"
+      - "v2.0.0 tag pushed"
+      - "release/v2.0.0 branch pushed"
+      - "README as-built updated"
+      - "main -> dev merge-back complete; tickets released"
+    adr: [ADR-0039]
+    priority: P1
+    size: S
+    labels: [release]
+    agent: baseline-steward
+    status: released
+    released_in: "v2.0.0"
+    branch: "release/v2.0.0-prep"
+    bench: .01
+    blocked_by: []
+    created: "2027-01-02"
+    updated: "2027-01-02"
+    completed_at: "2027-01-02"
